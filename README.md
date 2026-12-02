@@ -72,7 +72,11 @@ board closes it; the board keeps its scroll position. **Add post-its** (editors)
 post-it lists the library activities (search; an activity already in the room is added as a new phase) — or type a new
 name + Enter to create the activity in the library. Escape / ✕ cancels. The latest comment is written on the post-it (author + text, "+n" if more).
 **🖨 Print** (post-its mode, paper A3 / A1 / A4 landscape): prints only the board with the room title, without edit
-controls, scaled to the sheet; the columns wrap onto as many rows as give the biggest post-its. **Parallel from a post-it:** "|| Make parallel" in the open post-it (or the small || on hover)
+controls, scaled to the sheet; the columns wrap onto as many rows as give the biggest post-its.
+**🗺 Room plan** (checkbox next to Print, remembered; only for a room placed on a floor plan): an extract of the uploaded
+floor plan around the room is printed on the left of the post-its — the first sheet where the room is pinned, a window
+centred on its tag (sized from the distance to the neighbouring room tags), with the drawn limits and a red ring on the
+room. Prints the layout shown (📅 Calendar or ▥ Steps). **Parallel from a post-it:** "|| Make parallel" in the open post-it (or the small || on hover)
 puts the activity in the column of the step before (temps masqué); click again to give it its own step. **Correct a name in the post-it:** in the open post-it the name is editable — Enter (or
 click elsewhere) saves it for this room only (`r.an`), Escape cancels; typing the library name back removes the room
 name; ✏ Rename still offers "everywhere". **Assign from a post-it:** the open post-it has 🏗 Company and 👷 Responsible lists (this room
