@@ -114,9 +114,9 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .arow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .arow .an{flex:1;min-width:0}.arow small{display:block;color:var(--mute);font-size:11px}
 .arow.blk .an b{color:var(--blk)}
+.fstag{display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#c2410c;border-radius:4px;padding:0 5px}
 .nbin{white-space:nowrap;color:var(--mute)}.nbin input.dt{min-width:0}
 .acthead{margin-top:14px}.acthead h3{margin:0}.vswitch.sm button{padding:4px 10px;font-size:12px}
-.arow.flash{animation:flash 1.6s}@keyframes flash{0%,40%{background:#fff3c4}100%{background:transparent}}
 .lean{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;padding:10px 4px 14px;margin:6px 0;background:repeating-linear-gradient(0deg,#f7f5ef,#f7f5ef 23px,#efece3 24px);border-radius:10px;border:1px solid #e6e1d3}
 .lcol{flex:none;width:168px;display:flex;flex-direction:column;gap:10px}.lcol.ldone{opacity:.7}
 .lnh{display:flex;align-items:baseline;gap:6px;font-size:11px;white-space:nowrap;color:var(--mute);padding:0 2px}.lnh b{font-size:15px;color:var(--ink)}.lnh small{margin-left:auto}
@@ -132,6 +132,15 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .piwip{position:absolute;right:-4px;top:-4px;background:#f0a500;color:#fff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px;transform:rotate(6deg)}
 .pipin{position:absolute;left:-6px;top:-10px;width:22px;height:22px;border-radius:50%;background:var(--blk);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,.3)}
 .pi.pib{box-shadow:0 0 0 2px var(--blk),0 3px 7px rgba(0,0,0,.16)}
+.lcol.lsel{width:290px}.pi.sel{transform:none!important;cursor:default;z-index:3;box-shadow:0 10px 26px rgba(0,0,0,.25),0 0 0 2px var(--acc)}
+.pi.sel .piwip{right:30px}.piwip{pointer-events:none}
+.pix{position:absolute;right:4px;top:2px;z-index:2;border:0;background:none;font-size:14px;cursor:pointer;color:#555}
+.pied{display:grid;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.2);cursor:auto}
+.pied label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#3a3f4a}.pied input.dt{min-width:0;background:#fff}.pied input.pdur{width:70px}
+.pied .seg button{padding:6px 10px;font-size:12px}.pied .btn.sm:not(.pri){background:#fff}
+.pilink{cursor:pointer;font-size:11px;color:#3a3f4a}.pilink:hover{text-decoration:underline}
+.pibk{font-size:11px;color:var(--blk);background:#fff;border-radius:4px;padding:3px 6px}
+.picm{display:grid;gap:4px;max-height:200px;overflow:auto}.picm textarea{flex:1;min-width:0;font-size:12px}.picm .cmt{position:relative;padding:4px 24px 4px 8px;font-size:12px;background:rgba(255,255,255,.75)}.picm .cmt div{white-space:pre-wrap}
 .pi.pihp{min-height:0;background:#eef2ff;border-top-color:var(--hp);border-radius:3px;margin:-4px 14px 0}
 @media print{.lean{overflow:visible;flex-wrap:wrap}}
 .arow.ed .sqn{width:18px}.arow .grip{cursor:grab;user-select:none}.arow.over{box-shadow:0 0 0 2px var(--acc2);border-color:var(--acc)}
@@ -1169,7 +1178,8 @@ const stTag=b=>b.status==='closed'?`<span class="tag green">Resolved ${fmtD(b.cl
 const blkIcons=b=>{const n=(b.cmts||[]).filter(c=>!c.sys).length,p=(b.photos||[]).length;return (n?` <small class="bico" title="${n} follow-up note(s)">💬${n}</small>`:'')+(p?` <small class="bico" title="${p} photo(s)">📷${p}</small>`:'');};
 /* Comments on an activity of a room ("task"): r.tc[stepId] = [{ts, by, txt}], dated and signed. */
 const tcOf=(r,id)=>((r&&r.tc)||{})[id]||[];
-let SEQED=false,FLASH=null;   // FLASH = {id, until}: row highlighted after a click on its post-it
+// LEANSEL = "roomId|stepId" of the post-it open for editing
+let SEQED=false,LEANSEL=null;
    // room window: sequence editing controls shown in the activity rows
 const TCOPEN=new Set();   // "roomId|stepId" whose comment box is unfolded in the room panel
 function tcAdd(rid,id){
@@ -1380,6 +1390,8 @@ function msFor(r,id){
   msList().forEach(m=>{if(!(m.acts||[]).includes(b))return;if((m.floors||[]).length&&!m.floors.includes(r.floor))return;if((m.types||[]).length&&!m.types.includes(r.type))return;cand(m.date,m);});
   if(a&&a.nb)cand(a.nb,{name:a.nbw||'Not before (activity)'});
   if(r.nb&&r.nb[id])cand(r.nb[id],{name:'Not before (this room)'});
+  // open blocking point on this step with a target date, flagged "the activity waits for it": the day after
+  Object.values(S.blockers||{}).forEach(x=>{if(x.status==='open'&&x.pw&&x.roomId===r.id&&x.actId===id&&okDate(x.due))cand(addDays(x.due,1),{name:'⚠ '+(x.no||'Blocking point')+' lifted '+fmtD(x.due)});});
   return best;
 }
 let PLC=null;   // cache {asap, lev}, cleared at every render (data may have changed)
@@ -1403,6 +1415,9 @@ function planCompute(level){
       if(sv===2){t.e=dn(o.dd||o.d||today());t.s=Math.min(t.e,dn(o.ds||o.dd||o.d||today()));}
       else if(sv===1){t.s=dn(o.ds||o.d||today());t.e=D?C.add(t.s,D-1):t.s;if(t.e<T)t.e=C.next(T);}
       else{const mg=msFor(r,id);if(mg){t.ms=mg.n;t.msn=mg.m.name||'Milestone';}
+        // forced start (r.fs[stepId]): a decision / hypothesis — the step starts that day (not before today),
+        // whatever its predecessors, "not before" dates and crew limits
+        const fs=!isHP(id)&&r.fs&&r.fs[id];if(okDate(fs))t.fs=Math.max(dn(fs),T);
         // predecessors: its activity for a hold point, else every step of the previous group (parallel steps)
         t.g=G[id];t.dep=isHP(id)?[mainOf(id)]:L.filter(x=>G[x]===G[id]-1);q.push(t);return;}
       // real dates: the crew-days of the step are spread over the working days it actually took
@@ -1415,7 +1430,7 @@ function planCompute(level){
   // outside its own parallel group
   const depEnd=p=>{const t=p.q[0],B=byRoom[p.r.id];let m=-1e9;t.dep.forEach(d=>{if(B[d])m=Math.max(m,B[d].e);});
     p.real.forEach(x=>{if(x.g!==t.g)m=Math.max(m,x.e);});return m;};
-  const esOf=p=>{p.prev=depEnd(p);return Math.max(p.base,C.next(p.prev+1),p.q.length&&p.q[0].ms?C.next(p.q[0].ms):0);};
+  const esOf=p=>{p.prev=depEnd(p);if(p.q[0].fs!=null)return C.next(p.q[0].fs);return Math.max(p.base,C.next(p.prev+1),p.q.length&&p.q[0].ms?C.next(p.q[0].ms):0);};
   pend.forEach(p=>p.es=esOf(p));
   // priority queue on (earliest start, level/code rank): the room that can start first is scheduled first
   const H=[],lt=(a,b)=>a.es<b.es||(a.es===b.es&&a.ri<b.ri);
@@ -1426,7 +1441,7 @@ function planCompute(level){
     const p=pop(),t=p.q.shift();let s=p.es;
     if(!t.D){t.s=t.e=Math.max(p.prev,p.base,t.ms?C.next(t.ms):0);}
     else{const cap=level?caps[t.b]:0,capS=level&&t.sub?capsS[t.sub]:0;
-      if(cap||capS){const cp=cap?Math.max(cap,t.ld):0,cs=capS?Math.max(capS,t.ld):0;for(let g=0;g<3000&&!fits(t,s,cp,cs);g++)s=C.next(s+1);}
+      if((cap||capS)&&t.fs==null){const cp=cap?Math.max(cap,t.ld):0,cs=capS?Math.max(capS,t.ld):0;for(let g=0;g<3000&&!fits(t,s,cp,cs);g++)s=C.next(s+1);}
       t.s=s;t.e=C.add(s,t.D-1);addUse(t);}
     tasks.push(t);byRoom[p.r.id][t.id]=t;
     if(p.q.length){p.es=esOf(p);push(p);}
@@ -1557,7 +1572,7 @@ function plGantt(P,B){
   // steps in parallel (temps masqué) overlap: they share the row height, one lane each
   const lanesOf=rt=>{const end=[],ln=new Map();[...rt].sort((a,b)=>a.s-b.s||a.e-b.e).forEach(t=>{let k=end.findIndex(e=>e<t.s);if(k<0){k=end.length;end.push(0);}end[k]=t.e;ln.set(t,k);});return {ln,n:end.length};};
   const bar=(t,r,L)=>{const a=actById(t.id)||{},hp=isHP(t.id),cl=t.sv===2?'g2':t.sv===1?'g1':'g0',k=L&&L.n>1?L.ln.get(t):0,bh=L&&L.n>1?Math.max(3,Math.floor(17/L.n)-1):0,lst=bh?`;top:${3+k*(bh+1)}px;height:${bh}px;line-height:${bh}px`:'';
-    const tip=`${r.code} · ${a.name||t.id}\n${fmtN(t.s)}${t.e!==t.s?' → '+fmtN(t.e):''} · ${t.d} d${t.ld&&t.ld<1?' (part of a day)':''}\n${lbl(t.id,t.sv)}${t.ms&&!t.sv?`\n◆ not before ${fmtN(t.ms)} (${t.msn})${t.s===P.C.next(t.ms)?' ← waiting for it':''}`:''}`;
+    const tip=`${r.code} · ${a.name||t.id}\n${fmtN(t.s)}${t.e!==t.s?' → '+fmtN(t.e):''} · ${t.d} d${t.ld&&t.ld<1?' (part of a day)':''}\n${lbl(t.id,t.sv)}${t.fs!=null&&!t.sv?'\n⚑ start forced':''}${t.ms&&!t.sv&&t.fs==null?`\n◆ not before ${fmtN(t.ms)} (${t.msn})${t.s===P.C.next(t.ms)?' ← waiting for it':''}`:''}`;
     return `<b class="gbar ${cl} ${hp?'ghp':''}" style="left:${X(t.s)}px;width:${Math.max(hp?6:3,(t.e-t.s+1)*px-1)}px;--c:${hp?'var(--hp)':a.color||'#999'}${lst}" title="${esc(tip)}" data-room="${r.id}">${z==='d'&&(t.e-t.s+1)*px>34&&(!bh||bh>=8)?esc(a.short||''):''}</b>`;};
   let body='';
   const why=r=>{const ra=roomActs(r);if(!ra.length)return 'no activity in its sequence';if(ra.every(id=>(((r.st||{})[id]||{}).s||0)===2))return 'all steps done';return 'nothing to plan';};
@@ -1717,6 +1732,7 @@ document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(d.pdur){const [rid,id]=d.pdur.split('|'),v=parseFloat(t.value);store.patchRoom(rid,{['pdur.'+id]:v>0?v:0});return;}
   if(d.rps){store.patchRoom(d.rps,{pstart:t.value||''});return;}
+  if(d.rfs){const [rid,id]=d.rfs.split('|');store.patchRoom(rid,{['fs.'+id]:okDate(t.value)?t.value:''});return;}
   if(d.rnb){const [rid,id]=d.rnb.split('|');store.patchRoom(rid,{['nb.'+id]:okDate(t.value)?t.value:''});return;}
   const msUp=(id,fn)=>saveS(s=>{const m=(s.milestones||[]).find(x=>x.id===id);if(m)fn(m);});
   const tg=(l,v,on)=>{l=(l||[]).filter(x=>x!==v);if(on)l.push(v);return l;};
@@ -1878,14 +1894,15 @@ function renderDrawer(){
     const words=hp?['Pending','Req.','Released']:['To do','WIP','Done'],pt=PLR[id],bt=BLR&&BLR[id],tcs=tcOf(r,id),tl=tcs[tcs.length-1];
     const pdIn=!hp&&sv!==2&&!isRO()?` <input type="number" class="dt pdur" data-hold min="0" step="0.25" data-pdur="${r.id}|${id}" value="${+(r.pdur||{})[id]>0?+(r.pdur||{})[id]:''}" placeholder="${stepDur(r,id,true)} d" title="Duration in this room, in working days (empty = ${stepDur(r,id,true)} d from the activity library${roomArea(r)&&+a.rate>0?' and the room area':''})">`:'';
     const lnb=(S.settings.acts.find(x=>x.id===baseOf(id))||{}).nb,rnb=(r.nb||{})[id]||'';
+    const rfs=(r.fs||{})[id]||'',fsIn=!hp&&sv===0&&(rfs||SEQED)&&!isRO()?` <span class="nbin" title="Force the start of this activity on this date in this room (e.g. hypothesis that a blocking point is lifted): the planning starts it that day, whatever the steps before, the not-before dates and crew limits">⚑ start on <input type="date" class="dt" data-hold data-rfs="${r.id}|${id}" value="${esc(rfs)}"></span>`:'';
     const nbIn=!hp&&sv===0&&(rnb||SEQED)&&!isRO()?` <span class="nbin" title="This activity cannot start before this date in this room (procurement, delivery…)${lnb?' — activity date for all rooms: '+fmtD(lnb):''}">⏳ not before <input type="date" class="dt" data-hold data-rnb="${r.id}|${id}" value="${esc(rnb)}"></span>`:'';
-    const ptxt=pt&&sv!==2?` <span class="pdates" title="Planned (${plMode()==='lev'?'leveled':'as soon as possible'})${bt?' — baseline '+fmtN(bt[0])+' → '+fmtN(bt[1]):''}">📅 ${fmtN(pt.s)}${pt.e!==pt.s?'–'+fmtN(pt.e):''}${bt&&pt.e>bt[1]?` <b class="overdue">+${pt.e-bt[1]}d</b>`:''}</span>${pt.ms&&!pt.sv?` <span class="mstag" title="Cannot start before ${fmtN(pt.ms)}">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</span>`:''}`:'';
+    const ptxt=pt&&sv!==2?` <span class="pdates" title="Planned (${plMode()==='lev'?'leveled':'as soon as possible'})${bt?' — baseline '+fmtN(bt[0])+' → '+fmtN(bt[1]):''}">📅 ${fmtN(pt.s)}${pt.e!==pt.s?'–'+fmtN(pt.e):''}${bt&&pt.e>bt[1]?` <b class="overdue">+${pt.e-bt[1]}d</b>`:''}</span>${pt.fs!=null&&!pt.sv?' <span class="fstag" title="Start forced on this date">⚑ forced</span>':pt.ms&&!pt.sv?` <span class="mstag" title="Cannot start before ${fmtN(pt.ms)}">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</span>`:''}`:'';
     // sequence editing, in the same row: drag / number, then || ↑ ↓ ✕ (and the HP switch) at the end of the row
     const qi=hp?-1:SQ.indexOf(id),par=!hp&&isParStep(r,id);if(!hp&&!par)gn++;
     const edL=ED&&!hp?`<span class="sqn">${par?'||':gn}</span><span class="grip" draggable="true" title="Drag to re-order">⋮⋮</span>`:'';
     const edR=!ED?'':hp?`<div class="sqctl"><button class="btn sm red" data-rhpoff="${r.id}|${mainOf(id)}" title="Remove this hold point from this room">✕</button></div>`
       :`<div class="sqctl">${a.hp&&(r.hpOff||[]).includes(id)?`<button class="btn sm" data-rhpon="${r.id}|${id}" title="Put the hold point back after this activity">+ ◆ HP</button>`:''}${qi>0?`<button class="btn sm sqpar ${par?'on':''}" data-sqpar="room|${r.id}|${id}" title="${par?'Runs in parallel with the step above (temps masqué) — click to put it after':'Run it in parallel with the step above (temps masqué)'}">||</button>`:''}<button class="btn sm" data-sqmv="room|${r.id}|${qi}|-1" ${qi>0?'':'disabled'} title="Move up">↑</button><button class="btn sm" data-sqmv="room|${r.id}|${qi}|1" ${qi<SQ.length-1?'':'disabled'} title="Move down">↓</button><button class="btn sm red" data-sqrm="room|${r.id}|${qi}" title="Remove from this room's sequence">✕</button></div>`;
-    h+=`<div data-step="${id}" class="arow ${FLASH&&FLASH.id===id&&Date.now()<FLASH.until?'flash':''} ${hp?'hp':''} ${b.length?'blk':''} ${ED?'ed':''} ${ED&&par?'par':''}" ${ED&&!hp?`data-sqdrag="room|${r.id}|${qi}"`:''}>${edL}${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(a.name)}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${baseOf(id)}">✏</button>`}`}<small>${meta}${ptxt}${pdIn}${nbIn}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
+    h+=`<div data-step="${id}" class="arow ${hp?'hp':''} ${b.length?'blk':''} ${ED?'ed':''} ${ED&&par?'par':''}" ${ED&&!hp?`data-sqdrag="room|${r.id}|${qi}"`:''}>${edL}${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(a.name)}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${baseOf(id)}">✏</button>`}`}<small>${meta}${ptxt}${pdIn}${nbIn}${fsIn}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
       <div class="seg">${[0,1,2].map(k=>`<button class="${sv===k?'on'+k:''} ${hp?'hpb':''}" data-set="${r.id}|${id}|${k}">${words[k]}</button>`).join('')}</div>
       <button class="btn sm tcbtn ${tcs.length?'has':''}" title="Comments on this activity in this room" data-tcopen="${r.id}|${id}">💬${tcs.length?' '+tcs.length:''}</button>
       <button class="btn sm blkbtn" title="Raise a blocking point on this activity" data-newblk="${r.id}|${id}">⚠ Block</button>${edR}</div>`;
@@ -1900,29 +1917,47 @@ function renderDrawer(){
   h+=`<button class="btn" data-newblk="${r.id}|">+ Raise blocking point</button>`;
   h+=`<h3>Notes</h3><textarea data-hold data-rnote="${r.id}" ${isRO()?'readonly':''} rows="3" style="width:100%" placeholder="Site remarks, access, materials…">${esc(r.note||'')}</textarea>`;
   h+=`<details data-dk="room_det" class="rwonly" style="margin-top:6px"><summary><b>Room details</b></summary><div class="form" style="margin-top:8px"><div class="row"><label>Code<input data-hold id="rd_code" value="${esc(r.code)}"></label><label>Floor<select id="rd_floor">${s.floors.map(x=>`<option value="${x.id}" ${x.id===r.floor?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div><label>Name<input data-hold id="rd_name" value="${esc(r.name)}"></label><label>Type<select id="rd_type">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><div class="row"><label>Area (m²)<input data-hold id="rd_area" value="${esc(r.area||'')}" placeholder="e.g. 24.5 m²"></label></div><div class="row"><button class="btn pri" data-act="saveroom">Save details</button><span class="sp"></span><button class="btn red" data-act="delroom">Delete room</button></div></div></details></div></div>`;
-  const FK=['data-pdur','data-sdate','data-set','data-rnote','data-tctxt','data-rnb'],fk=ae&&D.contains(ae)&&FK.find(k=>ae.hasAttribute(k)),fv=fk&&ae.getAttribute(fk);
+  const FK=['data-pdur','data-sdate','data-set','data-rnote','data-tctxt','data-rnb','data-rfs','data-tcadd'],fk=ae&&D.contains(ae)&&FK.find(k=>ae.hasAttribute(k)),fv=fk&&ae.getAttribute(fk);
+  const lsl=(D.querySelector('.lean')||{}).scrollLeft||0;
   D.innerHTML=h;
-  reopen(D);D.scrollTop=sc;
+  reopen(D);D.scrollTop=sc;const lb=D.querySelector('.lean');if(lb)lb.scrollLeft=lsl;
   if(fk){const el=[...D.querySelectorAll('['+fk+']')].find(x=>x.getAttribute(fk)===fv);if(el){el.focus({preventScroll:true});if(el.select&&el.type==='number')el.select();D.scrollTop=sc;}}
 }
 
 /* Room sequence as LEAN post-its: one column per step of the sequence (parallel steps stacked in the same column,
    a hold point under its activity), coloured by activity. Editors drag a post-it onto another one to re-order;
-   a click opens that activity in the list. */
+   a click opens the post-it for editing in place (status, dates, duration, not before, assignment, comments,
+   blocking point); ✕ or a click on the board closes it. */
+function leanEdit(r,id,o,sv,hp,a,b){
+  const ro=isRO(),words=hp?['Pending','Req.','Released']:['To do','WIP','Done'],tcs=tcOf(r,id),g=asg(r,id),lnb=(S.settings.acts.find(x=>x.id===baseOf(id))||{}).nb;
+  const dIn=k=>`<input type="date" class="dt" data-hold data-sdate="${r.id}|${id}|${k}" value="${o[k]||o.d||''}" ${ro?'disabled':''}>`;
+  return `<div class="pied">
+    <div class="seg">${[0,1,2].map(k=>`<button class="${sv===k?'on'+k:''} ${hp?'hpb':''}" data-set="${r.id}|${id}|${k}" ${ro?'disabled':''}>${words[k]}</button>`).join('')}</div>
+    ${sv===2?`<label>${hp?'Released':'Done'} ${dIn('dd')}</label>`:sv===1?`<label>${hp?'Requested':'Started'} ${dIn('ds')}</label>`:''}
+    ${!hp&&sv!==2?`<label>Duration <input type="number" class="dt pdur" data-hold min="0" step="0.25" data-pdur="${r.id}|${id}" value="${+(r.pdur||{})[id]>0?+(r.pdur||{})[id]:''}" placeholder="${stepDur(r,id,true)} d" ${ro?'disabled':''}> d</label>`:''}
+    ${!hp&&sv===0?`<label title="${lnb?'Activity date for all rooms: '+fmtD(lnb):'Procurement, delivery…'}">⏳ Not before <input type="date" class="dt" data-hold data-rnb="${r.id}|${id}" value="${esc((r.nb||{})[id]||'')}" ${ro?'disabled':''}></label>
+      <label title="Force the start on this date (hypothesis, e.g. blocking point lifted): whatever the steps before, the not-before dates and crew limits">⚑ Start on <input type="date" class="dt" data-hold data-rfs="${r.id}|${id}" value="${esc((r.fs||{})[id]||'')}" ${ro?'disabled':''}></label>`:''}
+    ${hp?'':`<div class="asgl pilink" data-asg="${r.id}|${id}" title="Change for this room">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')} ✎</div>`}
+    ${b.map(x=>`<div class="pibk">⚠ <b>${esc(x.no)}</b> ${esc(x.title)} <a href="#" class="lnk" data-editblk="${x.id}">edit</a></div>`).join('')}
+    <div class="row" style="gap:4px">${ro?'':`<button class="btn sm blkbtn" data-newblk="${r.id}|${id}">⚠ Block</button>${hp?'':`<button class="btn sm" data-actren="${baseOf(id)}" title="Rename this activity (everywhere)">✏ Rename</button>`}`}</div>
+    <div class="picm">${ro?'':`<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:flex-start"><textarea data-hold data-tctxt="${r.id}|${id}" rows="2" placeholder="Comment… (Ctrl+Enter)"></textarea><button class="btn sm pri" data-tcadd="${r.id}|${id}">Add</button></div>`}
+      ${[...tcs].sort((x,y)=>y.ts-x.ts).map(c=>`<div class="cmt"><small>${new Date(c.ts).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})} · ${esc(c.by||'')}</small><div>${esc(c.txt)}</div>${!ro&&(isAdmin()||c.by===user())?`<button class="tcx" title="Delete this comment" data-tcdel="${r.id}|${id}|${c.ts}">✕</button>`:''}</div>`).join('')}</div>
+  </div>`;
+}
 function leanBoard(r,PLR,bl){
   const acts=roomActs(r),G=stepGroups(r),SQ=cleanSeq(r.acts),cols=[],ro=isRO();
   acts.forEach(id=>(cols[G[id]]=cols[G[id]]||[]).push(id));cols.forEach(c=>c.sort((x,y)=>isHP(x)-isHP(y)));
   const note=id=>{const a=actById(id),hp=!!a.isHp,sv=st(r,id),o=(r.st||{})[id]||{},pt=PLR[id],b=bl.filter(x=>x.actId===id),g=asg(r,id),n=tcOf(r,id).length,qi=SQ.indexOf(id);
     const dates=sv===2?`✓ ${fmtD(o.dd||o.d)}`:sv===1?`▶ since ${fmtD(o.ds||o.d)}${pt&&pt.e!==pt.s?' → '+fmtN(pt.e):''}`:pt?`📅 ${fmtN(pt.s)}${pt.e!==pt.s?' → '+fmtN(pt.e):''}`:'';
-    const drag=!ro&&!hp&&qi>=0?`draggable="true" data-sqdrag="room|${r.id}|${qi}"`:'';
-    return `<div class="pi s${sv} ${hp?'pihp':''} ${b.length?'pib':''}" style="--c:${hp?'var(--hp)':a.color}" ${drag} data-leango="${id}" title="${esc(a.name+' — '+lbl(id,sv)+(b.length?' — ⚠ '+b[0].title:''))}${drag?'\nDrag onto another post-it to move it there':''}">
+    const sel=LEANSEL===r.id+'|'+id,drag=!ro&&!hp&&qi>=0&&!sel?`draggable="true" data-sqdrag="room|${r.id}|${qi}"`:'';
+    return `<div class="pi s${sv} ${hp?'pihp':''} ${b.length?'pib':''} ${sel?'sel':''}" style="--c:${hp?'var(--hp)':a.color}" ${drag} ${sel?'':`data-leango="${id}"`} title="${sel?'':esc(a.name+' — '+lbl(id,sv)+(b.length?' — ⚠ '+b[0].title:''))+'\nClick to edit'}${drag?' · drag onto another post-it to move it there':''}">${sel?'<button class="pix" data-leanx="1" title="Close">✕</button>':''}
       ${b.length?'<span class="pipin" title="Blocking point">⚠</span>':''}${sv===2?'<span class="pistamp">✓</span>':sv===1?'<span class="piwip">WIP</span>':''}
       <b>${hp?'◆ Hold point':esc(a.name)}</b>${hp?`<small>${esc(actById(mainOf(id)).name)}</small>`:''}
       <small>${hp?'👷 '+esc(g.resp||'—'):`🏗 ${esc(subName(g.sub)||'—')}${g.resp?' · 👷 '+esc(g.resp):''}`}</small>
-      <div class="pift"><span>${dates}</span><span>${hp?'':stepDur(r,id)+' d'}${n?` · 💬${n}`:''}</span></div>${pt&&pt.ms&&!sv?`<small class="mstag">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</small>`:''}</div>`;};
+      <div class="pift"><span>${dates}</span><span>${hp?'':stepDur(r,id)+' d'}${n?` · 💬${n}`:''}</span></div>${pt&&pt.fs!=null&&!sv?'<small class="fstag">⚑ forced start</small>':pt&&pt.ms&&!sv?`<small class="mstag">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</small>`:''}${sel?leanEdit(r,id,o,sv,hp,a,b):''}</div>`;};
   return `<div class="lean">${cols.map((c,k)=>{const ts=c.map(id=>PLR[id]).filter(Boolean),done=c.every(id=>st(r,id)===2);
-    return `<div class="lcol ${done?'ldone':''}"><div class="lnh"><b>${k+1}</b>${c.filter(x=>!isHP(x)).length>1?'<span class="partag" title="Parallel steps">||</span>':''}<small>${done?'done':ts.length?fmtN(Math.min(...ts.map(t=>t.s)))+(Math.max(...ts.map(t=>t.e))!==Math.min(...ts.map(t=>t.s))?' → '+fmtN(Math.max(...ts.map(t=>t.e))):''):''}</small></div>${c.map(note).join('')}</div>`;}).join('<div class="larr">→</div>')}</div>
-    <small style="color:var(--mute)">One column per step, left to right; post-its in the same column run in parallel. ${ro?'':'Drag a post-it onto another to move it there · '}click a post-it to open it in the list.</small>`;
+    return `<div class="lcol ${done?'ldone':''} ${c.some(id=>LEANSEL===r.id+'|'+id)?'lsel':''}"><div class="lnh"><b>${k+1}</b>${c.filter(x=>!isHP(x)).length>1?'<span class="partag" title="Parallel steps">||</span>':''}<small>${done?'done':ts.length?fmtN(Math.min(...ts.map(t=>t.s)))+(Math.max(...ts.map(t=>t.e))!==Math.min(...ts.map(t=>t.s))?' → '+fmtN(Math.max(...ts.map(t=>t.e))):''):''}</small></div>${c.map(note).join('')}</div>`;}).join('<div class="larr">→</div>')}</div>
+    <small style="color:var(--mute)">One column per step, left to right; post-its in the same column run in parallel. Click a post-it to edit it here${ro?'':' · drag a post-it onto another to move it there'}.</small>`;
 }
 
 /* ===================== MODALS ===================== */
@@ -1948,6 +1983,7 @@ function blkModal(bid,roomId,actId){
     <label>Description of the blocking point<textarea id="m_title" rows="3">${esc(b.title)}</textarea></label>
     <div class="row"><label>Category<select id="m_cat">${[...s.cats].sort(ABC).map(c=>`<option ${c===b.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label><label>Responsible<input id="m_owner" list="m_owners" value="${esc(b.owner)}" placeholder="Who must solve it"><datalist id="m_owners">${[...new Set([...owners,...(s.subs||[]).map(x=>x.name),...people().map(p=>p.name)])].sort(ABC).map(o=>`<option value="${esc(o)}">`).join('')}</datalist></label></div>
     <div class="row"><label>Raised on<input type="date" id="m_raised" value="${b.raised||''}"></label><label>Target date<input type="date" id="m_due" value="${b.due||''}"></label><label>Status<select id="m_status"><option value="open" ${b.status==='open'&&b.stage!=='wip'?'selected':''}>Open</option><option value="wip" ${b.status==='open'&&b.stage==='wip'?'selected':''}>In progress</option><option value="closed" ${b.status==='closed'?'selected':''}>Resolved</option></select></label><label>Priority<select id="m_prio">${PRIO.map(([v,l])=>`<option value="${v}" ${prioOf(b)===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
+    <label class="chk" title="Planning: the blocked activity is planned to start, at the earliest, the day after the target date (hypothesis: the point is lifted on that date). Without it, the planning ignores the blocking point."><input type="checkbox" id="m_pw" ${(bid?b.pw:true)?'checked':''}>📅 Planning: the activity waits for the target date (starts the day after)</label>
     <div class="bmh">📷 Photos</div><div class="phs" id="m_ph"></div>
     <div class="bmh">💬 Follow-up <small>(calls, reminders, answers… dated and signed)</small></div>
     <div class="row" style="flex-wrap:nowrap"><textarea id="m_cmt" rows="2" style="flex:1" placeholder="Add a note…"></textarea>${bid?'<button type="button" class="btn" id="m_cmtadd">Add note</button>':''}</div>
@@ -1964,7 +2000,7 @@ function blkModal(bid,roomId,actId){
   $('#m_save').onclick=()=>{
     const title=$('#m_title').value.trim(),sv=$('#m_status').value,stt=sv==='closed'?'closed':'open';
     if(!title)return alert('Please describe the blocking point.');
-    const f={title,cat:$('#m_cat').value,owner:$('#m_owner').value.trim(),raised:$('#m_raised').value||today(),due:$('#m_due').value||'',status:stt,stage:sv==='wip'?'wip':'',prio:$('#m_prio').value,photos:[...BM.photos]};
+    const f={title,cat:$('#m_cat').value,owner:$('#m_owner').value.trim(),raised:$('#m_raised').value||today(),due:$('#m_due').value||'',pw:!!($('#m_pw')&&$('#m_pw').checked),status:stt,stage:sv==='wip'?'wip':'',prio:$('#m_prio').value,photos:[...BM.photos]};
     // history: what changed, plus the note being typed
     const ev=[];const o=bid?S.blockers[bid]:null,nb={...b,...f};
     if(!o)ev.push(cmtE('Raised',1));else{if(stLbl(o)!==stLbl(nb))ev.push(cmtE('Status → '+stLbl(nb),1));if(prioOf(o)!==prioOf(nb))ev.push(cmtE('Priority → '+PRIO.find(x=>x[0]===prioOf(nb))[1],1));
@@ -2122,7 +2158,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='modal'&&!$('#modal').dataset.lock){closeModal();return;}
   const inPop=!!e.target.closest('#pop');if(!inPop)closePop();
   if(planClick(e))return;
-  const t=e.target.closest('[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
+  const t=e.target.closest('[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
   if(!t)return;const d=t.dataset;if(inPop&&d.keep===undefined)setTimeout(closePop,0);
   if(d.preset){if(confirm(`Reset the PIN of ${d.preset}?\n\nThey will choose a new PIN at their next login.`))store.resetPin(d.preset);return;}
   if(d.pdel){if(!confirm(`Remove ${d.pdel} from the team?\n\nThey will no longer be able to log in. Their past updates stay in the history.`))return;const n=d.pdel;editPeople(l=>{const i=l.findIndex(p=>p.name===n);if(i>=0)l.splice(i,1);});if(hasPin(n))store.resetPin(n);return;}
@@ -2145,7 +2181,8 @@ document.addEventListener('click',e=>{
   if(d.editblk){blkModal(d.editblk);return;}
   if(d.newblk!==undefined){const [rid,aid]=d.newblk.split('|');blkModal(null,rid,aid);return;}
   if(d.rlv){F.rlv=d.rlv;render();renderDrawer();return;}
-  if(d.leango){const id=d.leango;F.rlv='list';FLASH={id,until:Date.now()+1600};render();renderDrawer();const row=$('#drawer').querySelector(`[data-step="${id}"]`);if(row){row.scrollIntoView({block:'center',behavior:'smooth'});}return;}
+  if(d.leanx){LEANSEL=null;renderDrawer();return;}
+  if(d.leango){LEANSEL=drawerRoom+'|'+d.leango;renderDrawer();const p=$('#drawer .pi.sel');if(p)p.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});return;}
   if(d.rhpoff||d.rhpon){if(roBlock())return;const [rid,aid]=(d.rhpoff||d.rhpon).split('|'),r=S.rooms[rid];if(!r)return;
     if(d.rhpoff&&!confirm(`Remove the hold point after “${actById(aid).name}” in ${r.code}?`))return;
     const off=(r.hpOff||[]).filter(x=>x!==aid);if(d.rhpoff)off.push(aid);store.patchRoom(rid,{hpOff:off});return;}
@@ -2178,6 +2215,9 @@ It is renamed everywhere: activity library, room types and the ${n} room(s) that
 });
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-tcadd]'))e.preventDefault();});
 document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset.tctxt&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();const [rid,id]=t.dataset.tctxt.split('|');tcAdd(rid,id);}});
+// a click on the post-it board, outside the post-it being edited, closes it
+document.addEventListener('click',e=>{if(!LEANSEL||!e.target.closest)return;const b=e.target.closest('.lean');if(b&&!e.target.closest('.pi'))
+  {LEANSEL=null;renderDrawer();}});
 let DRAG=null;
 document.addEventListener('dragstart',e=>{const r=e.target.closest&&e.target.closest('[data-sqdrag]');if(!r)return;DRAG=r.dataset.sqdrag.split('|');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','x');}catch(_){}});
 document.addEventListener('dragover',e=>{const r=e.target.closest&&e.target.closest('[data-sqdrag]');if(!r||!DRAG)return;const o=r.dataset.sqdrag.split('|');if(o[0]!==DRAG[0]||o[1]!==DRAG[1])return;e.preventDefault();document.querySelectorAll('[data-sqdrag].over').forEach(x=>x!==r&&x.classList.remove('over'));r.classList.add('over');});
