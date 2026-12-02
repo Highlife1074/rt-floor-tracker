@@ -120,7 +120,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .nbin{white-space:nowrap;color:var(--mute)}.nbin input.dt{min-width:0}
 .acthead{margin-top:14px}.acthead h3{margin:0}.vswitch.sm button{padding:4px 10px;font-size:12px}
 .lean{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;padding:10px 4px 14px;margin:6px 0;background:repeating-linear-gradient(0deg,#f7f5ef,#f7f5ef 23px,#efece3 24px);border-radius:10px;border:1px solid #e6e1d3}
-.lcalw{display:block}.lcal{display:grid;grid-auto-flow:row dense;align-items:start;width:max-content}
+.lpchk{font-size:12px;padding:0 4px}.lcalw{display:block}.lcal{display:grid;grid-auto-flow:row dense;align-items:start;width:max-content}
 .lcm{grid-row:1;font-weight:800;font-size:13px;padding:2px 8px 4px;border-left:2px solid #bdb396;color:var(--ink);text-transform:capitalize;position:sticky;left:0}
 .lcw{grid-row:2;font-weight:800;font-size:12px;color:var(--ink);padding:2px 8px 6px;border-left:1px solid #ddd6c3;border-bottom:1px solid #ddd6c3;white-space:nowrap}.lcw span{color:var(--mute);font-weight:700;margin-left:4px}.lcw.now{background:#ffe9a3}
 .lcw i{display:flex;font-style:normal;margin:3px -8px 0;padding:0}.lcw i b{flex:1;text-align:center;font-size:10px;font-weight:700;color:#8a826b}.lcw i b.tday{color:#fff;background:#c2410c;border-radius:3px}
@@ -163,12 +163,14 @@ button.larr{cursor:pointer;border-radius:50%;width:28px;height:28px}button.larr 
 .picm{display:grid;gap:4px;max-height:200px;overflow:auto}.picm textarea{flex:1;min-width:0;font-size:12px}.picm .cmt{position:relative;padding:4px 24px 4px 8px;font-size:12px;background:rgba(255,255,255,.75)}.picm .cmt div{white-space:pre-wrap}
 .pi.pihp{min-height:0;background:#eef2ff;border-top-color:var(--hp);border-radius:3px;margin:-4px 14px 0}
 #leanprint{display:none}
+#leanprint .lpwrap{display:flex;gap:16px;align-items:flex-start}#leanprint .lpboard{flex:1;min-width:0}
+#leanprint .lpplan{flex:none;width:420px;border:1px solid #bbb;border-radius:6px;padding:4px;background:#fff}#leanprint .lpplan img{display:block;width:100%}#leanprint .lpplan small{display:block;font-size:11px;color:#444;margin-top:3px}
 @media print{body.plean>*:not(#leanprint){display:none!important}body.plean #leanprint{display:block!important}
   #leanprint{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:inherit}
   #leanprint .lph{font-size:18px;margin:0 0 8px}#leanprint .lph span{font-size:12px;color:#555;margin-left:10px}
   #leanprint .lean{overflow:visible;border:0;background:none;padding:0}#leanprint.wrap .lean{flex-wrap:wrap;row-gap:18px}
   #leanprint .pi{box-shadow:0 0 0 1px rgba(0,0,0,.25);break-inside:avoid}#leanprint .lcol{break-inside:avoid}
-  #leanprint .lean+small{display:none}#leanprint .picmt{-webkit-line-clamp:6}}
+  #leanprint .lean+small,#leanprint .lean~small,#leanprint br{display:none}#leanprint .picmt{-webkit-line-clamp:6}}
 .arow.ed .sqn{width:18px}.arow .grip{cursor:grab;user-select:none}.arow.over{box-shadow:0 0 0 2px var(--acc2);border-color:var(--acc)}
 .arow.ed.par{margin-left:22px;border-left:3px solid var(--hp);padding-left:6px}
 .sqctl{display:flex;gap:4px;padding-left:8px;border-left:1px dashed var(--line)}.sqctl .btn.sm{padding:4px 8px}
@@ -1932,7 +1934,7 @@ function renderDrawer(){
   const BX=new Set(hpBreach(r).map(x=>x.id)),PLR=(planOf(plMode()).byRoom[r.id])||{},BLR=S.baseline&&S.baseline.t?S.baseline.t[r.id]:null,pend=Object.values(PLR).length?Math.max(...Object.values(PLR).map(x=>x.e)):null;
   let h=`<div class="dh"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800">${esc(r.code)} <span style="font-weight:500">${esc(r.name)}</span></div><div style="color:var(--mute);font-size:12px">${esc(f?f.name:'')} · ${esc(t?t.name:'—')}${r.area?' · '+esc(r.area):''}${(()=>{const o=[...new Set(pinSheets(r).filter(m=>m.floor!==r.floor).map(m=>floorById(m.floor)?.name).filter(Boolean))];return o.length?` · <span class="tag" style="background:#e8f0fe;color:var(--hp)">⇕ double height, also on ${esc(o.join(', '))}</span>`:'';})()}${pinSheets(r).length?` · <a href="#" class="lnk" data-showpin="${r.id}">📐 Show on plan</a>`:''}</div></div><button class="btn" data-act="close">✕ Close</button></div>
     <div class="row" style="margin-top:8px"><div class="bar" style="max-width:none"><i style="width:${pc(p)}%"></i></div><b>${pc(p)}%</b></div>
-    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actById(n).name)}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db ${F.rlv==='lean'?'leanmode':''}"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><div class="vswitch sm" title="How the sequence is shown">${[['list','☰ List'],['lean','▦ Post-its']].map(([k,l])=>`<button class="${(F.rlv==='lean'?'lean':'list')===k?'on':''}" data-rlv="${k}">${l}</button>`).join('')}</div>${F.rlv==='lean'?`<div class="vswitch sm" title="Post-its layout">${[['cal','📅 Calendar'],['steps','▥ Steps']].map(([k,l])=>`<button class="${(F.lcal==='steps'?'steps':'cal')===k?'on':''}" data-lcal="${k}">${l}</button>`).join('')}</div>${F.lcal!=='steps'&&!isRO()?`<button class="btn sm" data-leanadd="${cleanSeq(r.acts).length}|0|-9" title="Add a post-it at the end of the sequence">＋ Add a post-it</button>`:''}`:''}<span class="sp"></span>${F.rlv==='lean'?`<select id="lpfmt" title="Paper size (landscape)">${['A3','A1','A4'].map(x=>`<option ${(F.lpfmt||'A3')===x?'selected':''}>${x}</option>`).join('')}</select><button class="btn sm" data-act="leanprint" title="Print the post-its board of this room">🖨 Print</button>`:''}${isRO()||F.rlv==='lean'?'':`<button class="btn sm ${SEQED?'pri':''}" data-act="seqed" title="Re-order, add, remove activities, set parallel steps and hold points — here, in this list">${SEQED?'✓ Done editing':'✎ Edit sequence'}</button>`}</div>`;
+    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actById(n).name)}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db ${F.rlv==='lean'?'leanmode':''}"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><div class="vswitch sm" title="How the sequence is shown">${[['list','☰ List'],['lean','▦ Post-its']].map(([k,l])=>`<button class="${(F.rlv==='lean'?'lean':'list')===k?'on':''}" data-rlv="${k}">${l}</button>`).join('')}</div>${F.rlv==='lean'?`<div class="vswitch sm" title="Post-its layout">${[['cal','📅 Calendar'],['steps','▥ Steps']].map(([k,l])=>`<button class="${(F.lcal==='steps'?'steps':'cal')===k?'on':''}" data-lcal="${k}">${l}</button>`).join('')}</div>${F.lcal!=='steps'&&!isRO()?`<button class="btn sm" data-leanadd="${cleanSeq(r.acts).length}|0|-9" title="Add a post-it at the end of the sequence">＋ Add a post-it</button>`:''}`:''}<span class="sp"></span>${F.rlv==='lean'?`<select id="lpfmt" title="Paper size (landscape)">${['A3','A1','A4'].map(x=>`<option ${(F.lpfmt||'A3')===x?'selected':''}>${x}</option>`).join('')}</select><label class="chk lpchk" title="${pinSheets(r).length?'Print an extract of the floor plan around this room next to the post-its':'This room is not placed on a floor plan'}"><input type="checkbox" id="lpplan" ${F.lpplan&&pinSheets(r).length?'checked':''} ${pinSheets(r).length?'':'disabled'}>🗺 Room plan</label><button class="btn sm" data-act="leanprint" title="Print the post-its board of this room (the layout shown: Calendar or Steps)">🖨 Print</button>`:''}${isRO()||F.rlv==='lean'?'':`<button class="btn sm ${SEQED?'pri':''}" data-act="seqed" title="Re-order, add, remove activities, set parallel steps and hold points — here, in this list">${SEQED?'✓ Done editing':'✎ Edit sequence'}</button>`}</div>`;
   if(!acts.length)h+=`<div class="empty">No activity in this room yet.${isRO()?'':' Click “✎ Edit sequence” to add some.'}</div>`;
   const SQ=cleanSeq(r.acts),LEAN=F.rlv==='lean',ED=SEQED&&!isRO()&&!LEAN;let gn=0;
   if(LEAN&&acts.length)h+=leanBoard(r,PLR,bl);
@@ -2053,18 +2055,43 @@ function leanBoard(r,PLR,bl){
 /* Print the post-its board of a room on A3 / A1 / A4 landscape: a print-only copy of the board (no edit controls),
    scaled to the paper width; columns wrap onto several rows when there are too many to stay readable. */
 const PAPER={A4:[297,210],A3:[420,297],A1:[841,594]};
-function leanPrint(){
-  const r=S.rooms[drawerRoom];if(!r)return;const fmt=($('#lpfmt')||{}).value||'A3';F.lpfmt=fmt;
+/* Extract of the floor plan around a room (for the printed post-its): the first sheet where the room is pinned,
+   rendered by pdf.js only for a window centred on its tag (window size from the distance to the nearest other room
+   tag), with the limits drawn on the sheet and a red ring on the room. */
+async function roomCrop(r){
+  const sh=pinSheets(r)[0];if(!sh)return null;const m=S.plans[sh.id],pin=m.pins[r.id];
+  const pg=await (await planDoc(sh.id)).getPage(m.page||1),v1=pg.getViewport({scale:1}),W=v1.width,H=v1.height,px=pin.x*W,py=pin.y*H,Lg=Math.max(W,H);
+  let dmin=Infinity;Object.entries(m.pins||{}).forEach(([id,q])=>{if(id===r.id||!q)return;const d=Math.hypot(q.x*W-px,q.y*H-py);if(d>1)dmin=Math.min(dmin,d);});
+  const half=Math.max(Lg*.04,Math.min(Lg*.2,isFinite(dmin)?dmin*1.4:Lg*.1));
+  const x0=Math.max(0,px-half),y0=Math.max(0,py-half),x1=Math.min(W,px+half),y1=Math.min(H,py+half),sc=Math.min(10,1600/Math.max(x1-x0,y1-y0));
+  const c=document.createElement('canvas');c.width=Math.round((x1-x0)*sc);c.height=Math.round((y1-y0)*sc);const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  await pg.render({canvasContext:ctx,viewport:pg.getViewport({scale:sc,offsetX:-x0*sc,offsetY:-y0*sc})}).promise;
+  const P=(x,y)=>[(x*W-x0)*sc,(y*H-y0)*sc];
+  ctx.strokeStyle='#d6336c';ctx.lineWidth=Math.max(2,c.width/400);ctx.setLineDash([10,6]);
+  Object.values(m.lines||{}).forEach(a=>{if(!Array.isArray(a)||a.length<4)return;ctx.beginPath();for(let k=0;k+1<a.length;k+=2){const [X,Y]=P(a[k],a[k+1]);k?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}ctx.stroke();});
+  ctx.setLineDash([]);const [cx,cy]=P(pin.x,pin.y),rr=Math.min(c.width,c.height)*.12;
+  ctx.strokeStyle='rgba(220,38,38,.85)';ctx.lineWidth=Math.max(4,c.width/180);ctx.beginPath();ctx.arc(cx,cy,rr,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='rgba(220,38,38,.08)';ctx.fill();
+  return {url:c.toDataURL('image/jpeg',.9),sheet:sh.sheet||sh.name||'',floor:(floorById(sh.floor)||{}).name||''};
+}
+async function leanPrint(){
+  const r=S.rooms[drawerRoom];if(!r)return;const fmt=($('#lpfmt')||{}).value||'A3',wantPlan=!!($('#lpplan')||{}).checked;F.lpfmt=fmt;F.lpplan=wantPlan;
   const [w,hh]=PAPER[fmt]||PAPER.A3,avail=(w-16)*96/25.4,availH=(hh-16)*96/25.4;
+  let crop=null;if(wantPlan){const b=$('[data-act="leanprint"]');if(b){b.disabled=true;b.textContent='⏳ Plan…';}
+    try{crop=await roomCrop(r);}catch(e){console.error(e);alert('The room plan could not be extracted: '+e.message+'\nThe post-its are printed without it.');}
+    if(b){b.disabled=false;b.textContent='🖨 Print';}}
   LEANPRINT=true;const sv=LEANSEL,sa=LEANADD;LEANSEL=LEANADD=null;
   let board;try{board=leanBoard(r,(planOf(plMode()).byRoom[r.id])||{},openBlk(r));}finally{LEANPRINT=false;LEANSEL=sv;LEANADD=sa;}
   const f=floorById(r.floor),t=typeById(r.type);
   let box=$('#leanprint');if(!box){box=document.createElement('div');box.id='leanprint';document.body.appendChild(box);}
-  box.innerHTML=`<div class="lph"><b>${esc(r.code)}</b> ${esc(r.name)} <span>${esc(f?f.name:'')}${t?' · '+esc(t.name):''} · ${pc(progress(r))}% done · printed ${fmtLong(today())} · ${esc(S.settings.project||'')}</span></div>${board}`;
+  const plan=crop?`<div class="lpplan"><img src="${crop.url}" alt=""><small>🗺 ${esc(r.code)} — ${esc(crop.floor)}${crop.sheet?' · '+esc(crop.sheet):''}</small></div>`:'';
+  box.innerHTML=`<div class="lph"><b>${esc(r.code)}</b> ${esc(r.name)} <span>${esc(f?f.name:'')}${t?' · '+esc(t.name):''} · ${pc(progress(r))}% done · printed ${fmtLong(today())} · ${esc(S.settings.project||'')}</span></div><div class="lpwrap">${plan}<div class="lpboard">${board}</div></div>`;
+  if(crop)await new Promise(res=>{const im=box.querySelector('.lpplan img');if(im.complete)res();else{im.onload=res;im.onerror=res;}});
   // natural size, then the number of rows that gives the biggest post-its on the sheet (columns wrap onto k rows)
   box.style.cssText='display:block;position:absolute;left:-99999px;top:0;width:max-content';
-  const L=box.querySelector('.lean');L.style.overflow='visible';const nw=L.scrollWidth+20,nh=box.scrollHeight,hd=(box.querySelector('.lph')||{}).offsetHeight||30,n=Math.max(1,box.querySelectorAll('.lcol').length);
-  let k=1,z=0;for(let i=1;i<=n;i++){const zi=Math.min(avail*i/nw,availH/(hd+(nh-hd)*i+18*(i-1)));if(zi>z+1e-6){z=zi;k=i;}}
+  const L=box.querySelector('.lean');L.style.overflow='visible';const hd=(box.querySelector('.lph')||{}).offsetHeight||30,pe=box.querySelector('.lpplan'),pw=pe?pe.offsetWidth+16:0,ph=pe?pe.offsetHeight:0;
+  const nwB=L.scrollWidth+20,nhB=L.scrollHeight+30,n=Math.max(1,box.querySelectorAll('.lcol').length);
+  let k=1,z=0;for(let i=1;i<=n;i++){const zi=Math.min(avail/(pw+nwB/i),availH/(hd+Math.max(ph,nhB*i+18*(i-1))));if(zi>z+1e-6){z=zi;k=i;}}
   z=Math.min(z,fmt==='A1'?4:2.5);
   box.style.cssText='';box.classList.toggle('wrap',k>1);box.style.zoom=z.toFixed(3);box.style.width=(avail/z)+'px';
   let st=$('#leanpage');if(!st){st=document.createElement('style');st.id='leanpage';document.head.appendChild(st);}
