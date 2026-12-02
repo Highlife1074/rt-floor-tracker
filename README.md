@@ -40,6 +40,22 @@ leveled, delay caused) — edit "crews max" there or "Use all suggested crews"; 
 **📅 Gantt:** rooms × days (week / day zoom), Done / In progress / Planned bars, today line, baseline under the bars.
 **Subcontractor crews:** each subcontractor can also have a crews max ("Peaks by subcontractor" table): all its
 activities share it, on top of the activity limits; the chart can show one subcontractor's load.
+**Parallel steps (temps masqué):** in a sequence editor (room type template or a room's "Customize sequence"), the
+**||** button of a step makes it start together with the step above (same predecessors); the next step waits for all
+steps of the group. Stored as a list of step ids: `t.par` on the room type, `r.par` on a room (absent / null = the room
+type's; "use the room type's", "Apply" template and "Reset them to the template" go back to it). A hold point stays
+with its activity: it only holds the steps of the following groups. The planning, the Gantt (parallel bars share the
+row) and the "work past an unreleased hold point" checks follow the groups. "Next step" stays the first step not done.
+**Room panel:** opens as a large window centred on the screen (full screen on a phone): activities and the
+sequence editor on the left, blocking points, notes and room details on the right (one column on narrow screens).
+Close with ✕, Escape, a click outside or Back.
+**One list per room:** the room window's Activities list holds everything for each step: status and dates, duration
+for this room ("d" field), comments (💬), blocking points, and — after **✎ Edit sequence** — the sequence itself:
+drag ⋮⋮ or ↑ ↓ to re-order, **||** parallel, ✕ remove (status / comments are kept if it is added back), hold point
+✕ / "+ ◆ HP", "+ Add an activity" (again = new phase), "+ New activity", "Sort as library" and "Reset from template".
+(The separate "Customize sequence" block is gone.)
+**Rename an activity from a room:** the ✏ next to an activity name in the room panel (editors and admins) renames
+that activity in the library, so everywhere (room types, all rooms, all its phases); names must stay unique.
 **Comments on a task:** in the room panel, the 💬 button of each activity (hold points included) opens its comments for
 that room: dated and signed, newest first, Ctrl+Enter = add; the author or an admin can delete one. The button shows the
 count and the latest comment is shown under the activity. Stored in the room: `r.tc[stepId] = [{ts, by, txt}]`.

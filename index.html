@@ -102,14 +102,24 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 #pop{position:fixed;z-index:40;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px;display:none;max-width:300px}
 #pop.open{display:block}
 .heat{text-align:center;font-weight:600;font-size:12px;padding:6px 4px}
-#drawer{position:fixed;top:0;right:0;bottom:0;width:min(580px,100%);background:#fff;box-shadow:-8px 0 30px rgba(0,0,0,.15);transform:translateX(105%);transition:transform .2s;z-index:50;overflow-y:auto}
-#drawer.open{transform:none}
+/* room panel: a large window centred on the screen (full screen on a phone) */
+#drawer{position:fixed;top:3vh;left:50%;width:min(1180px,96vw);height:94vh;background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);transform:translate(-50%,12px) scale(.98);opacity:0;visibility:hidden;transition:transform .18s,opacity .18s,visibility 0s .18s;z-index:50;overflow-y:auto}
+#drawer.open{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .18s,opacity .18s}
+#drawer .dh{border-radius:14px 14px 0 0}
+@media(min-width:1000px){#drawer .db{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:0 28px;align-items:start}#drawer .dside{border-left:1px solid var(--line);padding-left:22px;min-height:100%}}
+@media(max-width:700px){#drawer{top:0;left:0;width:100%;height:100%;border-radius:0;transform:translateY(12px)}#drawer.open{transform:none}#drawer .dh{border-radius:0}}
 #scrim{position:fixed;inset:0;background:rgba(10,20,40,.35);z-index:45;display:none}#scrim.open{display:block}
 .dh{position:sticky;top:0;background:#fff;padding:14px 16px;border-bottom:1px solid var(--line);z-index:2}
 .db{padding:6px 16px 30px}
 .arow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .arow .an{flex:1;min-width:0}.arow small{display:block;color:var(--mute);font-size:11px}
 .arow.blk .an b{color:var(--blk)}
+.acthead{margin-top:14px}.acthead h3{margin:0}
+.arow.ed .sqn{width:18px}.arow .grip{cursor:grab;user-select:none}.arow.over{box-shadow:0 0 0 2px var(--acc2);border-color:var(--acc)}
+.arow.ed.par{margin-left:22px;border-left:3px solid var(--hp);padding-left:6px}
+.sqctl{display:flex;gap:4px;padding-left:8px;border-left:1px dashed var(--line)}.sqctl .btn.sm{padding:4px 8px}
+.roomadd{margin-top:10px}
+.actren{border:0;background:none;cursor:pointer;color:var(--mute);font-size:12px;padding:0 4px;vertical-align:1px;opacity:.6}.actren:hover{opacity:1;color:var(--acc)}
 .tcbtn{white-space:nowrap}.tcbtn.has{background:#e8f0fe;color:var(--hp);border-color:#b9cdf5;font-weight:700}
 .tcbox{margin:0 0 8px 22px;padding:8px 10px;border-left:3px solid #b9cdf5;background:#fafbfd;border-radius:0 8px 8px 0}.tcbox .cmts{max-height:240px;margin-top:6px}.tcbox .cmt{position:relative;padding-right:28px}.tcbox .cmt div{white-space:pre-wrap}
 .tcx{position:absolute;top:4px;right:4px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:12px}.tcx:hover{color:var(--blk)}
@@ -186,6 +196,9 @@ body.ro [data-set],body.ro [data-newblk],body.ro [data-closeblk],body.ro .rwonly
 .sqopt:hover{background:#f1f4f8}.sqopt.hi{background:var(--acc2,#e3ecfb)}.sqopt[hidden],.sqnone[hidden]{display:none}
 .sqnone{padding:6px 8px;color:var(--mute);font-size:12px}
 .sqrow.over{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc2)}
+.sqrow.par{margin-left:26px;border-left:3px solid var(--hp);position:relative}.sqrow.par::before{content:'';position:absolute;left:-17px;top:-6px;width:12px;height:calc(50% + 6px);border-left:2px solid var(--hp);border-bottom:2px solid var(--hp);border-bottom-left-radius:6px}
+.sqpar{font-weight:800;letter-spacing:-1px}.btn.sqpar.on{background:var(--hp);color:#fff;border-color:var(--hp)}
+.partag{display:inline-block;font-size:10px;font-weight:800;color:var(--hp);background:#e8f0fe;border-radius:4px;padding:0 5px;margin-right:5px;vertical-align:1px}
 .sqn{width:20px;text-align:right;font-weight:700;color:var(--mute);font-size:12px;flex:none}
 .grip{cursor:grab;color:#b6bcc8;font-size:12px;letter-spacing:-2px;flex:none}
 .sqname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -483,6 +496,14 @@ const floorIdx=id=>{const i=S.settings.floors.findIndex(f=>f.id===id);return i<0
    flagged as hold point gets its HP step right after it. */
 function roomActs(r){const o=[],seen={};(r.acts||[]).forEach(id=>{if(seen[id]||isHP(id))return;seen[id]=1;const a=S.settings.acts.find(x=>x.id===baseOf(id));if(!a)return;o.push(id);if(a.hp&&!(r.hpOff||[]).includes(id))o.push(id+HP);});return o;}
 const cleanSeq=l=>{const seen={};return (l||[]).filter(x=>{if(seen[x]||isHP(x)||!S.settings.acts.some(a=>a.id===baseOf(x)))return false;return seen[x]=1;});};
+/* Parallel steps ("temps masqué"): a step listed in par starts together with the step before it in the sequence
+   (same predecessors) and the next step waits for all of them. Room types: t.par; rooms: r.par (absent / null = the
+   template's). A hold point stays with its activity. */
+const parOf=r=>{if(r&&Array.isArray(r.par))return r.par;const t=r&&typeById(r.type);return (t&&t.par)||[];};
+const seqPar=(kind,id)=>kind==='type'?((typeById(id)||{}).par||[]):parOf(S.rooms[id]);
+/* group number of each step of roomActs(r): steps of the same group run in parallel */
+function stepGroups(r){const P=new Set(parOf(r)),g={};let n=-1;roomActs(r).forEach(id=>{if(isHP(id)){g[id]=g[mainOf(id)];return;}if(!(n>=0&&P.has(id)))n++;g[id]=n;});return g;}
+const isParStep=(r,id)=>{if(isHP(id))return false;const l=roomActs(r).filter(x=>!isHP(x));return l.indexOf(id)>0&&parOf(r).includes(id);};
 const libOrd=id=>S.settings.acts.findIndex(a=>a.id===baseOf(id))+(phaseOf(id)-1)/100;
 /* Assignment: each activity has a default subcontractor (settings.subs id) and responsible (team member),
    overridable per room in r.asg[actId]. A hold point uses the responsible of its activity. */
@@ -571,11 +592,18 @@ function syncTypeRooms(tid,oldT,newT){
 }
 function setSeq(kind,id,fn){if(kind==='type'){const t0=typeById(id);if(!t0)return;const oldT=cleanSeq(t0.acts),newT=fn([...oldT]);
     saveS(s=>{const t=s.types.find(x=>x.id===id);if(t)t.acts=newT;});syncTypeRooms(id,oldT,newT);}else{const r=S.rooms[id];if(r)store.patchRoom(id,{acts:fn(cleanSeq(r.acts))});}}
-function seqEditor(kind,id,list){
+/* parallel note + "Add an activity" picker + New / Sort buttons of a sequence (Setup editor and room window) */
+function seqAdder(kind,id,list){
   list=cleanSeq(list);const avail=[...S.settings.acts].sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true}));const r=kind==='room'?S.rooms[id]:null;
+  return `    ${list.length>1?`<small style="color:var(--mute);display:block;margin:2px 4px"><b>||</b> = in parallel with the step above (temps masqué): both start together, the next step waits for both.${kind==='room'?(Array.isArray(r&&r.par)?` <b style="color:var(--acc)">✎ parallel steps customized for this room</b> <a href="#" class="lnk" data-sqparreset="${id}">use the room type's</a>`:' Same as the room type unless changed here.'):''}</small>`:''}
+    <div class="row" style="margin-top:6px"><div class="sqpick"><input type="search" data-sqq="${kind}|${id}" autocomplete="off" placeholder="+ Add an activity (again = new phase) — type to search…"><div class="sqopts">${avail.map(a=>{const nx=nextPhase(list,a.id),n=phaseOf(nx);return `<button type="button" class="sqopt" data-sqpick="${kind}|${id}|${a.id}" data-nm="${esc(normTxt(a.name))}"><span class="dot" style="background:${a.color}"></span>${esc(a.name)}${n>1?` <small style="color:var(--mute)">· add again as phase ${n}</small>`:''}</button>`;}).join('')||'<div class="sqnone">The activity library is empty</div>'}<div class="sqnone sqnm" hidden>No matching activity — press <b>Enter</b> to create it</div></div></div><button class="btn sm pri" data-sqnew="${kind}|${id}" title="Create a new activity in the library and add it at the end of this sequence">+ New activity</button><button class="btn sm" data-sqsort="${kind}|${id}" title="Re-order like the activity library">Sort as library</button></div>`;
+}
+function seqEditor(kind,id,list){
+  list=cleanSeq(list);const PS=new Set(seqPar(kind,id));let gn=0;const avail=[...S.settings.acts].sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true}));const r=kind==='room'?S.rooms[id]:null;
   return `<div class="seqed">${list.length?'':'<div class="empty" style="padding:6px">No activity yet — add the first one below.</div>'}${list.map((aid,i)=>{const a=actById(aid),hpOn=a.hp&&!(r&&(r.hpOff||[]).includes(aid));
-    return `<div class="sqrow" draggable="true" data-sqdrag="${kind}|${id}|${i}"><span class="sqn">${i+1}</span><span class="grip" title="Drag to re-order">⋮⋮</span><span class="dot" style="background:${a.color}"></span><span class="sqname">${esc(a.name)}</span>${a.hp?(r?`<label class="chk" style="padding:0" title="Hold point after this activity"><input type="checkbox" data-rhp="${id}|${aid}" ${hpOn?'checked':''}><span class="hptag">◆ HP</span></label>`:'<span class="hptag" title="Followed by a hold point">◆ HP</span>'):''}<button class="btn sm" data-sqmv="${kind}|${id}|${i}|-1" ${i?'':'disabled'}>↑</button><button class="btn sm" data-sqmv="${kind}|${id}|${i}|1" ${i<list.length-1?'':'disabled'}>↓</button><button class="btn sm red" data-sqrm="${kind}|${id}|${i}" title="Remove from the sequence">✕</button></div>`;}).join('')}
-    <div class="row" style="margin-top:6px"><div class="sqpick"><input type="search" data-sqq="${kind}|${id}" autocomplete="off" placeholder="+ Add an activity (again = new phase) — type to search…"><div class="sqopts">${avail.map(a=>{const nx=nextPhase(list,a.id),n=phaseOf(nx);return `<button type="button" class="sqopt" data-sqpick="${kind}|${id}|${a.id}" data-nm="${esc(normTxt(a.name))}"><span class="dot" style="background:${a.color}"></span>${esc(a.name)}${n>1?` <small style="color:var(--mute)">· add again as phase ${n}</small>`:''}</button>`;}).join('')||'<div class="sqnone">The activity library is empty</div>'}<div class="sqnone sqnm" hidden>No matching activity — press <b>Enter</b> to create it</div></div></div><button class="btn sm pri" data-sqnew="${kind}|${id}" title="Create a new activity in the library and add it at the end of this sequence">+ New activity</button><button class="btn sm" data-sqsort="${kind}|${id}" title="Re-order like the activity library">Sort as library</button></div></div>`;
+    const par=i>0&&PS.has(aid);if(!par)gn++;
+    return `<div class="sqrow ${par?'par':''}" draggable="true" data-sqdrag="${kind}|${id}|${i}"><span class="sqn">${par?'||':gn}</span><span class="grip" title="Drag to re-order">⋮⋮</span><span class="dot" style="background:${a.color}"></span><span class="sqname">${esc(a.name)}</span>${a.hp?(r?`<label class="chk" style="padding:0" title="Hold point after this activity"><input type="checkbox" data-rhp="${id}|${aid}" ${hpOn?'checked':''}><span class="hptag">◆ HP</span></label>`:'<span class="hptag" title="Followed by a hold point">◆ HP</span>'):''}${i?`<button class="btn sm sqpar ${par?'on':''}" data-sqpar="${kind}|${id}|${aid}" title="${par?'Runs in parallel with the step above (temps masqué) — click to put it after':'Click to run it in parallel with the step above (temps masqué)'}">||</button>`:''}<button class="btn sm" data-sqmv="${kind}|${id}|${i}|-1" ${i?'':'disabled'}>↑</button><button class="btn sm" data-sqmv="${kind}|${id}|${i}|1" ${i<list.length-1?'':'disabled'}>↓</button><button class="btn sm red" data-sqrm="${kind}|${id}|${i}" title="Remove from the sequence">✕</button></div>`;}).join('')}
+${seqAdder(kind,id,list)}</div>`;
 }
 const st=(r,a)=>(r.st&&r.st[a]&&r.st[a].s)||0;
 const openBlk=(r,a)=>Object.values(S.blockers).filter(b=>b.status==='open'&&b.roomId===r.id&&(a===undefined||b.actId===a));
@@ -716,8 +744,9 @@ async function migrateLegacyPins(){
 
 /* ===================== ACTIONS ===================== */
 /* Hold points: a step started / done while an earlier hold point of the room is not released yet */
-function hpOpenBefore(r,aid){const l=roomActs(r),i=l.indexOf(aid);for(let k=0;k<i;k++)if(isHP(l[k])&&st(r,l[k])<2)return l[k];return null;}
-function hpBreach(r){const o=[];let open=null;roomActs(r).forEach(id=>{if(isHP(id)){if(!open&&st(r,id)<2)open=id;return;}if(open&&st(r,id)>0)o.push({id,hp:open});});return o;}
+/* (an activity in parallel with the one carrying the hold point is not "after" it) */
+function hpOpenBefore(r,aid){const l=roomActs(r),G=stepGroups(r);return l.find(x=>isHP(x)&&G[x]<G[aid]&&st(r,x)<2)||null;}
+function hpBreach(r){const o=[];roomActs(r).forEach(id=>{if(isHP(id)||st(r,id)<1)return;const hp=hpOpenBefore(r,id);if(hp)o.push({id,hp});});return o;}
 function setStatus(rid,aid,s,day,force){
   if(roBlock())return;
   const r=S.rooms[rid];if(!r)return;const prev=st(r,aid);if(prev===s)return;
@@ -1121,6 +1150,7 @@ const stTag=b=>b.status==='closed'?`<span class="tag green">Resolved ${fmtD(b.cl
 const blkIcons=b=>{const n=(b.cmts||[]).filter(c=>!c.sys).length,p=(b.photos||[]).length;return (n?` <small class="bico" title="${n} follow-up note(s)">💬${n}</small>`:'')+(p?` <small class="bico" title="${p} photo(s)">📷${p}</small>`:'');};
 /* Comments on an activity of a room ("task"): r.tc[stepId] = [{ts, by, txt}], dated and signed. */
 const tcOf=(r,id)=>((r&&r.tc)||{})[id]||[];
+let SEQED=false;   // room window: sequence editing controls shown in the activity rows
 const TCOPEN=new Set();   // "roomId|stepId" whose comment box is unfolded in the room panel
 function tcAdd(rid,id){
   const ta=[...document.querySelectorAll('[data-tctxt]')].find(x=>x.dataset.tctxt===rid+'|'+id),v=ta&&ta.value.trim();
@@ -1342,20 +1372,26 @@ function planCompute(level){
     for(let k=0;k<t.D;k++){if(cap&&(u[n]||0)+t.ld>cap+1e-6)return false;if(capS&&(v[n]||0)+t.ld>capS+1e-6)return false;n=C.next(n+1);}return true;};
   const pend=[];
   roomsList().forEach((r,ri)=>{
-    const f=floorById(r.floor),base=C.next(Math.max(T,P0,f&&okDate(f.start)?dn(f.start):0,okDate(r.pstart)?dn(r.pstart):0)),q=[];let prev=-1e9;
+    const f=floorById(r.floor),base=C.next(Math.max(T,P0,f&&okDate(f.start)?dn(f.start):0,okDate(r.pstart)?dn(r.pstart):0)),q=[],G=stepGroups(r),real=[];
     byRoom[r.id]={};
-    roomActs(r).forEach(id=>{
+    roomActs(r).forEach((id,i,L)=>{
       const o=(r.st||{})[id]||{},sv=o.s||0,d=stepDur(r,id),D=Math.ceil(d-1e-9),ld=isHP(id)||!D?0:d/D,t={rid:r.id,id,b:baseOf(id),d,D,ld,sv,sub:isHP(id)?'':asg(r,id).sub||''};
       if(sv===2){t.e=dn(o.dd||o.d||today());t.s=Math.min(t.e,dn(o.ds||o.dd||o.d||today()));}
       else if(sv===1){t.s=dn(o.ds||o.d||today());t.e=D?C.add(t.s,D-1):t.s;if(t.e<T)t.e=C.next(T);}
-      else{const mg=msFor(r,id);if(mg){t.ms=mg.n;t.msn=mg.m.name||'Milestone';}q.push(t);return;}
+      else{const mg=msFor(r,id);if(mg){t.ms=mg.n;t.msn=mg.m.name||'Milestone';}
+        // predecessors: its activity for a hold point, else every step of the previous group (parallel steps)
+        t.g=G[id];t.dep=isHP(id)?[mainOf(id)]:L.filter(x=>G[x]===G[id]-1);q.push(t);return;}
       // real dates: the crew-days of the step are spread over the working days it actually took
       if(t.ld){const k=C.count(t.s,t.e);t.ld=k?Math.min(1,t.d/k):t.ld;}
-      addUse(t);prev=Math.max(prev,t.e);tasks.push(t);byRoom[r.id][id]=t;
+      addUse(t);real.push(t);t.g=G[id];tasks.push(t);byRoom[r.id][id]=t;
     });
-    if(q.length)pend.push({r,q,prev,base,ri});   // ri = rank in roomsList (level, then code)
+    if(q.length)pend.push({r,q,base,ri,real});   // ri = rank in roomsList (level, then code)
   });
-  const esOf=p=>Math.max(p.base,C.next(p.prev+1),p.q.length&&p.q[0].ms?C.next(p.q[0].ms):0);
+  // end of what the next step of the room must wait for: its predecessors, and the steps already started / done
+  // outside its own parallel group
+  const depEnd=p=>{const t=p.q[0],B=byRoom[p.r.id];let m=-1e9;t.dep.forEach(d=>{if(B[d])m=Math.max(m,B[d].e);});
+    p.real.forEach(x=>{if(x.g!==t.g)m=Math.max(m,x.e);});return m;};
+  const esOf=p=>{p.prev=depEnd(p);return Math.max(p.base,C.next(p.prev+1),p.q.length&&p.q[0].ms?C.next(p.q[0].ms):0);};
   pend.forEach(p=>p.es=esOf(p));
   // priority queue on (earliest start, level/code rank): the room that can start first is scheduled first
   const H=[],lt=(a,b)=>a.es<b.es||(a.es===b.es&&a.ri<b.ri);
@@ -1368,7 +1404,7 @@ function planCompute(level){
     else{const cap=level?caps[t.b]:0,capS=level&&t.sub?capsS[t.sub]:0;
       if(cap||capS){const cp=cap?Math.max(cap,t.ld):0,cs=capS?Math.max(capS,t.ld):0;for(let g=0;g<3000&&!fits(t,s,cp,cs);g++)s=C.next(s+1);}
       t.s=s;t.e=C.add(s,t.D-1);addUse(t);}
-    p.prev=Math.max(p.prev,t.e);tasks.push(t);byRoom[p.r.id][t.id]=t;
+    tasks.push(t);byRoom[p.r.id][t.id]=t;
     if(p.q.length){p.es=esOf(p);push(p);}
   }
   let end=-1e9,start=1e9;const fEnd={},rEnd={};
@@ -1494,9 +1530,11 @@ function plGantt(P,B){
     if(d.getUTCDate()===1||n===a0)head+=`<div class="gm" style="left:${X(n)}px">${d.toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'})}</div>`;
     if(dowN(n)===1){head+=`<div class="gw" style="left:${X(n)}px">${z==='d'?fmtN(n):d.getUTCDate()}</div>`;grid+=`<i style="left:${X(n)}px"></i>`;}
 }
-  const bar=(t,r)=>{const a=actById(t.id)||{},hp=isHP(t.id),cl=t.sv===2?'g2':t.sv===1?'g1':'g0';
+  // steps in parallel (temps masqué) overlap: they share the row height, one lane each
+  const lanesOf=rt=>{const end=[],ln=new Map();[...rt].sort((a,b)=>a.s-b.s||a.e-b.e).forEach(t=>{let k=end.findIndex(e=>e<t.s);if(k<0){k=end.length;end.push(0);}end[k]=t.e;ln.set(t,k);});return {ln,n:end.length};};
+  const bar=(t,r,L)=>{const a=actById(t.id)||{},hp=isHP(t.id),cl=t.sv===2?'g2':t.sv===1?'g1':'g0',k=L&&L.n>1?L.ln.get(t):0,bh=L&&L.n>1?Math.max(3,Math.floor(17/L.n)-1):0,lst=bh?`;top:${3+k*(bh+1)}px;height:${bh}px;line-height:${bh}px`:'';
     const tip=`${r.code} · ${a.name||t.id}\n${fmtN(t.s)}${t.e!==t.s?' → '+fmtN(t.e):''} · ${t.d} d${t.ld&&t.ld<1?' (part of a day)':''}\n${lbl(t.id,t.sv)}${t.ms&&!t.sv?`\n◆ not before ${fmtN(t.ms)} (${t.msn})${t.s===P.C.next(t.ms)?' ← waiting for it':''}`:''}`;
-    return `<b class="gbar ${cl} ${hp?'ghp':''}" style="left:${X(t.s)}px;width:${Math.max(hp?6:3,(t.e-t.s+1)*px-1)}px;--c:${hp?'var(--hp)':a.color||'#999'}" title="${esc(tip)}" data-room="${r.id}">${z==='d'&&(t.e-t.s+1)*px>34?esc(a.short||''):''}</b>`;};
+    return `<b class="gbar ${cl} ${hp?'ghp':''}" style="left:${X(t.s)}px;width:${Math.max(hp?6:3,(t.e-t.s+1)*px-1)}px;--c:${hp?'var(--hp)':a.color||'#999'}${lst}" title="${esc(tip)}" data-room="${r.id}">${z==='d'&&(t.e-t.s+1)*px>34&&(!bh||bh>=8)?esc(a.short||''):''}</b>`;};
   let body='';
   const why=r=>{const ra=roomActs(r);if(!ra.length)return 'no activity in its sequence';if(ra.every(id=>(((r.st||{})[id]||{}).s||0)===2))return 'all steps done';return 'nothing to plan';};
   const g=['type','floortype'].includes(F.plGroup)?F.plGroup:'floor';
@@ -1515,7 +1553,7 @@ function plGantt(P,B){
       if(!rt.length){body+=`<div class="grow"><div class="glab"><a href="#" data-room="${r.id}"><b>${esc(r.code)}</b></a> <span>${esc(r.name)}</span></div><div class="gtr"><small style="position:sticky;left:${LW+6}px;z-index:1;background:#fff;padding:0 6px;color:var(--mute);font-style:italic;line-height:22px">${why(r)}</small></div></div>`;return;}
       const ps=okDate(r.pstart)?dn(r.pstart):null,psM=ps!=null?`<i class="gps" style="left:${X(ps)}px" title="Earliest start of ${esc(r.code)}: ${fmtN(ps)}"></i>`:'';
       const re=Math.max(...rt.map(t=>t.e)),be=bt?Math.max(...Object.values(bt).map(x=>x[1])):null;
-      body+=`<div class="grow"><div class="glab"><a href="#" data-room="${r.id}"><b>${esc(r.code)}</b></a> <span>${esc(r.name)}</span>${g==='type'?` <span>· ${esc((floorById(r.floor)||{}).name||'')}</span>`:''}${be!=null&&re>be?` <small class="overdue" title="Forecast finish ${fmtN(re)}, baseline ${fmtN(be)}">+${P.C.count(be,re)-1}d</small>`:''}</div><div class="gtr">${psM}${bt?Object.entries(bt).map(([id,x])=>`<i class="gbl" style="left:${X(x[0])}px;width:${(x[1]-x[0]+1)*px}px"></i>`).join(''):''}${rt.map(t=>bar(t,r)).join('')}</div></div>`;});
+      body+=`<div class="grow"><div class="glab"><a href="#" data-room="${r.id}"><b>${esc(r.code)}</b></a> <span>${esc(r.name)}</span>${g==='type'?` <span>· ${esc((floorById(r.floor)||{}).name||'')}</span>`:''}${be!=null&&re>be?` <small class="overdue" title="Forecast finish ${fmtN(re)}, baseline ${fmtN(be)}">+${P.C.count(be,re)-1}d</small>`:''}</div><div class="gtr">${psM}${bt?Object.entries(bt).map(([id,x])=>`<i class="gbl" style="left:${X(x[0])}px;width:${(x[1]-x[0]+1)*px}px"></i>`).join(''):''}${(L=>rt.map(t=>bar(t,r,L)).join(''))(lanesOf(rt))}</div></div>`;});
   });
   // milestone labels: a band under the dates, one lane per row so the labels never overlap
   // only the milestones that concern at least one displayed room (level / room type filters)
@@ -1802,8 +1840,9 @@ function renderDrawer(){
   const BX=new Set(hpBreach(r).map(x=>x.id)),PLR=(planOf(plMode()).byRoom[r.id])||{},BLR=S.baseline&&S.baseline.t?S.baseline.t[r.id]:null,pend=Object.values(PLR).length?Math.max(...Object.values(PLR).map(x=>x.e)):null;
   let h=`<div class="dh"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800">${esc(r.code)} <span style="font-weight:500">${esc(r.name)}</span></div><div style="color:var(--mute);font-size:12px">${esc(f?f.name:'')} · ${esc(t?t.name:'—')}${r.area?' · '+esc(r.area):''}${(()=>{const o=[...new Set(pinSheets(r).filter(m=>m.floor!==r.floor).map(m=>floorById(m.floor)?.name).filter(Boolean))];return o.length?` · <span class="tag" style="background:#e8f0fe;color:var(--hp)">⇕ double height, also on ${esc(o.join(', '))}</span>`:'';})()}${pinSheets(r).length?` · <a href="#" class="lnk" data-showpin="${r.id}">📐 Show on plan</a>`:''}</div></div><button class="btn" data-act="close">✕ Close</button></div>
     <div class="row" style="margin-top:8px"><div class="bar" style="max-width:none"><i style="width:${pc(p)}%"></i></div><b>${pc(p)}%</b></div>
-    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actById(n).name)}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><h3>Activities</h3>`;
-  if(!acts.length)h+=`<div class="empty">No activity assigned. Open “Customize activities” below.</div>`;
+    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actById(n).name)}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><span class="sp"></span>${isRO()?'':`<button class="btn sm ${SEQED?'pri':''}" data-act="seqed" title="Re-order, add, remove activities, set parallel steps and hold points — here, in this list">${SEQED?'✓ Done editing':'✎ Edit sequence'}</button>`}</div>`;
+  if(!acts.length)h+=`<div class="empty">No activity in this room yet.${isRO()?'':' Click “✎ Edit sequence” to add some.'}</div>`;
+  const SQ=cleanSeq(r.acts),ED=SEQED&&!isRO();let gn=0;
   acts.forEach(id=>{
     const a=actById(id),hp=!!a.isHp,o=(r.st||{})[id]||{},sv=o.s||0,b=bl.filter(x=>x.actId===id);
     const dIn=k=>`<input type="date" class="dt" data-hold data-sdate="${r.id}|${id}|${k}" value="${o[k]||o.d||''}" title="Change date if the work was done on another day">`;
@@ -1811,20 +1850,26 @@ function renderDrawer(){
     const words=hp?['Pending','Req.','Released']:['To do','WIP','Done'],pt=PLR[id],bt=BLR&&BLR[id],tcs=tcOf(r,id),tl=tcs[tcs.length-1];
     const pdIn=!hp&&sv!==2&&!isRO()?` <input type="number" class="dt pdur" data-hold min="0" step="0.25" data-pdur="${r.id}|${id}" value="${+(r.pdur||{})[id]>0?+(r.pdur||{})[id]:''}" placeholder="${stepDur(r,id,true)} d" title="Duration in this room, in working days (empty = ${stepDur(r,id,true)} d from the activity library${roomArea(r)&&+a.rate>0?' and the room area':''})">`:'';
     const ptxt=pt&&sv!==2?` <span class="pdates" title="Planned (${plMode()==='lev'?'leveled':'as soon as possible'})${bt?' — baseline '+fmtN(bt[0])+' → '+fmtN(bt[1]):''}">📅 ${fmtN(pt.s)}${pt.e!==pt.s?'–'+fmtN(pt.e):''}${bt&&pt.e>bt[1]?` <b class="overdue">+${pt.e-bt[1]}d</b>`:''}</span>${pt.ms&&!pt.sv?` <span class="mstag" title="Cannot start before ${fmtN(pt.ms)}">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</span>`:''}`:'';
-    h+=`<div class="arow ${hp?'hp':''} ${b.length?'blk':''}">${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${esc(a.name)}</b>`}<small>${meta}${ptxt}${pdIn}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
+    // sequence editing, in the same row: drag / number, then || ↑ ↓ ✕ (and the HP switch) at the end of the row
+    const qi=hp?-1:SQ.indexOf(id),par=!hp&&isParStep(r,id);if(!hp&&!par)gn++;
+    const edL=ED&&!hp?`<span class="sqn">${par?'||':gn}</span><span class="grip" draggable="true" title="Drag to re-order">⋮⋮</span>`:'';
+    const edR=!ED?'':hp?`<div class="sqctl"><button class="btn sm red" data-rhpoff="${r.id}|${mainOf(id)}" title="Remove this hold point from this room">✕</button></div>`
+      :`<div class="sqctl">${a.hp&&(r.hpOff||[]).includes(id)?`<button class="btn sm" data-rhpon="${r.id}|${id}" title="Put the hold point back after this activity">+ ◆ HP</button>`:''}${qi>0?`<button class="btn sm sqpar ${par?'on':''}" data-sqpar="room|${r.id}|${id}" title="${par?'Runs in parallel with the step above (temps masqué) — click to put it after':'Run it in parallel with the step above (temps masqué)'}">||</button>`:''}<button class="btn sm" data-sqmv="room|${r.id}|${qi}|-1" ${qi>0?'':'disabled'} title="Move up">↑</button><button class="btn sm" data-sqmv="room|${r.id}|${qi}|1" ${qi<SQ.length-1?'':'disabled'} title="Move down">↓</button><button class="btn sm red" data-sqrm="room|${r.id}|${qi}" title="Remove from this room's sequence">✕</button></div>`;
+    h+=`<div class="arow ${hp?'hp':''} ${b.length?'blk':''} ${ED?'ed':''} ${ED&&par?'par':''}" ${ED&&!hp?`data-sqdrag="room|${r.id}|${qi}"`:''}>${edL}${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(a.name)}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${baseOf(id)}">✏</button>`}`}<small>${meta}${ptxt}${pdIn}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
       <div class="seg">${[0,1,2].map(k=>`<button class="${sv===k?'on'+k:''} ${hp?'hpb':''}" data-set="${r.id}|${id}|${k}">${words[k]}</button>`).join('')}</div>
       <button class="btn sm tcbtn ${tcs.length?'has':''}" title="Comments on this activity in this room" data-tcopen="${r.id}|${id}">💬${tcs.length?' '+tcs.length:''}</button>
-      <button class="btn sm blkbtn" title="Raise a blocking point on this activity" data-newblk="${r.id}|${id}">⚠ Block</button></div>`;
+      <button class="btn sm blkbtn" title="Raise a blocking point on this activity" data-newblk="${r.id}|${id}">⚠ Block</button>${edR}</div>`;
     if(TCOPEN.has(r.id+'|'+id))h+=`<div class="tcbox"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${isRO()?'':`<textarea data-hold data-tctxt="${r.id}|${id}" rows="2" style="flex:1" placeholder="Comment on ${esc(hp?'this hold point':a.name)} in ${esc(r.code)}… (Ctrl+Enter = add)"></textarea><button class="btn sm pri" data-tcadd="${r.id}|${id}">Add</button>`}</div>
       <div class="cmts">${tcs.length?[...tcs].sort((x,y)=>y.ts-x.ts).map(c=>`<div class="cmt"><small>${new Date(c.ts).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${esc(c.by||'')}</small><div>${esc(c.txt)}</div>${!isRO()&&(isAdmin()||c.by===user())?`<button class="tcx" title="Delete this comment" data-tcdel="${r.id}|${id}|${c.ts}">✕</button>`:''}</div>`).join(''):'<small style="color:var(--mute)">No comment yet.</small>'}</div></div>`;
   });
   const allb=Object.values(S.blockers).filter(b=>b.roomId===r.id).sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1));
-  h+=`<h3>Blocking points</h3>`;
+  if(ED){const tp=typeById(r.type),same=tp&&cleanSeq(tp.acts).join('|')===SQ.join('|');
+    h+=`<div class="seqed roomadd">${seqAdder('room',r.id,r.acts)}<div class="row" style="margin-top:8px"><small style="color:var(--mute)">${tp?(same?`✓ Same sequence as the room type “${esc(tp.name)}”.`:`✎ Customized for this room (room type “${esc(tp.name)}”).`):'No room type.'}</small><span class="sp"></span><span class="row" style="gap:6px;flex-wrap:nowrap;white-space:nowrap">Reset from template: <select id="tplsel">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="btn sm" data-act="applytpl">Apply</button></span></div></div>`;}
+  h+=`</div><div class="dside"><h3>Blocking points</h3>`;
   h+=allb.length?allb.map(b=>{const a=b.actId&&actById(b.actId);return `<div class="bcard ${b.status}"><div class="row"><b>${esc(b.no)}</b>${b.status==='open'?prioTag(b)+stTag(b):''}<span class="tag">${esc(b.cat)}</span>${a?`<span class="tag">${esc(a.name)}</span>`:''}<span class="sp"></span>${b.status==='open'?`<button class="btn sm" data-closeblk="${b.id}">✓ Resolve</button>`:`<span class="tag green">Resolved ${fmtD(b.closed)}</span>`}<button class="btn sm" data-editblk="${b.id}">Edit</button></div><div style="margin:4px 0">${esc(b.title)}${blkIcons(b)}</div><small>Responsible: ${esc(b.owner||'—')} · raised ${fmtD(b.raised)}${b.due?' · target '+fmtD(b.due):''}</small></div>`;}).join(''):'<div class="empty">None 👍</div>';
   h+=`<button class="btn" data-newblk="${r.id}|">+ Raise blocking point</button>`;
   h+=`<h3>Notes</h3><textarea data-hold data-rnote="${r.id}" ${isRO()?'readonly':''} rows="3" style="width:100%" placeholder="Site remarks, access, materials…">${esc(r.note||'')}</textarea>`;
-  h+=`<details data-dk="room_cust" class="rwonly" style="margin-top:14px"><summary><b>Customize sequence</b> <small style="color:var(--mute)">(${cleanSeq(r.acts).length} activities)</small></summary><div class="row" style="margin:8px 0">Reset from template: <select id="tplsel">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="btn sm" data-act="applytpl">Apply</button></div>${seqEditor('room',r.id,r.acts)}</details>`;
-  h+=`<details data-dk="room_det" class="rwonly" style="margin-top:6px"><summary><b>Room details</b></summary><div class="form" style="margin-top:8px"><div class="row"><label>Code<input data-hold id="rd_code" value="${esc(r.code)}"></label><label>Floor<select id="rd_floor">${s.floors.map(x=>`<option value="${x.id}" ${x.id===r.floor?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div><label>Name<input data-hold id="rd_name" value="${esc(r.name)}"></label><label>Type<select id="rd_type">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><div class="row"><label>Area (m²)<input data-hold id="rd_area" value="${esc(r.area||'')}" placeholder="e.g. 24.5 m²"></label></div><div class="row"><button class="btn pri" data-act="saveroom">Save details</button><span class="sp"></span><button class="btn red" data-act="delroom">Delete room</button></div></div></details></div>`;
+  h+=`<details data-dk="room_det" class="rwonly" style="margin-top:6px"><summary><b>Room details</b></summary><div class="form" style="margin-top:8px"><div class="row"><label>Code<input data-hold id="rd_code" value="${esc(r.code)}"></label><label>Floor<select id="rd_floor">${s.floors.map(x=>`<option value="${x.id}" ${x.id===r.floor?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div><label>Name<input data-hold id="rd_name" value="${esc(r.name)}"></label><label>Type<select id="rd_type">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><div class="row"><label>Area (m²)<input data-hold id="rd_area" value="${esc(r.area||'')}" placeholder="e.g. 24.5 m²"></label></div><div class="row"><button class="btn pri" data-act="saveroom">Save details</button><span class="sp"></span><button class="btn red" data-act="delroom">Delete room</button></div></div></details></div></div>`;
   const FK=['data-pdur','data-sdate','data-set','data-rnote','data-tctxt'],fk=ae&&D.contains(ae)&&FK.find(k=>ae.hasAttribute(k)),fv=fk&&ae.getAttribute(fk);
   D.innerHTML=h;
   reopen(D);D.scrollTop=sc;
@@ -2016,7 +2061,8 @@ const ACT={
   },
   deldemo:()=>{const ids=Object.values(S.rooms).filter(r=>r.demo).map(r=>r.id);if(!confirm(`Delete ${ids.length} demo rooms and their blocking points?`))return;store.delRooms(ids,Object.values(S.blockers).filter(b=>ids.includes(b.roomId)).map(b=>b.id));},
   delall:()=>{if(prompt('This deletes ALL rooms and blocking points. Type DELETE to confirm:')!=='DELETE')return;store.delRooms(Object.keys(S.rooms),Object.keys(S.blockers));},
-  applytpl:()=>{const r=S.rooms[drawerRoom],t=typeById($('#tplsel').value);if(!t||!confirm(`Replace this room's sequence with the “${t.name}” template? Statuses already entered are kept.`))return;store.patchRoom(r.id,{acts:[...t.acts],type:t.id});},
+  seqed:()=>{SEQED=!SEQED;renderDrawer();},
+  applytpl:()=>{const r=S.rooms[drawerRoom],t=typeById($('#tplsel').value);if(!t||!confirm(`Replace this room's sequence with the “${t.name}” template? Statuses already entered are kept.`))return;store.patchRoom(r.id,{acts:[...t.acts],type:t.id,par:null});},
   saveroom:()=>{const r=S.rooms[drawerRoom],code=$('#rd_code').value.trim();if(!code)return alert('Code is required.');document.activeElement.blur();const type=$('#rd_type').value,p={code,name:$('#rd_name').value.trim(),floor:$('#rd_floor').value,type,area:$('#rd_area').value.trim()};
     const t=type!==r.type?typeById(type):null;if(t&&confirm(`Type changed to “${t.name}”.\n\nAlso replace this room's sequence with the template of this type? (Statuses already entered are kept.)`))p.acts=cleanSeq(t.acts);
     store.patchRoom(r.id,p);},
@@ -2027,21 +2073,21 @@ document.addEventListener('click',e=>{
   if(e.target.id==='modal'&&!$('#modal').dataset.lock){closeModal();return;}
   const inPop=!!e.target.closest('#pop');if(!inPop)closePop();
   if(planClick(e))return;
-  const t=e.target.closest('[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
+  const t=e.target.closest('[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
   if(!t)return;const d=t.dataset;if(inPop&&d.keep===undefined)setTimeout(closePop,0);
   if(d.preset){if(confirm(`Reset the PIN of ${d.preset}?\n\nThey will choose a new PIN at their next login.`))store.resetPin(d.preset);return;}
   if(d.pdel){if(!confirm(`Remove ${d.pdel} from the team?\n\nThey will no longer be able to log in. Their past updates stay in the history.`))return;const n=d.pdel;editPeople(l=>{const i=l.findIndex(p=>p.name===n);if(i>=0)l.splice(i,1);});if(hasPin(n))store.resetPin(n);return;}
   if(d.asg){if(roBlock())return;const [rid,aid]=d.asg.split('|');asgModal(rid,aid);return;}
   if(d.subdel){const x=(S.settings.subs||[]).find(y=>y.id===d.subdel);if(!confirm(`Delete subcontractor “${x?x.name:''}”? Activities assigned to it become unassigned.`))return;saveS(s=>{s.subs=(s.subs||[]).filter(y=>y.id!==d.subdel);s.acts.forEach(a=>{if(a.sub===d.subdel)a.sub='';});});return;}
   if(d.sqmv){const [k,id,i,dir]=d.sqmv.split('|');setSeq(k,id,l=>{const a=+i,b=a+(+dir);if(b<0||b>=l.length)return l;[l[a],l[b]]=[l[b],l[a]];return l;});return;}
-  if(d.sqrm){const [k,id,i]=d.sqrm.split('|');setSeq(k,id,l=>{l.splice(+i,1);return l;});return;}
+  if(d.sqrm){const [k,id,i]=d.sqrm.split('|');if(k==='room'){const r=S.rooms[id],sid=r&&cleanSeq(r.acts)[+i];if(!sid||!confirm(`Remove “${actById(sid).name}” from the sequence of ${r.code}?${st(r,sid)||tcOf(r,sid).length?'\n\nIts status / comments are kept and come back if you add it again.':''}`))return;}setSeq(k,id,l=>{l.splice(+i,1);return l;});return;}
   if(d.sqnew){const [k,id]=d.sqnew.split('|');const q=t.closest(".row").querySelector('[data-sqq]');const v=q&&q.value.trim();sqCreate(k,id,v||undefined);return;}
   if(d.sqsort){const [k,id]=d.sqsort.split('|');if(!confirm('Re-order this sequence like the activity library?'))return;setSeq(k,id,l=>l.sort((a,b)=>libOrd(a)-libOrd(b)));return;}
   if(d.typeren){const x=S.settings.types.find(y=>y.id===d.typeren);if(!x)return;e.preventDefault();
     const n=prompt('New name for this room type:',x.name);if(n===null||!n.trim()||n.trim()===x.name)return;
     if(S.settings.types.some(y=>y.id!==x.id&&y.name.trim().toLowerCase()===n.trim().toLowerCase()))return alert(`A room type is already called “${n.trim()}”.`);
     saveS(s=>s.types.find(y=>y.id===x.id).name=n.trim());return;}
-  if(d.typecopy){const t=typeById(d.typecopy);const n=prompt('Name of the new template:',t.name+' (copy)');if(!n)return;saveS(s=>s.types.push({id:uid('t'),name:n.trim(),acts:[...cleanSeq(t.acts)]}));return;}
+  if(d.typecopy){const t=typeById(d.typecopy);const n=prompt('Name of the new template:',t.name+' (copy)');if(!n)return;saveS(s=>s.types.push({id:uid('t'),name:n.trim(),acts:[...cleanSeq(t.acts)],par:[...(t.par||[])]}));return;}
   if(d.view){const tabClick=d.view==='rooms';F.view=tabClick?(ROOMV.includes(F.rv)?F.rv:'overview'):d.view;closeDrawer();render();if(!ROOMV.includes(F.view)||tabClick)window.scrollTo(0,0);return;}
   if(d.f){F[d.f]=d.v;render();return;}
   if(d.closeblk){const b=S.blockers[d.closeblk];if(!b)return;const ev=cmtE('Status → Resolved',1),cl=x=>({...x,status:'closed',stage:'',closed:today(),closedBy:user(),cmts:[...(x.cmts||[]),ev]});
@@ -2049,6 +2095,20 @@ document.addEventListener('click',e=>{
     store.setBlocker(cl(b));return;}
   if(d.editblk){blkModal(d.editblk);return;}
   if(d.newblk!==undefined){const [rid,aid]=d.newblk.split('|');blkModal(null,rid,aid);return;}
+  if(d.rhpoff||d.rhpon){if(roBlock())return;const [rid,aid]=(d.rhpoff||d.rhpon).split('|'),r=S.rooms[rid];if(!r)return;
+    if(d.rhpoff&&!confirm(`Remove the hold point after “${actById(aid).name}” in ${r.code}?`))return;
+    const off=(r.hpOff||[]).filter(x=>x!==aid);if(d.rhpoff)off.push(aid);store.patchRoom(rid,{hpOff:off});return;}
+  if(d.actren){if(roBlock())return;const a=S.settings.acts.find(x=>x.id===d.actren);if(!a)return;
+    const n=Object.values(S.rooms).filter(r=>(r.acts||[]).some(x=>baseOf(x)===a.id)).length;
+    const v=prompt(`New name for the activity “${a.name}”
+
+It is renamed everywhere: activity library, room types and the ${n} room(s) that use it${maxPhase(a.id)>1?' (all its phases)':''}.`,a.name);
+    if(v===null||!v.trim()||v.trim()===a.name)return;const nv=v.trim();
+    if(S.settings.acts.some(x=>x.id!==a.id&&x.name.trim().toLowerCase()===nv.toLowerCase()))return alert(`An activity is already called “${nv}”.`);
+    saveS(s=>{const x=s.acts.find(y=>y.id===a.id);if(x)x.name=nv;});return;}
+  if(d.sqpar){if(roBlock())return;const [k,id,aid]=d.sqpar.split('|'),tg=l=>{l=(l||[]).filter(x=>x!==aid);if(!l0.includes(aid))l.push(aid);return l;},l0=seqPar(k,id);
+    if(k==='type')saveS(s=>{const t=s.types.find(x=>x.id===id);if(t)t.par=tg(t.par);});else store.patchRoom(id,{par:tg(l0)});return;}
+  if(d.sqparreset){e.preventDefault();if(roBlock())return;store.patchRoom(d.sqparreset,{par:null});return;}
   if(d.tcopen){const k=d.tcopen;TCOPEN.has(k)?TCOPEN.delete(k):TCOPEN.add(k);renderDrawer();if(TCOPEN.has(k)){const ta=[...document.querySelectorAll('[data-tctxt]')].find(x=>x.dataset.tctxt===k);if(ta)ta.focus({preventScroll:true});}return;}
   if(d.tcadd){const [rid,id]=d.tcadd.split('|');tcAdd(rid,id);return;}
   if(d.tcdel){const [rid,id,ts]=d.tcdel.split('|'),r=S.rooms[rid];if(!r||roBlock()||!confirm('Delete this comment?'))return;store.patchRoom(rid,{['tc.'+id]:tcOf(r,id).filter(c=>String(c.ts)!==ts)});return;}
@@ -2060,7 +2120,7 @@ document.addEventListener('click',e=>{
   if(d.actup||d.actdown){const i=+(d.actup??d.actdown),j=d.actup!==undefined?i-1:i+1;saveS(s=>{[s.acts[i],s.acts[j]]=[s.acts[j],s.acts[i]];});return;}
   if(d.actdel){const a=actById(d.actdel),n=Object.values(S.rooms).filter(r=>(r.acts||[]).some(x=>baseOf(x)===a.id)).length;if(!confirm(`Delete activity “${a.name}”?${n?` It is used in ${n} room(s) and will disappear from them.`:''}`))return;saveS(s=>{s.acts=s.acts.filter(x=>x.id!==d.actdel);s.types.forEach(t=>t.acts=t.acts.filter(x=>baseOf(x)!==d.actdel));});return;}
   if(d.typesync){const t=typeById(d.typesync);if(!t)return;const tl=cleanSeq(t.acts),rs=Object.values(S.rooms).filter(r=>r.type===t.id&&cleanSeq(r.acts).join('|')!==tl.join('|'));
-    if(!rs.length||!confirm(`Replace the sequence of ${rs.length} room(s) of type “${t.name}” with the template?\n\nTheir per-room customizations are lost. Statuses already entered are kept.`))return;store.patchRooms(rs.map(r=>[r.id,{acts:[...tl]}]));return;}
+    if(!rs.length||!confirm(`Replace the sequence of ${rs.length} room(s) of type “${t.name}” with the template?\n\nTheir per-room customizations are lost. Statuses already entered are kept.`))return;store.patchRooms(rs.map(r=>[r.id,{acts:[...tl],par:null}]));return;}
   if(d.typedel){if(!confirm('Delete this room type? Rooms keep their activities.'))return;saveS(s=>s.types=s.types.filter(x=>x.id!==d.typedel));return;}
   if(d.delfloor){if(Object.values(S.rooms).some(r=>r.floor===d.delfloor))return alert('Move or delete the rooms of this floor first.');if(sheetsOf(d.delfloor).length)return alert('Remove the plan sheets of this floor first (Plans tab).');if(!confirm('Delete this floor?'))return;saveS(s=>s.floors=s.floors.filter(x=>x.id!==d.delfloor));return;}
   if(d.act&&ACT[d.act])ACT[d.act]();
@@ -2069,9 +2129,9 @@ document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest(
 document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset.tctxt&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();const [rid,id]=t.dataset.tctxt.split('|');tcAdd(rid,id);}});
 let DRAG=null;
 document.addEventListener('dragstart',e=>{const r=e.target.closest&&e.target.closest('[data-sqdrag]');if(!r)return;DRAG=r.dataset.sqdrag.split('|');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','x');}catch(_){}});
-document.addEventListener('dragover',e=>{const r=e.target.closest&&e.target.closest('[data-sqdrag]');if(!r||!DRAG)return;const o=r.dataset.sqdrag.split('|');if(o[0]!==DRAG[0]||o[1]!==DRAG[1])return;e.preventDefault();document.querySelectorAll('.sqrow.over').forEach(x=>x!==r&&x.classList.remove('over'));r.classList.add('over');});
-document.addEventListener('drop',e=>{const r=e.target.closest&&e.target.closest('[data-sqdrag]');document.querySelectorAll('.sqrow.over').forEach(x=>x.classList.remove('over'));if(!r||!DRAG)return;e.preventDefault();const o=r.dataset.sqdrag.split('|');if(o[0]!==DRAG[0]||o[1]!==DRAG[1])return;const from=+DRAG[2],to=+o[2];DRAG=null;if(from===to)return;setSeq(o[0],o[1],l=>{const [x]=l.splice(from,1);l.splice(to,0,x);return l;});});
-document.addEventListener('dragend',()=>{DRAG=null;document.querySelectorAll('.sqrow.over').forEach(x=>x.classList.remove('over'));});
+document.addEventListener('dragover',e=>{const r=e.target.closest&&e.target.closest('[data-sqdrag]');if(!r||!DRAG)return;const o=r.dataset.sqdrag.split('|');if(o[0]!==DRAG[0]||o[1]!==DRAG[1])return;e.preventDefault();document.querySelectorAll('[data-sqdrag].over').forEach(x=>x!==r&&x.classList.remove('over'));r.classList.add('over');});
+document.addEventListener('drop',e=>{const r=e.target.closest&&e.target.closest('[data-sqdrag]');document.querySelectorAll('[data-sqdrag].over').forEach(x=>x.classList.remove('over'));if(!r||!DRAG)return;e.preventDefault();const o=r.dataset.sqdrag.split('|');if(o[0]!==DRAG[0]||o[1]!==DRAG[1])return;const from=+DRAG[2],to=+o[2];DRAG=null;if(from===to)return;setSeq(o[0],o[1],l=>{const [x]=l.splice(from,1);l.splice(to,0,x);return l;});});
+document.addEventListener('dragend',()=>{DRAG=null;document.querySelectorAll('[data-sqdrag].over').forEach(x=>x.classList.remove('over'));});
 document.addEventListener('input',e=>{const d=e.target.dataset;if(d.fs==='q'||d.fs==='bq'){F[d.fs]=e.target.value;render();}});
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
@@ -2579,7 +2639,7 @@ const typeCol=id=>{const i=S.settings.types.findIndex(t=>t.id===id);return i<0?'
 function assignType(ids,sel=PLAN.msel){
   const t=typeById(PLAN.ttype);if(!t||roBlock())return;
   const rs=ids.map(id=>S.rooms[id]).filter(r=>r&&r.type!==t.id);if(!rs.length)return;
-  const up=r=>PLAN.tseq?{type:t.id,acts:[...t.acts]}:{type:t.id};
+  const up=r=>PLAN.tseq?{type:t.id,acts:[...t.acts],par:null}:{type:t.id};
   if(rs.length===1)return store.patchRoom(rs[0].id,up(rs[0]));
   if(!confirm(`Give the type “${t.name}” to ${rs.length} rooms?${PLAN.tseq?'\n\nTheir sequence is replaced with the template of this type (statuses already entered are kept).':''}`))return;
   sel.clear();return store.addRooms(rs.map(r=>({...r,...up(r)})));
