@@ -123,7 +123,8 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .lcalw{display:block}.lcal{display:grid;grid-auto-flow:row dense;align-items:start;width:max-content}
 .lcm{grid-row:1;font-weight:800;font-size:13px;padding:2px 8px 4px;border-left:2px solid #bdb396;color:var(--ink);text-transform:capitalize;position:sticky;left:0}
 .lcw{grid-row:2;font-weight:800;font-size:12px;color:var(--ink);padding:2px 8px 6px;border-left:1px solid #ddd6c3;border-bottom:1px solid #ddd6c3;white-space:nowrap}.lcw span{color:var(--mute);font-weight:700;margin-left:4px}.lcw.now{background:#ffe9a3}
-.lci{padding:8px 6px 4px;min-width:0}.lci .pi{min-height:96px}.lci{position:relative}.lci:has(.pi.sel){min-height:120px}.lci .pi.sel{position:absolute;top:8px;left:6px;width:290px;z-index:6}.pied .sqpar{letter-spacing:0}.pinm{font:inherit;font-size:14px;width:calc(100% - 22px);padding:3px 6px;border:1px dashed rgba(0,0,0,.35);border-radius:4px;background:rgba(255,255,255,.7)}.pinm:focus{outline:2px solid var(--acc);background:#fff;border-style:solid}
+.lcw i{display:flex;font-style:normal;margin:3px -8px 0;padding:0}.lcw i b{flex:1;text-align:center;font-size:10px;font-weight:700;color:#8a826b}.lcw i b.tday{color:#fff;background:#c2410c;border-radius:3px}
+.lci{padding:8px 3px 6px 2px;min-width:0}.lcdur{display:block;height:6px;margin:3px 0 0;border-radius:3px;opacity:.75}.lci .pi{min-height:96px}.lci{position:relative}.lci:has(.pi.sel){min-height:120px}.lci .pi.sel{position:absolute;top:8px;left:6px;width:290px;z-index:6}.pied .sqpar{letter-spacing:0}.pinm{font:inherit;font-size:14px;width:calc(100% - 22px);padding:3px 6px;border:1px dashed rgba(0,0,0,.35);border-radius:4px;background:rgba(255,255,255,.7)}.pinm:focus{outline:2px solid var(--acc);background:#fff;border-style:solid}
 .piasg{display:grid;gap:4px}.piasg select{flex:1;min-width:0;font-size:12px;padding:3px 4px;background:#fff}.lcadd{max-width:300px;margin:6px 0}
 .lcol{flex:none;width:180px;display:flex;flex-direction:column;gap:10px}.lcol.ldone{opacity:.7}
 .lnh{display:flex;align-items:baseline;gap:6px;font-size:11px;white-space:nowrap;color:var(--mute);padding:0 2px}.lnh b{font-size:15px;color:var(--ink)}.lnh small{margin-left:auto;font-weight:800;color:var(--ink);font-size:11.5px}
@@ -2077,18 +2078,22 @@ function leanPrint(){
 const isoWeek=n=>{const t=new Date(n*864e5),day=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-day+3);const y=new Date(Date.UTC(t.getUTCFullYear(),0,4));return 1+Math.round(((t-y)/864e5-3+((y.getUTCDay()+6)%7))/7);};
 const monOf=n=>n-((dowN(n)+6)%7);
 function leanCal(r,PLR,acts,note,addNote,ro){
-  const WK=190,T=dn(today()),it=acts.map((id,i)=>({id,i,t:PLR[id]})),ok=it.filter(x=>x.t);
+  // one grid column per day: a post-it starts on its exact day; it is at least one week wide to stay readable, and the
+  // bar under it shows its real duration day by day
+  const DW=27,T=dn(today()),it=acts.map((id,i)=>({id,i,t:PLR[id]})),ok=it.filter(x=>x.t);
   if(!ok.length)return `<div class="lean">${acts.map(note).join('')}</div>`;
-  const a0=monOf(Math.min(...ok.map(x=>x.t.s))),a1=monOf(Math.max(...ok.map(x=>x.t.e))),nW=Math.round((a1-a0)/7)+1,wi=n=>Math.round((monOf(n)-a0)/7);
-  let mh='',wh='';for(let w=0;w<nW;){const n=a0+7*w,d=new Date((n+3)*864e5),m=d.getUTCMonth(),y=d.getUTCFullYear();let k=1;while(w+k<nW){const d2=new Date((a0+7*(w+k)+3)*864e5);if(d2.getUTCMonth()!==m||d2.getUTCFullYear()!==y)break;k++;}
-    mh+=`<div class="lcm" style="grid-column:${w+1} / span ${k}">${d.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})}</div>`;w+=k;}
-  for(let w=0;w<nW;w++){const n=a0+7*w;wh+=`<div class="lcw ${monOf(T)===n?'now':''}">W${isoWeek(n)} <span>${fmtN(n)}</span></div>`;}
-  const tw=monOf(T)>=a0&&monOf(T)<=a1?wi(T):-1;
-  const notes=[...ok].sort((x,y)=>x.t.s-y.t.s||x.i-y.i).map(x=>{const w=wi(x.t.s),sp=Math.max(1,wi(x.t.e)-w+1);return `<div class="lci" style="grid-column:${w+1} / span ${sp}">${note(x.id)}</div>`;}).join('');
-  const bg=`repeating-linear-gradient(90deg,transparent 0 ${WK-1}px,#ddd6c3 ${WK-1}px ${WK}px)${tw>=0?`,linear-gradient(#fff6cc,#fff6cc) ${tw*WK}px 0/${WK}px 100% no-repeat`:''}`;
-  return `${addNote?`<div class="lcadd">${addNote}</div>`:''}<div class="lean lcalw"><div class="lcal" style="grid-template-columns:repeat(${nW},${WK}px);background:${bg}">${mh}${wh}${notes}</div></div>
+  const a0=monOf(Math.min(...ok.map(x=>x.t.s)));let nD=monOf(Math.max(...ok.map(x=>x.t.e)))+7-a0;
+  const pos=ok.map(x=>{const c=x.t.s-a0,len=x.t.e-x.t.s+1,sp=Math.max(7,len);nD=Math.max(nD,c+sp);return {...x,c,len,sp};});
+  nD=Math.ceil(nD/7)*7;const nW=nD/7;
+  let mh='',wh='';for(let d=0;d<nD;){const dt=new Date((a0+d)*864e5),m=dt.getUTCMonth(),y=dt.getUTCFullYear();let k=1;while(d+k<nD){const d2=new Date((a0+d+k)*864e5);if(d2.getUTCMonth()!==m||d2.getUTCFullYear()!==y)break;k++;}
+    mh+=`<div class="lcm" style="grid-column:${d+1} / span ${k}">${k>=4?dt.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}):''}</div>`;d+=k;}
+  for(let w=0;w<nW;w++){const n=a0+7*w;wh+=`<div class="lcw ${monOf(T)===n?'now':''}" style="grid-column:${7*w+1} / span 7">W${isoWeek(n)} <span>${fmtN(n)}</span><i>${['M','T','W','T','F','S','S'].map((l,k)=>`<b class="${n+k===T?'tday':''}">${l}</b>`).join('')}</i></div>`;}
+  const notes=pos.sort((x,y)=>x.t.s-y.t.s||x.i-y.i).map(x=>`<div class="lci" style="grid-column:${x.c+1} / span ${x.sp}">${note(x.id)}<i class="lcdur" style="width:${x.len*DW-4}px;background:${isHP(x.id)?'var(--hp)':(actById(x.id)||{}).color||'#999'}" title="${fmtN(x.t.s)}${x.len>1?' → '+fmtN(x.t.e):''} · ${x.len} day(s)"></i></div>`).join('');
+  const td=T-a0,bg=[`repeating-linear-gradient(90deg,transparent 0 ${7*DW-1}px,#cfc6ad ${7*DW-1}px ${7*DW}px)`,`repeating-linear-gradient(90deg,transparent 0 ${DW-1}px,#ebe5d6 ${DW-1}px ${DW}px)`];
+  if(td>=0&&td<nD)bg.push(`linear-gradient(#ffe48a,#ffe48a) ${td*DW}px 0/${DW}px 100% no-repeat`);
+  return `${addNote?`<div class="lcadd">${addNote}</div>`:''}<div class="lean lcalw"><div class="lcal" style="grid-template-columns:repeat(${nD},${DW}px);background:${bg.join(',')}">${mh}${wh}${notes}</div></div>
     ${it.length>ok.length?`<small style="color:var(--mute)">${it.length-ok.length} post-it(s) without dates are not shown here (see ▥ Steps).</small><br>`:''}
-    <small style="color:var(--mute)">Each post-it sits in the week it starts and spans the weeks it lasts. Click a post-it to edit it here${ro?'':' · ＋ Add a post-it in the toolbar · drag a post-it onto another to move it in the sequence'}.</small>`;
+    <small style="color:var(--mute)">Each post-it starts on its day (M T W T F S S under the week); the bar under it shows how long it lasts. Today is highlighted. Click a post-it to edit it here${ro?'':' · ＋ Add a post-it in the toolbar · drag a post-it onto another to move it in the sequence'}.</small>`;
 }
 /* the search box of the "Add an activity" picker alone (used by the new post-it) */
 function seqAdderBox(kind,id,list){
