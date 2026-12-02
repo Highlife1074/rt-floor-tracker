@@ -82,8 +82,10 @@ after the target date (◆ "B-012 lifted …" tag); untick it to plan as if ther
 at the earliest n calendar or working days after the end of another activity of the room (e.g. screed drying).
 `r.lk = [{f, t, d, w}]`. Shown as 🔗 tags (✕ removes), as a hatched band in the Gantt; a forced start overrides it.
 Only links to an activity planned earlier in the sequence are taken into account.
-**Rename an activity from a room:** the ✏ next to an activity name in the room panel (editors and admins) renames
-that activity in the library, so everywhere (room types, all rooms, all its phases); names must stay unique.
+**Rename an activity from a room:** the ✏ next to an activity name (room list or open post-it, editors and admins)
+asks: **only in this room** (default, `r.an[stepId]`, shown "✎ this room" with the library name; "↺ Use the library name
+here" removes it) or **everywhere** (library name: room types, all rooms, all phases; names must stay unique). The room
+name is used in the room window, post-its, matrix / plan pop-ups, Gantt tooltips and the Excel exports per room.
 **Comments on a task:** in the room panel, the 💬 button of each activity (hold points included) opens its comments for
 that room: dated and signed, newest first, Ctrl+Enter = add; the author or an admin can delete one. The button shows the
 count and the latest comment is shown under the activity. Stored in the room: `r.tc[stepId] = [{ts, by, txt}]`.
