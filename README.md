@@ -25,6 +25,24 @@ priority, responsible, target date and photo changes are logged automatically), 
 points tab shows **Who has to act** (open points per responsible: in progress, high priority, overdue, oldest; click a
 row to filter); the Cockpit list is sorted overdue first, then priority, then age.
 
+## Zones (groups of rooms)
+**⚙ Setup → 🧩 Zones** (admin): create a zone (name, optional floor), **＋/− Rooms** ticks its rooms (a room is in one
+zone only), rename, delete (rooms are kept). Stored in `settings.zones = [{id, name, floor, sync}]` and `r.zone` on each
+room (also editable in Room details). The Rooms tab shows the zones above the tiles and has a zone filter (⚙ Filters).
+**Open the zone** (zone chip, Setup, or the 🧩 link in a room's header): the room window shows the first room of the zone
+with a blue zone banner. Everything changed there — sequence, statuses (To do / WIP / Done, logged per room), durations,
+not before, forced start, links, parallel steps, companies / responsibles, names — is applied to **all the rooms of the
+zone** (keys `acts par pred lk pdur nb fs an asg hpOff pstart` and `st`). Comments, notes, blocking points and room
+details stay on the room shown. A step whose status differs between the rooms shows "🧩 2/5 done". If some rooms have
+another sequence, "⇄ Give all rooms the sequence of …" copies it (statuses and comments kept). Clicking a room chip in
+the banner opens that room alone.
+**📅 Move together** (checkbox per zone): in the planning the rooms of the zone that share the same sequence are planned
+as one work area — each step starts the same day in all of them, once the step before is finished in every room (the
+longest room sets the pace, the crews of all the rooms are counted against the crews max).
+**Room that does not open:** room documents are cleaned when loaded (the id is always the document's own id, list fields
+of the expected shape); if a room still cannot be displayed the window shows the error and, for an admin,
+"🔧 Repair this room".
+
 ## Planning (📅 tab)
 **Parameters** (admin, "⚙ Planning parameters"): start of works, working days, holidays, days for a hold-point
 inspection, start date per floor; per activity **days per room** (decimals allowed, 0.5 = half a day) or **m² / day**

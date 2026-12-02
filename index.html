@@ -33,6 +33,10 @@ select,input,textarea{font:inherit;border:1px solid var(--line);border-radius:8p
 .chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 11px;white-space:nowrap;cursor:pointer;font:inherit;font-size:13px;display:inline-flex;gap:6px;align-items:center;color:var(--ink)}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chip .n{background:var(--acc2);color:var(--acc);border-radius:10px;padding:0 6px;font-size:11px;font-weight:700}
+.zban{background:#eef6ff;border:1px solid #b9d7f5;border-radius:10px;padding:10px 12px;margin:0 0 10px}
+.zban .zchips{gap:6px;margin:6px 0}.zban .chip{font-size:12px;padding:3px 9px}.zban small{color:var(--mute);display:block}
+.zwarn{margin-top:6px;color:#b45309;font-size:12px;font-weight:600}.zst{color:var(--hp);font-size:11px;font-weight:700;white-space:nowrap;margin-right:6px}
+.zrow{border-bottom:1px solid var(--line);padding:8px 0}.zstrip{margin-top:6px}
 .chip.on .n{background:rgba(255,255,255,.22);color:#fff}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .floor{margin-bottom:24px}
@@ -521,7 +525,7 @@ function roBlock(){if(isRO()){alert('Your account is read only.\n\nYou can view,
 /* ===================== STATE ===================== */
 let S={settings:null,rooms:{},blockers:{},log:[],snaps:[],pins:{},pinset:{},sess:null,plans:{},baseline:null};
 let DATA_OK=!USE_FB;   // shared mode: rooms / blockers / snapshots received (they are only readable once signed in)
-let F={view:'cockpit',ss:'team',rv:'overview',ck:'live',more:false,mx:'act',sub:'all',resp:'all',floor:'all',next:'all',type:'all',q:'',blk:'all',colorBy:'next',quick:false,bStatus:'open',bFloor:'all',bCat:'all',bOwner:'all',bGroup:'none',bq:''};
+let F={zone:'all',view:'cockpit',ss:'team',rv:'overview',ck:'live',more:false,mx:'act',sub:'all',resp:'all',floor:'all',next:'all',type:'all',q:'',blk:'all',colorBy:'next',quick:false,bStatus:'open',bFloor:'all',bCat:'all',bOwner:'all',bGroup:'none',bq:''};
 try{Object.assign(F,JSON.parse(lsGet(LSF,'{}')));}catch(e){}
 let drawerRoom=null;
 
@@ -555,6 +559,19 @@ const floorIdx=id=>{const i=S.settings.floors.findIndex(f=>f.id===id);return i<0
 /* A room's sequence is the ORDER of r.acts (copied from its template, re-orderable per room); each activity
    flagged as hold point gets its HP step right after it. */
 function roomActs(r){const o=[],seen={};(r.acts||[]).forEach(id=>{if(seen[id]||isHP(id))return;seen[id]=1;const a=S.settings.acts.find(x=>x.id===baseOf(id));if(!a)return;o.push(id);if(a.hp&&!(r.hpOff||[]).includes(id))o.push(id+HP);});return o;}
+/* A room document read from the database, made safe to display: the id is the document's own id (a copy whose
+   "id" field differs — old restore, import… — could not be opened), list / map fields of the expected shape. */
+const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+function normRoom(r,id){r=isObj(r)?r:{};if(id)r.id=id;r.id=String(r.id||'');
+  const arr=v=>Array.isArray(v)?v:isObj(v)?Object.values(v):[];
+  r.acts=arr(r.acts).filter(x=>typeof x==='string');r.code=r.code==null?'':String(r.code);r.name=r.name==null?'':String(r.name);
+  if(!isObj(r.st))r.st={};Object.keys(r.st).forEach(k=>{if(!isObj(r.st[k]))delete r.st[k];});
+  if(r.lk!=null)r.lk=arr(r.lk).filter(isObj);if(r.hpOff!=null)r.hpOff=arr(r.hpOff);if(r.par!=null&&!Array.isArray(r.par))r.par=arr(r.par);
+  ['pred','pdur','nb','fs','an','asg','tc'].forEach(k=>{if(r[k]!=null&&!isObj(r[k]))delete r[k];});
+  if(r.tc)Object.keys(r.tc).forEach(k=>{if(!Array.isArray(r.tc[k]))r.tc[k]=arr(r.tc[k]).filter(isObj);});
+  if(r.pred)Object.keys(r.pred).forEach(k=>{if(!Array.isArray(r.pred[k]))r.pred[k]=arr(r.pred[k]);});
+  return r;}
+const normRooms=o=>{const out={};Object.entries(o||{}).forEach(([k,r])=>{const n=normRoom(r,k);if(n.id)out[n.id]=n;});return out;};
 const cleanSeq=l=>{const seen={};return (l||[]).filter(x=>{if(seen[x]||isHP(x)||!S.settings.acts.some(a=>a.id===baseOf(x)))return false;return seen[x]=1;});};
 /* Parallel steps ("temps masqué"): a step listed in par starts together with the step before it in the sequence
    (same predecessors) and the next step waits for all of them. Room types: t.par; rooms: r.par (absent / null = the
@@ -680,9 +697,55 @@ function progress(r){const ids=roomActs(r);if(!ids.length)return 0;return avg(id
 const nextStep=r=>roomActs(r).find(a=>st(r,a)!==2)||null;
 const CODE_COLL=new Intl.Collator(undefined,{numeric:true});
 const roomsList=()=>{const fi={};S.settings.floors.forEach((f,i)=>fi[f.id]=i);const k=f=>f in fi?fi[f]:999;return Object.values(S.rooms).sort((a,b)=>k(a.floor)-k(b.floor)||CODE_COLL.compare(String(a.code),String(b.code)));};
+
+/* ===================== ZONES =====================
+   A zone groups several rooms (e.g. "Pool area": pool hall, changing rooms, showers…) to plan them at once.
+   settings.zones = [{id, name, floor ('' = any), sync}]; a room belongs to one zone: r.zone = zoneId.
+   Zone mode of the room window (ZONE): the first room of the zone is shown, and every change of sequence, status,
+   duration, dates, links, company… made there is applied to all the rooms of the zone.
+   sync = "move together": in the planning the rooms of the zone (same sequence) start each step on the same day. */
+const zonesL=()=>(S.settings&&Array.isArray(S.settings.zones)?S.settings.zones:[]).filter(z=>z&&z.id);
+const zoneById=id=>zonesL().find(z=>z.id===id);
+const zoneRooms=zid=>roomsList().filter(r=>r.zone===zid);
+const ZKEYS=['acts','par','pred','lk','pdur','nb','fs','an','asg','hpOff','pstart'];
+// rooms a change made on room rid must be applied to (zone mode), else just [rid]
+function zoneMirror(rid){if(!ZONE||drawerRoom!==rid)return [rid];const r=S.rooms[rid];if(!r||r.zone!==ZONE)return [rid];const l=zoneRooms(ZONE).map(x=>x.id);return l.length>1?l:[rid];}
+const seqSig=r=>roomActs(r).join('|')+'#'+JSON.stringify(stepGroups(r))+'#'+JSON.stringify(predOf(r));
+function zoneSyncGroups(){const o={lead:{},of:{}};
+  zonesL().forEach(z=>{if(!z.sync)return;const rs=zoneRooms(z.id).filter(r=>roomActs(r).length);if(rs.length<2)return;
+    const s0=seqSig(rs[0]),mem=rs.filter(r=>seqSig(r)===s0).map(r=>r.id);if(mem.length<2)return;o.lead[mem[0]]=mem;mem.forEach(id=>o.of[id]=mem[0]);});
+  return o;}
+function openZone(zid){const rs=zoneRooms(zid);if(!rs.length)return alert('This zone has no room yet: add rooms to it first (Setup → Zones).');
+  const lead=rs.find(r=>roomActs(r).length)||rs[0];ZONE=zid;openRoom(lead.id,true);}
+function zoneBanner(r){
+  if(!ZONE||r.zone!==ZONE)return '';const z=zoneById(ZONE);if(!z)return '';const rs=zoneRooms(ZONE),n=rs.length;
+  const s0=seqSig(r),diff=rs.filter(x=>x.id!==r.id&&seqSig(x)!==s0);
+  return `<div class="zban"><div class="row"><b style="font-size:16px">🧩 Zone ${esc(z.name)}</b><span class="tag">${n} rooms · ${pc(avg(rs.map(progress)))}%</span>${z.sync?'<span class="tag" title="In the planning the rooms of the zone start each step on the same day">📅 move together</span>':''}</div>
+    <div class="row zchips">${rs.map(x=>`<button class="chip ${x.id===r.id?'on':''}" data-room="${x.id}" title="Open ${esc(x.code)} alone (changes then apply to this room only)"><b>${esc(x.code)}</b> ${esc(x.name)} <span class="n">${pc(progress(x))}%</span></button>`).join('')}</div>
+    <small>Zone mode — what you change here (sequence, statuses, durations, dates, links, companies, names) is applied to <b>all ${n} rooms</b>. Shown below: ${esc(r.code)}. Comments, notes and blocking points stay on ${esc(r.code)}. Click a room above to open it alone.</small>
+    ${diff.length?`<div class="zwarn">⚠ ${diff.length} room(s) have a different sequence (${diff.map(x=>esc(x.code)).join(', ')})${isRO()?'':` — <button class="btn sm" data-zalign="${ZONE}">⇄ Give all rooms the sequence of ${esc(r.code)}</button>`}</div>`:''}</div>`;}
+function zoneStTxt(r,id){if(!ZONE||r.zone!==ZONE)return '';const rs=zoneRooms(ZONE).filter(x=>roomActs(x).includes(id));if(rs.length<2)return '';
+  const c=[0,0,0];rs.forEach(x=>c[st(x,id)]++);if(c[0]===rs.length||c[1]===rs.length||c[2]===rs.length)return '';
+  return `<small class="zst" title="Status of this step in the rooms of the zone">🧩 ${c[2]}/${rs.length} ${isHP(id)?'released':'done'}${c[1]?` · ${c[1]} ${isHP(id)?'req.':'WIP'}`:''}</small>`;}
+function zoneAlign(zid){const rs=zoneRooms(zid),lead=S.rooms[drawerRoom];if(!lead||lead.zone!==zid||roBlock())return;const o=rs.filter(x=>x.id!==lead.id);
+  if(!confirm(`Give the ${o.length} other room(s) of the zone the sequence of ${lead.code}?\n\nTheir activities, order, parallel steps, links, durations, “not before”, forced starts and companies are replaced by those of ${lead.code}. Statuses and comments already entered are kept.`))return;
+  const cp=k=>lead[k]==null?null:JSON.parse(JSON.stringify(lead[k]));store.patchRooms(o.map(x=>[x.id,Object.fromEntries(ZKEYS.filter(k=>k!=='pstart').map(k=>[k,cp(k)]))]));}
+function zoneRoomsModal(zid){const z=zoneById(zid);if(!z||!isAdmin())return;
+  const rs=roomsList().filter(r=>!z.floor||r.floor===z.floor);
+  modal(`<h2>🧩 Rooms of the zone “${esc(z.name)}”</h2><p style="font-size:12px;color:var(--mute);margin-top:0">Tick the rooms of the zone${z.floor?` (${esc(floorById(z.floor)?.name||'')})`:''}. A room is in one zone only: ticking a room of another zone moves it here.</p>
+    <input id="zr_q" placeholder="🔍 Filter rooms…" style="width:100%;margin-bottom:8px"><div id="zr_list" style="max-height:52vh;overflow:auto">${rs.map(r=>{const oz=r.zone&&r.zone!==zid&&zoneById(r.zone);
+      return `<label class="chk zr" data-q="${esc((r.code+' '+r.name).toLowerCase())}"><input type="checkbox" value="${r.id}" ${r.zone===zid?'checked':''}><b>${esc(r.code)}</b>&nbsp;${esc(r.name)}${z.floor?'':` <small style="color:var(--mute)">· ${esc(floorById(r.floor)?.name||'')}</small>`}${oz?` <small style="color:var(--wip)">· now in ${esc(oz.name)}</small>`:''}</label>`;}).join('')||'<div class="empty">No room.</div>'}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" data-zroomsok="${zid}">Save</button></div>`);
+  const q=$('#zr_q');q.oninput=()=>{const v=q.value.toLowerCase();document.querySelectorAll('#zr_list .zr').forEach(l=>l.style.display=l.dataset.q.includes(v)?'':'none');};setTimeout(()=>q.focus(),50);}
+function zoneRoomsSave(zid){const on=new Set([...document.querySelectorAll('#zr_list input:checked')].map(i=>i.value)),ps=[];
+  Object.values(S.rooms).forEach(r=>{if(on.has(r.id)&&r.zone!==zid)ps.push([r.id,{zone:zid}]);else if(!on.has(r.id)&&r.zone===zid)ps.push([r.id,{zone:null}]);});
+  closeModal();if(ps.length)store.patchRooms(ps);}
+function zoneStrip(){const zs=zonesL().filter(z=>F.floor==='all'||!z.floor||z.floor===F.floor);if(!zs.length)return '';
+  return `<div class="chips noprint zstrip"><b style="align-self:center;font-size:12px">🧩 Zones:</b>${zs.map(z=>{const rs=zoneRooms(z.id);return `<button class="chip" data-zopen="${z.id}" title="Open the zone: plan its ${rs.length} rooms at once">${esc(z.name)} <span class="n">${rs.length} · ${pc(avg(rs.map(progress)))}%</span></button>`;}).join('')}</div>`;}
 function passes(r,skipNext){
   if(F.floor!=='all'&&r.floor!==F.floor)return false;
   if(F.type!=='all'&&r.type!==F.type)return false;
+  if(F.zone&&F.zone!=='all'&&(F.zone==='__none'?!!r.zone:r.zone!==F.zone))return false;
   if(F.q){const q=F.q.toLowerCase();if(!(`${r.code} ${r.name}`.toLowerCase().includes(q)))return false;}
   const bk=openBlk(r).length>0;if(F.blk==='yes'&&!bk)return false;if(F.blk==='no'&&bk)return false;
   if(F.sub!=='all'||F.resp!=='all'){const n=nextStep(r);if(!n)return false;const g=asg(r,n);if(F.sub!=='all'&&g.sub!==F.sub)return false;if(F.resp!=='all'&&g.resp!==F.resp)return false;}
@@ -701,7 +764,7 @@ const fail=e=>{console.error(e);alert(e&&e.code==='permission-denied'?'Not saved
 const store={
   saveSettings(s){if(roBlock())return;if(USE_FB)return fb.setDoc(dref('settings','main'),s).catch(fail);S.settings=s;persist();},
   setRoom(r){if(roBlock())return;if(USE_FB)return fb.setDoc(dref('rooms',r.id),r).catch(fail);S.rooms[r.id]=r;persist();},
-  patchRoom(id,patch){if(roBlock())return;if(USE_FB)return fb.updateDoc(dref('rooms',id),patch).catch(fail);for(const k in patch)setPath(S.rooms[id],k,patch[k]);persist();},
+  patchRoom(id,patch){if(roBlock())return;const zm=zoneMirror(id);if(zm.length>1&&Object.keys(patch).every(k=>ZKEYS.includes(k.split('.')[0])))return this.patchRooms(zm.map(x=>[x,patch]));if(USE_FB)return fb.updateDoc(dref('rooms',id),patch).catch(fail);for(const k in patch)setPath(S.rooms[id],k,patch[k]);persist();},
   patchRooms(list){if(roBlock())return;if(USE_FB)return runOps(list.map(([id,p])=>['upd','rooms',id,p])).catch(fail);list.forEach(([id,p])=>{if(S.rooms[id])for(const k in p)setPath(S.rooms[id],k,p[k]);});persist();},
   setBlocker(b){if(roBlock())return;if(USE_FB)return fb.setDoc(dref('blockers',b.id),b).catch(fail);S.blockers[b.id]=b;persist();},
   setBlockers(list){if(roBlock())return;if(USE_FB)return runOps(list.map(b=>['set','blockers',b.id,b])).catch(fail);list.forEach(b=>S.blockers[b.id]=b);persist();},
@@ -756,7 +819,7 @@ const store={
       const ops=[...Object.keys(S.rooms).map(id=>['del','rooms',id]),...Object.keys(S.blockers).map(id=>['del','blockers',id]),['set','settings','main',d.settings],...rooms.map(r=>['set','rooms',r.id,r]),...blks.map(b=>['set','blockers',b.id,b])];
       return runOps(ops).catch(fail);
     }
-    S.settings=d.settings;S.rooms={};rooms.forEach(r=>S.rooms[r.id]=r);S.blockers={};blks.forEach(b=>S.blockers[b.id]=b);persist();
+    S.settings=d.settings;S.rooms=normRooms(Object.fromEntries(rooms.map((r,i)=>[(r&&r.id)||'r_imp'+i,r])));S.blockers={};blks.forEach(b=>S.blockers[b.id]=b);persist();
   }
 };
 let AUTH_UID=null;
@@ -794,7 +857,7 @@ function onSess(v){
   const fs=fb,got={r:0,b:0,n:0},on=(q,f,flag)=>UNSUB.push(fs.onSnapshot(q,x=>{f(x);if(flag){got[flag]=1;DATA_OK=got.r&&got.b&&got.n;}render();},e=>{console.error(e);if(flag){got[flag]=1;DATA_OK=got.r&&got.b&&got.n;render();}}));
   // rooms: also follows the sync state (cache / pending writes) for the indicator in the header
   let firstR=true;UNSUB.push(fs.onSnapshot(fs.collection(db,P+'rooms'),{includeMetadataChanges:true},q=>{SYNC.cache=q.metadata.fromCache;SYNC.pend=q.metadata.hasPendingWrites;setSync();
-    if(!firstR&&!q.docChanges().length)return;firstR=false;S.rooms={};q.forEach(d=>S.rooms[d.id]=d.data());got.r=1;DATA_OK=got.r&&got.b&&got.n;render();},e=>{console.error(e);got.r=1;DATA_OK=got.r&&got.b&&got.n;render();}));
+    if(!firstR&&!q.docChanges().length)return;firstR=false;S.rooms={};q.forEach(d=>S.rooms[d.id]=normRoom(d.data(),d.id));got.r=1;DATA_OK=got.r&&got.b&&got.n;render();},e=>{console.error(e);got.r=1;DATA_OK=got.r&&got.b&&got.n;render();}));
   on(fs.collection(db,P+'blockers'),q=>{S.blockers={};q.forEach(d=>S.blockers[d.id]=d.data());},'b');
   on(fs.collection(db,P+'snapshots'),q=>{S.snaps=q.docs.map(d=>d.data());},'n');
   on(fs.collection(db,P+'plans'),q=>{S.plans={};q.forEach(d=>S.plans[d.id]=d.data());});
@@ -818,6 +881,12 @@ function hpOpenBefore(r,aid){const l=roomActs(r),G=stepGroups(r);return l.find(x
 function hpBreach(r){const o=[];roomActs(r).forEach(id=>{if(isHP(id)||st(r,id)<1)return;const hp=hpOpenBefore(r,id);if(hp)o.push({id,hp});});return o;}
 function setStatus(rid,aid,s,day,force){
   if(roBlock())return;
+  const zm=zoneMirror(rid);if(zm.length>1){let asked=!!force;const ps=[];
+    for(const id of zm){const r=S.rooms[id];if(!r||!roomActs(r).includes(aid))continue;const prev=st(r,aid);if(prev===s)continue;
+      if(!asked&&s>prev&&!isHP(aid)){const h=hpOpenBefore(r,aid);if(h){asked=true;if(!confirm(`⚠ Hold point not released in ${r.code} (zone):\n${actById(h).name} is “${lbl(h,st(r,h))}”.\n\nSet “${actById(aid).name}” to “${lbl(aid,s)}” in all the rooms of the zone anyway?`))return;}}
+      const dt=day||today(),cur=(r.st&&r.st[aid])||{},v={s,by:user(),d:dt};if(s>=1)v.ds=cur.ds||dt;if(s===2)v.dd=dt;
+      store.addLog({ts:Date.now(),by:user(),roomId:id,code:r.code,actId:aid,from:prev,to:s});ps.push([id,{['st.'+aid]:v}]);}
+    if(ps.length)store.patchRooms(ps);return;}
   const r=S.rooms[rid];if(!r)return;const prev=st(r,aid);if(prev===s)return;
   if(!force&&s>prev&&!isHP(aid)){const h=hpOpenBefore(r,aid);if(h&&!confirm(`⚠ Hold point not released in ${r.code}:\n${actById(h).name} is “${lbl(h,st(r,h))}”.\n\nWork after a hold point should wait for its release.\nSet “${actById(aid).name}” to “${lbl(aid,s)}” anyway?`))return;}
   const dt=day||today(),cur=(r.st&&r.st[aid])||{};const v={s,by:user(),d:dt};
@@ -980,7 +1049,7 @@ function filterBar(mode){
   allSteps().forEach(a=>{if(!cnt[a.id]&&F.next!==a.id)return;chips+=`<button class="chip ${F.next===a.id?'on':''}" data-f="next" data-v="${a.id}"><span class="dot" style="background:${a.isHp?'var(--hp)':a.color}"></span>${a.isHp?'◆ Awaiting HP: '+esc(a.name.slice(5)):'Pending: '+esc(a.name)} <span class="n">${cnt[a.id]||0}</span></button>`;});
   if(done||F.next==='__done')chips+=`<button class="chip ${F.next==='__done'?'on':''}" data-f="next" data-v="__done">✓ Complete <span class="n">${done}</span></button>`;
   const opt=(v,l,cur)=>`<option value="${v}" ${cur===v?'selected':''}>${esc(l)}</option>`;
-  const nf=['type','sub','resp','blk'].filter(k=>F[k]!=='all').length;
+  const nf=['type','sub','resp','blk','zone'].filter(k=>F[k]&&F[k]!=='all').length;
   const vs=[['overview','▦ Tiles'],['matrix','▤ Matrix'],['plans','📐 Plans']];
   return `<div class="filters noprint">
     <div class="vswitch" title="How to show the rooms">${vs.map(([v,l])=>`<button class="${F.view===v?'on':''}" data-view="${v}">${l}</button>`).join('')}</div>
@@ -992,6 +1061,7 @@ function filterBar(mode){
     <span class="sp"></span><button class="btn sm" data-act="print">🖨 Print</button>
   </div>${F.more?`<div class="morefilters noprint filters">
     <select data-fs="type">${opt('all','All room types',F.type)}${s.types.map(t=>opt(t.id,t.name,F.type)).join('')}</select>
+    ${zonesL().length?`<select data-fs="zone">${opt('all','All zones',F.zone)}${zonesL().map(z=>opt(z.id,'🧩 '+z.name,F.zone)).join('')}${opt('__none','Rooms in no zone',F.zone)}</select>`:''}
     <select data-fs="sub" title="Subcontractor of the next step">${opt('all','All subcontractors',F.sub)}${(s.subs||[]).map(x=>opt(x.id,'🏗 '+x.name,F.sub)).join('')}</select>
     <select data-fs="resp" title="Responsible of the next step">${opt('all','All responsibles',F.resp)}${people().map(p=>opt(p.name,'👷 '+p.name,F.resp)).join('')}</select>
     <select data-fs="blk">${opt('all','Blocked + not blocked',F.blk)}${opt('yes','⚠ Blocked rooms only',F.blk)}${opt('no','Not blocked only',F.blk)}</select>
@@ -1001,7 +1071,7 @@ function filterBar(mode){
 
 function vOverview(){
   const s=S.settings,list=filtered();
-  let h=filterBar('tiles');
+  let h=filterBar('tiles')+zoneStrip();
   h+=`<div class="legend noprint">${F.colorBy==='next'?'<span>Top band + tint = next pending activity</span>':'<span>Top band = % complete (grey → orange → green)</span>'}
     <span><i class="sq" style="background:var(--done);border:0"></i>Done</span><span><i class="sq" style="background:var(--wip);border:0"></i>In progress</span><span><i class="sq" style="background:#e3e6ec;border:0"></i>To do</span><span><i class="sq" style="background:var(--blk);border:0"></i>Blocked</span><span>Red outline = open blocking point</span></div>`;
   h+=`<div class="printonly"><h2>${esc(s.project)} — Floor overview — ${fmtLong(today())}</h2></div>`;
@@ -1220,6 +1290,7 @@ const blkIcons=b=>{const n=(b.cmts||[]).filter(c=>!c.sys).length,p=(b.photos||[]
 /* Comments on an activity of a room ("task"): r.tc[stepId] = [{ts, by, txt}], dated and signed. */
 const tcOf=(r,id)=>((r&&r.tc)||{})[id]||[];
 // LEANSEL = "roomId|stepId" of the post-it open for editing
+let ZONE=null;   // id of the zone open in the room window (zone mode: changes apply to all its rooms)
 let SEQED=false,LEANSEL=null,LEANADD=null,LEANPRINT=false;   // LEANADD = {rid, pos, par, k}: new post-it being added
    // room window: sequence editing controls shown in the activity rows
 const TCOPEN=new Set();   // "roomId|stepId" whose comment box is unfolded in the room panel
@@ -1374,6 +1445,13 @@ function vSetup(){
   h+=`<div class="card"><h2>Room types (sequence templates)</h2><p style="margin:0 0 10px;color:var(--mute);font-size:12px">Each template is an ordered <b>sequence</b> of activities: step 1, then step 2… Re-order with ↑ ↓ or drag the rows. Each type has a colour (colour picker or <b>RAL</b> code) used on the plans and in the matrix. New rooms copy the sequence of their template; each room can still be adjusted in its own “Customize sequence”. <b>Several phases:</b> add the same activity again to the sequence — it becomes “phase 2”, “phase 3”… with its own status.</p>`;
   s.types.forEach(t=>{h+=`<details data-dk="type_${t.id}" style="border-bottom:1px solid var(--line)"><summary><i class="sq" style="background:${typeCol(t.id)};border:0;vertical-align:middle"></i> <b>${esc(t.name)}</b> <button class="btn sm" data-typeren="${t.id}" title="Rename this room type" style="padding:1px 7px;margin-left:4px">✏ Rename</button> <small style="color:var(--mute)">· ${t.acts.filter(x=>actById(x)).length} activities · ${rooms.filter(r=>r.type===t.id).length} rooms</small></summary><div class="row" style="margin:8px 0"><input type="color" data-typecolor="${t.id}" value="${typeCol(t.id)}" style="width:42px;padding:2px;height:34px" title="Colour of this room type (plans, matrix)"><input data-hold data-typeral="${t.id}" list="ralList" value="${t.ral&&RAL[t.ral]?`RAL ${t.ral} – ${esc(RAL[t.ral].name)}`:''}" placeholder="RAL…" title="Colour from a RAL code: type e.g. 3020 or a name, then pick" style="width:210px"><input data-hold data-typename="${t.id}" value="${esc(t.name)}" style="flex:1"><button class="btn sm" data-typecopy="${t.id}">Duplicate</button><button class="btn sm red" data-typedel="${t.id}">Delete type</button></div>${seqEditor('type',t.id,t.acts)}${(()=>{const ts=cleanSeq(t.acts).join('|'),nd=rooms.filter(r=>r.type===t.id&&cleanSeq(r.acts).join('|')!==ts).length;return nd?`<div class="row" style="margin:6px 0 10px"><small style="color:var(--mute)">Changes to this sequence are applied automatically to the rooms of this type. <b>${nd}</b> room(s) of this type have a sequence different from the template (customized per room).</small><button class="btn sm" data-typesync="${t.id}">⟳ Reset them to the template</button></div>`:`<div style="margin:6px 0 10px"><small style="color:var(--mute)">✓ All rooms of this type follow this sequence — changes are applied to them automatically.</small></div>`;})()}</details>`;});
   h+=`<button class="btn sm" data-act="addtype" style="margin-top:8px">+ Add room type</button></div>`;
+  MK.push(['zones',h.length]);
+  h+=`<div class="card"><h2>🧩 Zones (groups of rooms)</h2><p style="margin:0 0 10px;color:var(--mute);font-size:12px">A zone groups several rooms (e.g. <b>Pool area</b> = pool hall, changing rooms, showers, plant room) to plan them <b>at once</b>: open the zone and every change of sequence, status, duration, dates, links or company made there applies to all its rooms. <b>📅 Move together</b>: in the planning the rooms of the zone start each step on the same day, as one work area, instead of one after the other. Zones are shown above the tiles (Rooms tab) and can be used as a filter.</p>`;
+  zonesL().forEach(z=>{const rs=zoneRooms(z.id);h+=`<div class="zrow"><div class="row"><b>🧩 ${esc(z.name)}</b><small style="color:var(--mute)">${esc(z.floor?(floorById(z.floor)?.name||''):'any floor')} · ${rs.length} room(s)</small><button class="btn sm" data-zren="${z.id}" title="Rename this zone">✏ Rename</button>
+      <label class="chk" title="In the planning, the rooms of the zone start each step on the same day"><input type="checkbox" data-zsync="${z.id}" ${z.sync?'checked':''}>📅 Move together in the planning</label><span class="sp"></span>
+      <button class="btn sm" data-zrooms="${z.id}">＋/− Rooms</button><button class="btn sm pri" data-zopen="${z.id}">Open the zone</button><button class="btn sm red" data-zdel="${z.id}" title="Delete this zone (its rooms are kept)">🗑</button></div>
+      <div class="row" style="gap:4px;margin-top:4px">${rs.map(r=>`<span class="tag" title="${esc(r.name)}">${esc(r.code)} ${esc(r.name)}</span>`).join('')||'<small style="color:var(--mute)">No room yet — click ＋/− Rooms.</small>'}</div></div>`;});
+  h+=`<div class="row" style="margin-top:10px"><input id="nz_name" placeholder="New zone, e.g. Pool area" style="flex:1;min-width:180px"><select id="nz_floor"><option value="">Any floor</option>${s.floors.map(f=>`<option value="${f.id}" ${F.floor===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}</select><button class="btn pri" data-act="addzone">+ Create zone</button></div></div>`;
   MK.push(['rooms',h.length]);
   const fo=s.floors.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join(''),to=s.types.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
   h+=`<div class="grid2"><div class="card"><h2>Add a room</h2><div class="form"><div class="row"><label>Floor<select id="nr_floor">${fo}</select></label><label>Room code<input id="nr_code" placeholder="e.g. 2.05"></label></div><label>Room name<input id="nr_name" placeholder="e.g. Master bathroom"></label><label>Room type<select id="nr_type">${to}</select></label><button class="btn pri" data-act="addroom">Add room</button></div></div>
@@ -1382,7 +1460,7 @@ function vSetup(){
   h+=`<div class="card"><h2>Data</h2><div class="row"><button class="btn" data-act="xlsall">⬇ Export everything to Excel</button><button class="btn" data-act="backup">⬇ Backup (JSON)</button><label class="btn">⬆ Restore backup<input type="file" id="restore" accept=".json" hidden></label>${rooms.some(r=>r.demo)?'<button class="btn red" data-act="deldemo">Delete demo rooms</button>':''}<button class="btn red" data-act="delall">Delete all rooms</button></div></div>`;
   // one section at a time, picked from the Setup menu
   const sec={};MK.forEach(([k,a],n)=>sec[k]=h.slice(a,n<MK.length-1?MK[n+1][1]:h.length));
-  const nr=rooms.length,menu=[['team','👥','Team & access',people().length],['general','🏢','Project & floors',s.floors.length],['subs','🏗','Subcontractors',(s.subs||[]).length],['acts','🧱','Activity library',s.acts.length],['types','🏷','Room types',s.types.length],['rooms','➕','Add rooms',nr],['data','💾','Data & backup','']];
+  const nr=rooms.length,menu=[['team','👥','Team & access',people().length],['general','🏢','Project & floors',s.floors.length],['subs','🏗','Subcontractors',(s.subs||[]).length],['acts','🧱','Activity library',s.acts.length],['types','🏷','Room types',s.types.length],['zones','🧩','Zones',zonesL().length],['rooms','➕','Add rooms',nr],['data','💾','Data & backup','']];
   const cur=sec[F.ss]?F.ss:'team';
   return `<div class="setup"><nav class="smenu noprint">${menu.map(([k,i,l,n])=>`<button class="${k===cur?'on':''}" data-f="ss" data-v="${k}"><span>${i}</span>${l}${n!==''?`<small>${n}</small>`:''}</button>`).join('')}</nav><div class="sbody">${sec[cur]}</div></div>`;
 }
@@ -1447,7 +1525,7 @@ function planCompute(level){
     for(let n=t.s;n<=t.e;n++)if(C.isW(n)){u[n]=(u[n]||0)+t.ld;if(v)v[n]=(v[n]||0)+t.ld;}};
   const fits=(t,s,cap,capS)=>{const u=use[t.b]||{},v=(t.sub&&useS[t.sub])||{};let n=s;
     for(let k=0;k<t.D;k++){if(cap&&(u[n]||0)+t.ld>cap+1e-6)return false;if(capS&&(v[n]||0)+t.ld>capS+1e-6)return false;n=C.next(n+1);}return true;};
-  const pend=[];
+  const pend=[],ZS=zoneSyncGroups(),PQ={},ZR={};   // zones that move together: pending steps gathered per room, planned once
   roomsList().forEach((r,ri)=>{
     const f=floorById(r.floor),base=C.next(Math.max(T,P0,f&&okDate(f.start)?dn(f.start):0,okDate(r.pstart)?dn(r.pstart):0)),q=[],G=stepGroups(r),BR=predOf(r),real=[];
     byRoom[r.id]={};
@@ -1461,17 +1539,29 @@ function planCompute(level){
         const fs=!isHP(id)&&r.fs&&r.fs[id];if(okDate(fs))t.fs=Math.max(dn(fs),T);
         // predecessors: its activity for a hold point, else every step of the previous group (parallel steps)
         // a branch waits for its chosen steps (and their hold points); the main sequence ignores branches
-        t.g=G[id];t.dep=isHP(id)?[mainOf(id)]:BR[id]?BR[id].flatMap(x=>L.includes(x+HP)?[x,x+HP]:[x]):L.filter(x=>G[x]===G[id]-1&&!BR[mainOf(x)]);q.push(t);return;}
+        t.g=G[id];t.dep=isHP(id)?[mainOf(id)]:BR[id]?BR[id].flatMap(x=>L.includes(x+HP)?[x,x+HP]:[x]):L.filter(x=>G[x]===G[id]-1&&!BR[mainOf(x)]);if(ZS.of[r.id])(PQ[r.id]=PQ[r.id]||{})[id]=t;else q.push(t);return;}
       // real dates: the crew-days of the step are spread over the working days it actually took
       if(t.ld){const k=C.count(t.s,t.e);t.ld=k?Math.min(1,t.d/k):t.ld;}
       addUse(t);real.push(t);t.g=G[id];tasks.push(t);byRoom[r.id][id]=t;
     });
-    if(q.length)pend.push({r,q,base,ri,real});   // ri = rank in roomsList (level, then code)
+    if(ZS.of[r.id])ZR[r.id]={base,ri,real};
+    else if(q.length)pend.push({r,q,base,ri,real});   // ri = rank in roomsList (level, then code)
+  });
+  // a zone that moves together = one queue: each step starts the same day in all its rooms (the longest one sets the
+  // pace of the zone, the crews of all the rooms are counted), once the step before is finished in every room
+  Object.entries(ZS.lead).forEach(([lid,mem])=>{const q=[];
+    roomActs(S.rooms[lid]).forEach(id=>{const ts=mem.map(m=>PQ[m]&&PQ[m][id]).filter(Boolean);if(!ts.length)return;
+      const D=Math.max(...ts.map(x=>x.D)),z={...ts[0],rid:lid,D,d:Math.max(...ts.map(x=>x.d)),zr:ts};z.ld=isHP(id)||!D?0:ts.reduce((a,x)=>a+x.d,0)/D;
+      delete z.ms;delete z.msn;delete z.fs;ts.forEach(x=>{if(x.ms!=null&&(z.ms==null||x.ms>z.ms)){z.ms=x.ms;z.msn=x.msn;}if(x.fs!=null)z.fs=Math.max(z.fs==null?-1e9:z.fs,x.fs);});
+      q.push(z);});
+    if(q.length)pend.push({r:S.rooms[lid],q,base:Math.max(...mem.map(m=>ZR[m].base)),ri:Math.min(...mem.map(m=>ZR[m].ri)),real:mem.flatMap(m=>ZR[m].real),zone:mem});
   });
   // end of what the next step of the room must wait for: its predecessors, and the steps already started / done
   // outside its own parallel group
   // links with a delay (r.lk, e.g. screed drying): the step starts at the earliest n days after the end of the other one
-  const depEnd=p=>{const t=p.q[0],B=byRoom[p.r.id];let m=-1e9;t.dep.forEach(d=>{if(B[d])m=Math.max(m,B[d].e);});
+  const depEnd=p=>{const t=p.q[0],Bs=(p.zone||[p.r.id]).map(id=>byRoom[id]),B={};let m=-1e9;
+    Bs.forEach(b=>Object.entries(b).forEach(([k,x])=>{if(!B[k]||x.e>B[k].e)B[k]=x;}));   // zone: latest end over its rooms
+    t.dep.forEach(d=>{if(B[d])m=Math.max(m,B[d].e);});
     p.real.forEach(x=>{if(x.g!==t.g&&!x.br&&!t.br)m=Math.max(m,x.e);});
     t.lkb=null;(p.r.lk||[]).forEach(l=>{if(l.t!==t.id||!B[l.f])return;const e=B[l.f].e,d=Math.max(0,+l.d||0),st=l.w?C.add(e+1,d):C.next(e+1+d);
       if(st-1>m){m=st-1;t.lkb={f:l.f,d,w:!!l.w,n:st};}});return m;};
@@ -1487,8 +1577,9 @@ function planCompute(level){
     if(!t.D){t.s=t.e=Math.max(p.prev,p.base,t.ms?C.next(t.ms):0);}
     else{const cap=level?caps[t.b]:0,capS=level&&t.sub?capsS[t.sub]:0;
       if((cap||capS)&&t.fs==null){const cp=cap?Math.max(cap,t.ld):0,cs=capS?Math.max(capS,t.ld):0;for(let g=0;g<3000&&!fits(t,s,cp,cs);g++)s=C.next(s+1);}
-      t.s=s;t.e=C.add(s,t.D-1);addUse(t);}
-    tasks.push(t);byRoom[p.r.id][t.id]=t;
+      t.s=s;t.e=C.add(s,t.D-1);if(!t.zr)addUse(t);}
+    if(t.zr)t.zr.forEach(x=>{x.s=t.s;x.e=x.D?C.add(t.s,x.D-1):t.s;x.lkb=t.lkb;x.zs=1;if(x.D)addUse(x);tasks.push(x);byRoom[x.rid][x.id]=x;});
+    else{tasks.push(t);byRoom[p.r.id][t.id]=t;}
     if(p.q.length){p.es=esOf(p);push(p);}
   }
   let end=-1e9,start=1e9;const fEnd={},rEnd={};
@@ -1902,13 +1993,13 @@ function vWeekly(){
 }
 
 /* ===================== ROOM DRAWER ===================== */
-function openRoom(id){drawerRoom=id;$('#drawer').scrollTop=0;renderDrawer();$('#drawer').classList.add('open');$('#scrim').classList.add('open');navLater();}
-function closeDrawer(){const was=drawerRoom;drawerRoom=null;$('#drawer').classList.remove('open');$('#scrim').classList.remove('open');if(was)navLater();}
+function openRoom(id,keepZone){if(!keepZone)ZONE=null;if(!S.rooms[id])return alert('This room cannot be found (it may have been deleted or renamed). Reload the page and try again.');const ae=document.activeElement;if(ae&&$('#drawer').contains(ae))ae.blur();drawerRoom=id;$('#drawer').scrollTop=0;renderDrawer();$('#drawer').classList.add('open');$('#scrim').classList.add('open');navLater();}
+function closeDrawer(){const was=drawerRoom;drawerRoom=null;ZONE=null;$('#drawer').classList.remove('open');$('#scrim').classList.remove('open');if(was)navLater();}
 /* ===================== BACK NAVIGATION =====================
    Each screen (tab, room view, cockpit / weekly, setup section, floor / next-step filter, sheet, open room panel)
    is a browser history entry: the browser / phone Back button and the "← Back" button return to the previous one. */
 const NAV={last:null,i:(history.state&&history.state.i)||0,restoring:false,t:null};
-const navSnap=()=>JSON.stringify({v:F.view,ck:F.ck,ss:F.ss,fl:F.floor,nx:F.next,pf:F.pfloor||'',ps:F.psheet||'',d:drawerRoom||''});
+const navSnap=()=>JSON.stringify({v:F.view,ck:F.ck,ss:F.ss,fl:F.floor,nx:F.next,pf:F.pfloor||'',ps:F.psheet||'',d:drawerRoom||'',z:ZONE||''});
 function navSync(){
   clearTimeout(NAV.t);const sn=navSnap();if(sn===NAV.last){NAV.restoring=false;navBackBtn();return;}
   try{if(NAV.last===null||NAV.restoring)history.replaceState({nav:sn,i:NAV.i},'');else{NAV.i++;history.pushState({nav:sn,i:NAV.i},'');}}catch(e){}
@@ -1921,18 +2012,25 @@ addEventListener('popstate',e=>{
   NAV.i=st.i||0;NAV.last=st.nav;NAV.restoring=true;
   Object.assign(F,{view:o.v,ck:o.ck,ss:o.ss,floor:o.fl,next:o.nx,pfloor:o.pf||F.pfloor,psheet:o.ps||F.psheet});
   closeModal();closePop();
-  if(o.d&&S.rooms[o.d]){drawerRoom=o.d;renderDrawer();$('#drawer').classList.add('open');$('#scrim').classList.add('open');}
-  else{drawerRoom=null;$('#drawer').classList.remove('open');$('#scrim').classList.remove('open');}
+  if(o.d&&S.rooms[o.d]){drawerRoom=o.d;ZONE=o.z||null;renderDrawer();$('#drawer').classList.add('open');$('#scrim').classList.add('open');}
+  else{drawerRoom=null;ZONE=null;$('#drawer').classList.remove('open');$('#scrim').classList.remove('open');}
   render();
 });
 function renderDrawer(){
+  try{renderDrawer0();}
+  catch(e){console.error(e);const r=S.rooms[drawerRoom]||{};
+    $('#drawer').innerHTML=`<div class="dh"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;font-size:20px;font-weight:800">${esc(r.code)} <span style="font-weight:500">${esc(r.name)}</span></div><button class="btn" data-act="close">✕ Close</button></div></div>
+      <div class="card" style="margin:14px;border-color:var(--blk)"><h2 style="color:var(--blk)">This room could not be displayed</h2><p>Some of its data has an unexpected shape. Error: <code>${esc(e.message)}</code></p>
+      ${isAdmin()&&!roBlock()?`<p><button class="btn pri" data-roomfix="${esc(r.id)}">🔧 Repair this room</button> <small style="color:var(--mute)">rewrites the room with its data cleaned (statuses, comments and sequence kept as far as possible)</small></p>`:'<p>Ask an admin to open it and use “Repair this room”.</p>'}</div>`;}
+}
+function renderDrawer0(){
   const r=S.rooms[drawerRoom];if(!r){closeDrawer();return;}
   const D=$('#drawer'),ae=document.activeElement;
   if(ae&&D.contains(ae)&&ae.matches('[data-hold]')){pending=true;return;}
   const sc=D.scrollTop;
   const s=S.settings,f=floorById(r.floor),t=typeById(r.type),n=nextStep(r),p=progress(r),bl=openBlk(r),acts=roomActs(r);
   const BX=new Set(hpBreach(r).map(x=>x.id)),PLR=(planOf(plMode()).byRoom[r.id])||{},BLR=S.baseline&&S.baseline.t?S.baseline.t[r.id]:null,pend=Object.values(PLR).length?Math.max(...Object.values(PLR).map(x=>x.e)):null;
-  let h=`<div class="dh"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800">${esc(r.code)} <span style="font-weight:500">${esc(r.name)}</span></div><div style="color:var(--mute);font-size:12px">${esc(f?f.name:'')} · ${esc(t?t.name:'—')}${r.area?' · '+esc(r.area):''}${(()=>{const o=[...new Set(pinSheets(r).filter(m=>m.floor!==r.floor).map(m=>floorById(m.floor)?.name).filter(Boolean))];return o.length?` · <span class="tag" style="background:#e8f0fe;color:var(--hp)">⇕ double height, also on ${esc(o.join(', '))}</span>`:'';})()}${pinSheets(r).length?` · <a href="#" class="lnk" data-showpin="${r.id}">📐 Show on plan</a>`:''}</div></div><button class="btn" data-act="close">✕ Close</button></div>
+  let h=`${zoneBanner(r)}<div class="dh"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800">${esc(r.code)} <span style="font-weight:500">${esc(r.name)}</span></div><div style="color:var(--mute);font-size:12px">${esc(f?f.name:'')} · ${esc(t?t.name:'—')}${r.area?' · '+esc(r.area):''}${r.zone&&zoneById(r.zone)&&ZONE!==r.zone?` · <a href="#" class="lnk" data-zopen="${r.zone}" title="Open the zone: plan all its rooms at once">🧩 ${esc(zoneById(r.zone).name)}</a>`:''}${(()=>{const o=[...new Set(pinSheets(r).filter(m=>m.floor!==r.floor).map(m=>floorById(m.floor)?.name).filter(Boolean))];return o.length?` · <span class="tag" style="background:#e8f0fe;color:var(--hp)">⇕ double height, also on ${esc(o.join(', '))}</span>`:'';})()}${pinSheets(r).length?` · <a href="#" class="lnk" data-showpin="${r.id}">📐 Show on plan</a>`:''}</div></div><button class="btn" data-act="close">✕ Close</button></div>
     <div class="row" style="margin-top:8px"><div class="bar" style="max-width:none"><i style="width:${pc(p)}%"></i></div><b>${pc(p)}%</b></div>
     <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actById(n).name)}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db ${F.rlv==='lean'?'leanmode':''}"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><div class="vswitch sm" title="How the sequence is shown">${[['list','☰ List'],['lean','▦ Post-its']].map(([k,l])=>`<button class="${(F.rlv==='lean'?'lean':'list')===k?'on':''}" data-rlv="${k}">${l}</button>`).join('')}</div>${F.rlv==='lean'?`<div class="vswitch sm" title="Post-its layout">${[['cal','📅 Calendar'],['steps','▥ Steps']].map(([k,l])=>`<button class="${(F.lcal==='steps'?'steps':'cal')===k?'on':''}" data-lcal="${k}">${l}</button>`).join('')}</div>${F.lcal!=='steps'&&!isRO()?`<button class="btn sm" data-leanadd="${cleanSeq(r.acts).length}|0|-9" title="Add a post-it at the end of the sequence">＋ Add a post-it</button>`:''}`:''}<span class="sp"></span>${F.rlv==='lean'?`<select id="lpfmt" title="Paper size (landscape)">${['A3','A1','A4'].map(x=>`<option ${(F.lpfmt||'A3')===x?'selected':''}>${x}</option>`).join('')}</select><label class="chk lpchk" title="${pinSheets(r).length?'Print an extract of the floor plan around this room next to the post-its':'This room is not placed on a floor plan'}"><input type="checkbox" id="lpplan" ${F.lpplan&&pinSheets(r).length?'checked':''} ${pinSheets(r).length?'':'disabled'}>🗺 Room plan</label><button class="btn sm" data-act="leanprint" title="Print the post-its board of this room (the layout shown: Calendar or Steps)">🖨 Print</button>`:''}${isRO()||F.rlv==='lean'?'':`<button class="btn sm ${SEQED?'pri':''}" data-act="seqed" title="Re-order, add, remove activities, set parallel steps and hold points — here, in this list">${SEQED?'✓ Done editing':'✎ Edit sequence'}</button>`}</div>`;
   if(!acts.length)h+=`<div class="empty">No activity in this room yet.${isRO()?'':' Click “✎ Edit sequence” to add some.'}</div>`;
@@ -1954,7 +2052,7 @@ function renderDrawer(){
     const edR=!ED?'':hp?`<div class="sqctl"><button class="btn sm red" data-rhpoff="${r.id}|${mainOf(id)}" title="Remove this hold point from this room">✕</button></div>`
       :`<div class="sqctl">${a.hp&&(r.hpOff||[]).includes(id)?`<button class="btn sm" data-rhpon="${r.id}|${id}" title="Put the hold point back after this activity">+ ◆ HP</button>`:''}${qi>0?`<button class="btn sm sqpar ${par?'on':''}" data-sqpar="room|${r.id}|${id}" title="${par?'Runs in parallel with the step above (temps masqué) — click to put it after':'Run it in parallel with the step above (temps masqué)'}">||</button>`:''}<button class="btn sm" data-sqmv="room|${r.id}|${qi}|-1" ${qi>0?'':'disabled'} title="Move up">↑</button><button class="btn sm" data-sqmv="room|${r.id}|${qi}|1" ${qi<SQ.length-1?'':'disabled'} title="Move down">↓</button><button class="btn sm red" data-sqrm="room|${r.id}|${qi}" title="Remove from this room's sequence">✕</button></div>`;
     h+=`<div data-step="${id}" class="arow ${hp?'hp':''} ${b.length?'blk':''} ${ED?'ed':''} ${ED&&par?'par':''}" ${ED&&!hp?`data-sqdrag="room|${r.id}|${qi}"`:''}>${edL}${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(stepName(r,id))}${ownName(r,id)?`<span class="owntag" title="Name for this room only — library name: ${esc(a.name)}">✎ this room</span>`:''}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${r.id}|${id}">✏</button>`}`}<small>${meta}${ptxt}${pdIn}${nbIn}${fsIn}${!hp?brTag(r,id):''}${ED&&!hp?` <button class="btn sm lkadd" data-pred="${r.id}|${id}" title="Choose the activities it starts after (parallel branch)">⛓ starts after…</button>`:''}${ED&&!hp?` <button class="btn sm lkadd" data-lkadd="${r.id}|${id}" title="Add a link with a delay: this activity waits n days after the end of another one (e.g. screed drying)">🔗 + link</button>`:''}${lkTags(r,id,ED)}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
-      <div class="seg">${[0,1,2].map(k=>`<button class="${sv===k?'on'+k:''} ${hp?'hpb':''}" data-set="${r.id}|${id}|${k}">${words[k]}</button>`).join('')}</div>
+      ${zoneStTxt(r,id)}<div class="seg">${[0,1,2].map(k=>`<button class="${sv===k?'on'+k:''} ${hp?'hpb':''}" data-set="${r.id}|${id}|${k}">${words[k]}</button>`).join('')}</div>
       <button class="btn sm tcbtn ${tcs.length?'has':''}" title="Comments on this activity in this room" data-tcopen="${r.id}|${id}">💬${tcs.length?' '+tcs.length:''}</button>
       <button class="btn sm blkbtn" title="Raise a blocking point on this activity" data-newblk="${r.id}|${id}">⚠ Block</button>${edR}</div>`;
     if(TCOPEN.has(r.id+'|'+id))h+=`<div class="tcbox"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${isRO()?'':`<textarea data-hold data-tctxt="${r.id}|${id}" rows="2" style="flex:1" placeholder="Comment on ${esc(hp?'this hold point':a.name)} in ${esc(r.code)}… (Ctrl+Enter = add)"></textarea><button class="btn sm pri" data-tcadd="${r.id}|${id}">Add</button>`}</div>
@@ -1967,7 +2065,7 @@ function renderDrawer(){
   h+=allb.length?allb.map(b=>{const a=b.actId&&actById(b.actId);return `<div class="bcard ${b.status}"><div class="row"><b>${esc(b.no)}</b>${b.status==='open'?prioTag(b)+stTag(b):''}<span class="tag">${esc(b.cat)}</span>${a?`<span class="tag">${esc(a.name)}</span>`:''}<span class="sp"></span>${b.status==='open'?`<button class="btn sm" data-closeblk="${b.id}">✓ Resolve</button>`:`<span class="tag green">Resolved ${fmtD(b.closed)}</span>`}<button class="btn sm" data-editblk="${b.id}">Edit</button></div><div style="margin:4px 0">${esc(b.title)}${blkIcons(b)}</div><small>Responsible: ${esc(b.owner||'—')} · raised ${fmtD(b.raised)}${b.due?' · target '+fmtD(b.due):''}</small></div>`;}).join(''):'<div class="empty">None 👍</div>';
   h+=`<button class="btn" data-newblk="${r.id}|">+ Raise blocking point</button>`;
   h+=`<h3>Notes</h3><textarea data-hold data-rnote="${r.id}" ${isRO()?'readonly':''} rows="3" style="width:100%" placeholder="Site remarks, access, materials…">${esc(r.note||'')}</textarea>`;
-  h+=`<details data-dk="room_det" class="rwonly" style="margin-top:6px"><summary><b>Room details</b></summary><div class="form" style="margin-top:8px"><div class="row"><label>Code<input data-hold id="rd_code" value="${esc(r.code)}"></label><label>Floor<select id="rd_floor">${s.floors.map(x=>`<option value="${x.id}" ${x.id===r.floor?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div><label>Name<input data-hold id="rd_name" value="${esc(r.name)}"></label><label>Type<select id="rd_type">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><div class="row"><label>Area (m²)<input data-hold id="rd_area" value="${esc(r.area||'')}" placeholder="e.g. 24.5 m²"></label></div><div class="row"><button class="btn pri" data-act="saveroom">Save details</button><span class="sp"></span><button class="btn red" data-act="delroom">Delete room</button></div></div></details></div></div>`;
+  h+=`<details data-dk="room_det" class="rwonly" style="margin-top:6px"><summary><b>Room details</b></summary><div class="form" style="margin-top:8px"><div class="row"><label>Code<input data-hold id="rd_code" value="${esc(r.code)}"></label><label>Floor<select id="rd_floor">${s.floors.map(x=>`<option value="${x.id}" ${x.id===r.floor?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div><label>Name<input data-hold id="rd_name" value="${esc(r.name)}"></label><label>Type<select id="rd_type">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label>Zone<select id="rd_zone"><option value="">— no zone —</option>${zonesL().map(z=>`<option value="${z.id}" ${z.id===r.zone?'selected':''}>${esc(z.name)}</option>`).join('')}</select></label><div class="row"><label>Area (m²)<input data-hold id="rd_area" value="${esc(r.area||'')}" placeholder="e.g. 24.5 m²"></label></div><div class="row"><button class="btn pri" data-act="saveroom">Save details</button><span class="sp"></span><button class="btn red" data-act="delroom">Delete room</button></div></div></details></div></div>`;
   const FK=['data-pdur','data-sdate','data-set','data-rnote','data-tctxt','data-rnb','data-rfs','data-tcadd','data-pname'],fk=ae&&D.contains(ae)&&FK.find(k=>ae.hasAttribute(k)),fv=fk&&ae.getAttribute(fk);
   const lsl=(D.querySelector('.lean')||{}).scrollLeft||0;
   D.innerHTML=h;
@@ -2321,7 +2419,7 @@ const ACT={
   psclear:()=>{const fid=floorById(F.psfloor)?F.psfloor:(F.floor!=='all'&&floorById(F.floor)?F.floor:(S.settings.floors[0]||{}).id);
     const rs=roomsList().filter(r=>r.floor===fid&&r.pstart);if(!rs.length)return;if(!confirm(`Clear the earliest start of ${rs.length} room(s)?`))return;store.patchRooms(rs.map(r=>[r.id,{pstart:''}]));},
   ganttall:()=>{Object.assign(F,{sub:'all',resp:'all',blk:'all',next:'all'});render();},
-  clearfilters:()=>{Object.assign(F,{type:'all',sub:'all',resp:'all',blk:'all',q:'',next:'all'});if(F.view!=='plans')F.floor='all';render();},
+  clearfilters:()=>{Object.assign(F,{zone:'all',type:'all',sub:'all',resp:'all',blk:'all',q:'',next:'all'});if(F.view!=='plans')F.floor='all';render();},
   quickroom:quickRoom,
   close:closeDrawer,
   user:()=>{if(!confirm('Log out of the Floor Tracker on this device?'))return;closeDrawer();store.logout().then(()=>{if(USE_FB)onSess(null);showLogin();});},
@@ -2336,6 +2434,8 @@ const ACT={
   fixlevels:()=>{const m=misplacedRooms();if(!m.length||roBlock())return;store.patchRooms(m.map(x=>[x.r.id,{floor:x.to}]));},
   addfloor:()=>saveS(s=>s.floors.push({id:uid('f'),name:'Level '+(s.floors.length+1)})),
   addact:()=>{const n=prompt('Activity name (e.g. Marble polishing):');if(!n)return;saveS(s=>s.acts.push({id:uid('a'),name:n.trim(),short:n.trim().split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,4),color:PALETTE[s.acts.length%PALETTE.length]}));},
+  addzone:()=>{if(roBlock())return;const n=$('#nz_name').value.trim();if(!n)return alert('Give the zone a name, e.g. Pool area.');const id=uid('z'),fl=$('#nz_floor').value;
+    saveS(s=>{(s.zones=Array.isArray(s.zones)?s.zones:[]).push({id,name:n,floor:fl,sync:false});});setTimeout(()=>zoneRoomsModal(id),300);},
   addtype:()=>{const n=prompt('Room type name (e.g. Spa / Pool area):');if(!n)return;saveS(s=>s.types.push({id:uid('t'),name:n.trim(),acts:[]}));},
   addroom:()=>{const code=$('#nr_code').value.trim(),name=$('#nr_name').value.trim(),floor=$('#nr_floor').value,type=$('#nr_type').value;if(!code)return alert('Room code is required.');
     if(Object.values(S.rooms).some(r=>r.floor===floor&&r.code===code))return alert('This code already exists on this floor.');
@@ -2357,7 +2457,7 @@ const ACT={
   leanprint:()=>leanPrint(),
   seqed:()=>{SEQED=!SEQED;renderDrawer();},
   applytpl:()=>{const r=S.rooms[drawerRoom],t=typeById($('#tplsel').value);if(!t||!confirm(`Replace this room's sequence with the “${t.name}” template? Statuses already entered are kept.`))return;store.patchRoom(r.id,{acts:[...t.acts],type:t.id,par:null});},
-  saveroom:()=>{const r=S.rooms[drawerRoom],code=$('#rd_code').value.trim();if(!code)return alert('Code is required.');document.activeElement.blur();const type=$('#rd_type').value,p={code,name:$('#rd_name').value.trim(),floor:$('#rd_floor').value,type,area:$('#rd_area').value.trim()};
+  saveroom:()=>{const r=S.rooms[drawerRoom],code=$('#rd_code').value.trim();if(!code)return alert('Code is required.');document.activeElement.blur();const type=$('#rd_type').value,p={code,name:$('#rd_name').value.trim(),floor:$('#rd_floor').value,type,area:$('#rd_area').value.trim(),zone:($('#rd_zone')||{}).value||null};
     const t=type!==r.type?typeById(type):null;if(t&&confirm(`Type changed to “${t.name}”.\n\nAlso replace this room's sequence with the template of this type? (Statuses already entered are kept.)`))p.acts=cleanSeq(t.acts);
     store.patchRoom(r.id,p);},
   delroom:()=>{const r=S.rooms[drawerRoom];if(!confirm(`Delete room ${r.code} and its blocking points?`))return;const id=r.id;closeDrawer();store.delRooms([id],Object.values(S.blockers).filter(b=>b.roomId===id).map(b=>b.id));},
@@ -2367,7 +2467,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='modal'&&!$('#modal').dataset.lock){closeModal();return;}
   const inPop=!!e.target.closest('#pop');if(!inPop)closePop();
   if(planClick(e))return;
-  const t=e.target.closest('[data-lcal],[data-pred],[data-leanadd],[data-leanaddx],[data-lkadd],[data-lkdel],[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
+  const t=e.target.closest('[data-roomfix],[data-zopen],[data-zrooms],[data-zroomsok],[data-zdel],[data-zren],[data-zalign],[data-lcal],[data-pred],[data-leanadd],[data-leanaddx],[data-lkadd],[data-lkdel],[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
   if(!t)return;const d=t.dataset;if(inPop&&d.keep===undefined)setTimeout(closePop,0);
   if(d.preset){if(confirm(`Reset the PIN of ${d.preset}?\n\nThey will choose a new PIN at their next login.`))store.resetPin(d.preset);return;}
   if(d.pdel){if(!confirm(`Remove ${d.pdel} from the team?\n\nThey will no longer be able to log in. Their past updates stay in the history.`))return;const n=d.pdel;editPeople(l=>{const i=l.findIndex(p=>p.name===n);if(i>=0)l.splice(i,1);});if(hasPin(n))store.resetPin(n);return;}
@@ -2412,6 +2512,14 @@ document.addEventListener('click',e=>{
   if(d.set){const [rid,aid,k]=d.set.split('|');if(mxGroupSet(rid,aid,+k))return;setStatus(rid,aid,+k);return;}
   if(d.cell){const [rid,aid]=d.cell.split('|');if(isRO())openRoom(rid);else openPop(t,rid,aid);return;}
   if(d.room){e.preventDefault();openRoom(d.room);return;}
+  if(d.zopen){e.preventDefault();openZone(d.zopen);return;}
+  if(d.zrooms){zoneRoomsModal(d.zrooms);return;}
+  if(d.zroomsok){if(roBlock())return;zoneRoomsSave(d.zroomsok);return;}
+  if(d.zalign){zoneAlign(d.zalign);return;}
+  if(d.zren){const z=zoneById(d.zren);if(!z||roBlock())return;const n=prompt('Zone name:',z.name);if(!n||!n.trim())return;saveS(s=>{const x=(s.zones||[]).find(y=>y.id===z.id);if(x)x.name=n.trim();});return;}
+  if(d.zdel){const z=zoneById(d.zdel);if(!z||roBlock())return;const rs=zoneRooms(z.id);if(!confirm(`Delete the zone “${z.name}”?\n\nIts ${rs.length} room(s) are kept, they just leave the zone.`))return;
+    saveS(s=>{s.zones=(s.zones||[]).filter(y=>y.id!==z.id);});if(rs.length)store.patchRooms(rs.map(r=>[r.id,{zone:null}]));if(F.zone===z.id)F.zone='all';return;}
+  if(d.roomfix){const r=S.rooms[d.roomfix];if(!r||roBlock())return;const n=normRoom(JSON.parse(JSON.stringify(r)),r.id);store.setRoom(n);return;}
   if(d.gofloor){Object.assign(F,{view:'overview',floor:d.gofloor,next:'all'});render();window.scrollTo(0,0);return;}
   if(d.gonext){Object.assign(F,{view:'overview',next:d.gonext,floor:'all',type:'all',q:'',blk:'all'});render();window.scrollTo(0,0);return;}
   if(d.actup||d.actdown){const i=+(d.actup??d.actdown),j=d.actup!==undefined?i-1:i+1;saveS(s=>{[s.acts[i],s.acts[j]]=[s.acts[j],s.acts[i]];});return;}
@@ -2437,6 +2545,7 @@ document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(d.fs&&d.fs!=='q'&&d.fs!=='bq'){F[d.fs]=t.type==='checkbox'?t.checked:t.value;render();return;}
   if(d.rnote){store.patchRoom(d.rnote,{note:t.value});return;}
+  if(d.zsync){if(roBlock())return;saveS(s=>{const x=(s.zones||[]).find(y=>y.id===d.zsync);if(x)x.sync=t.checked;});return;}
   if(d.ract){const [rid,aid]=d.ract.split('|'),r=S.rooms[rid];const a=(r.acts||[]).filter(x=>x!==aid);if(t.checked)a.push(aid);store.patchRoom(rid,{acts:a});return;}
   if(d.sset){saveS(s=>s[d.sset]=t.value.trim()||'Riviera Tower');return;}
   if(d.floorpre!==undefined){saveS(s=>{const f=s.floors.find(x=>x.id===d.floorpre);if(f)f.pre=t.value.trim();});return;}
@@ -2990,7 +3099,7 @@ Object.assign(ACT,{
     catch(err){$('#sync').textContent='🔴 Offline';$('#view').innerHTML=`<div class="card"><h2>Connection problem</h2><p>${esc(err.message)}</p><p>Check in the Firebase console: Firestore database created · Authentication → Anonymous sign-in enabled · Firestore rules published.</p></div>`;return;}
   }else{
     let d={};try{d=JSON.parse(lsGet(LSK,'{}'))||{};}catch(e){}
-    S={settings:d.settings||null,baseline:d.baseline||null,bphotos:d.bphotos||{},rooms:d.rooms||{},blockers:d.blockers||{},log:d.log||[],snaps:d.snaps||[],pins:d.pins||{},plans:d.plans||{}};
+    S={settings:d.settings||null,baseline:d.baseline||null,bphotos:d.bphotos||{},rooms:normRooms(d.rooms),blockers:d.blockers||{},log:d.log||[],snaps:d.snaps||[],pins:d.pins||{},plans:d.plans||{}};
     $('#sync').textContent='🟡 Local mode';
   }
   // Monday: first opening of the day shows the weekly progress of last week
