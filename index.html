@@ -120,8 +120,13 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .nbin{white-space:nowrap;color:var(--mute)}.nbin input.dt{min-width:0}
 .acthead{margin-top:14px}.acthead h3{margin:0}.vswitch.sm button{padding:4px 10px;font-size:12px}
 .lean{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;padding:10px 4px 14px;margin:6px 0;background:repeating-linear-gradient(0deg,#f7f5ef,#f7f5ef 23px,#efece3 24px);border-radius:10px;border:1px solid #e6e1d3}
+.lcalw{display:block}.lcal{display:grid;grid-auto-flow:row dense;align-items:start;width:max-content}
+.lcm{grid-row:1;font-weight:800;font-size:13px;padding:2px 8px 4px;border-left:2px solid #bdb396;color:var(--ink);text-transform:capitalize;position:sticky;left:0}
+.lcw{grid-row:2;font-weight:800;font-size:12px;color:var(--ink);padding:2px 8px 6px;border-left:1px solid #ddd6c3;border-bottom:1px solid #ddd6c3;white-space:nowrap}.lcw span{color:var(--mute);font-weight:700;margin-left:4px}.lcw.now{background:#ffe9a3}
+.lci{padding:8px 6px 4px;min-width:0}.lci .pi{min-height:96px}.lci{position:relative}.lci:has(.pi.sel){min-height:120px}.lci .pi.sel{position:absolute;top:8px;left:6px;width:290px;z-index:6}.pied .sqpar{letter-spacing:0}.pinm{font:inherit;font-size:14px;width:calc(100% - 22px);padding:3px 6px;border:1px dashed rgba(0,0,0,.35);border-radius:4px;background:rgba(255,255,255,.7)}.pinm:focus{outline:2px solid var(--acc);background:#fff;border-style:solid}
+.piasg{display:grid;gap:4px}.piasg select{flex:1;min-width:0;font-size:12px;padding:3px 4px;background:#fff}.lcadd{max-width:300px;margin:6px 0}
 .lcol{flex:none;width:180px;display:flex;flex-direction:column;gap:10px}.lcol.ldone{opacity:.7}
-.lnh{display:flex;align-items:baseline;gap:6px;font-size:11px;white-space:nowrap;color:var(--mute);padding:0 2px}.lnh b{font-size:15px;color:var(--ink)}.lnh small{margin-left:auto}
+.lnh{display:flex;align-items:baseline;gap:6px;font-size:11px;white-space:nowrap;color:var(--mute);padding:0 2px}.lnh b{font-size:15px;color:var(--ink)}.lnh small{margin-left:auto;font-weight:800;color:var(--ink);font-size:11.5px}
 .larr{flex:none;align-self:center;color:#b9b3a3;font-size:18px;font-weight:800;border:0;background:none;padding:4px 2px;position:relative;font-family:inherit}
 button.larr{cursor:pointer;border-radius:50%;width:28px;height:28px}button.larr i{display:none;font-style:normal;color:var(--acc)}button.larr:hover{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}button.larr:hover span{display:none}button.larr:hover i{display:inline}
 .lplus{border:1px dashed #c9c2ad;background:rgba(255,255,255,.4);color:#8a826b;border-radius:4px;font-size:11px;font-weight:700;padding:5px;cursor:pointer;opacity:.55}.lplus:hover{opacity:1;background:#fff;color:var(--acc)}
@@ -131,7 +136,7 @@ button.larr{cursor:pointer;border-radius:50%;width:28px;height:28px}button.larr 
 .lcol:nth-child(4n+3) .pi{transform:rotate(1deg)}.lcol .pi:nth-of-type(even){transform:rotate(.6deg)}
 .pi:hover{transform:rotate(0) scale(1.03);box-shadow:0 8px 16px rgba(0,0,0,.2);z-index:2}
 .pi[draggable=true]{cursor:grab}.pi.over{outline:3px dashed var(--acc);outline-offset:3px}
-.pi b{font-size:13px;line-height:1.2}.pi small{color:#4a4f5a;font-size:11px}.pi .mstag{font-size:10px}
+.pi,.pi b,.pi .pift,.pi .picmt b,.pi .lktag,.pi .brtag,.pi .owntag,.pi .mstag,.pi .fstag,.pi .piwip{font-weight:400!important}.pi b{font-size:13.5px;line-height:1.2}.pi small{color:#4a4f5a;font-size:11px}.pi .mstag{font-size:10px}
 .pift{margin-top:auto;display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:14px;font-weight:800;color:#2a2f3a}
 .picmt{font-size:11.5px;line-height:1.3;color:#2a2f3a;background:rgba(255,255,255,.55);border-left:3px solid rgba(0,0,0,.25);padding:3px 5px;border-radius:2px;font-style:italic;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}.picmt b{font-style:normal}.picmt i{color:var(--mute)}
 .pi.s2{filter:saturate(.55)}.pi.s2 b{text-decoration:line-through;text-decoration-thickness:2px}
@@ -1769,6 +1774,12 @@ document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(d.pdur){const [rid,id]=d.pdur.split('|'),v=parseFloat(t.value);store.patchRoom(rid,{['pdur.'+id]:v>0?v:0});return;}
   if(d.rps){store.patchRoom(d.rps,{pstart:t.value||''});return;}
+  if(d.pname){const [rid,id]=d.pname.split('|'),r=S.rooms[rid],v=t.value.trim();if(!r||roBlock())return;if(!v){t.value=stepName(r,id);return;}
+    if(v!==stepName(r,id))store.patchRoom(rid,{['an.'+id]:v===actById(id).name?'':v});return;}
+  if(d.pasg){const [rid,id,k]=d.pasg.split('|'),r=S.rooms[rid];if(!r||roBlock())return;let v=t.value;
+    if(v==='__new'){const n=(prompt('Name of the new subcontractor / company:','')||'').trim();if(!n){renderDrawer();return;}
+      const ex=(S.settings.subs||[]).find(x=>x.name.toLowerCase()===n.toLowerCase());v=ex?ex.id:uid('s');if(!ex)saveS(s=>{(s.subs=s.subs||[]).push({id:v,name:n});});}
+    const cur=(r.asg&&r.asg[id])||{};store.patchRoom(rid,{['asg.'+id]:{sub:cur.sub||'',resp:cur.resp||'',[k]:v}});return;}
   if(d.rfs){const [rid,id]=d.rfs.split('|');store.patchRoom(rid,{['fs.'+id]:okDate(t.value)?t.value:''});return;}
   if(d.rnb){const [rid,id]=d.rnb.split('|');store.patchRoom(rid,{['nb.'+id]:okDate(t.value)?t.value:''});return;}
   const msUp=(id,fn)=>saveS(s=>{const m=(s.milestones||[]).find(x=>x.id===id);if(m)fn(m);});
@@ -1920,7 +1931,7 @@ function renderDrawer(){
   const BX=new Set(hpBreach(r).map(x=>x.id)),PLR=(planOf(plMode()).byRoom[r.id])||{},BLR=S.baseline&&S.baseline.t?S.baseline.t[r.id]:null,pend=Object.values(PLR).length?Math.max(...Object.values(PLR).map(x=>x.e)):null;
   let h=`<div class="dh"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800">${esc(r.code)} <span style="font-weight:500">${esc(r.name)}</span></div><div style="color:var(--mute);font-size:12px">${esc(f?f.name:'')} · ${esc(t?t.name:'—')}${r.area?' · '+esc(r.area):''}${(()=>{const o=[...new Set(pinSheets(r).filter(m=>m.floor!==r.floor).map(m=>floorById(m.floor)?.name).filter(Boolean))];return o.length?` · <span class="tag" style="background:#e8f0fe;color:var(--hp)">⇕ double height, also on ${esc(o.join(', '))}</span>`:'';})()}${pinSheets(r).length?` · <a href="#" class="lnk" data-showpin="${r.id}">📐 Show on plan</a>`:''}</div></div><button class="btn" data-act="close">✕ Close</button></div>
     <div class="row" style="margin-top:8px"><div class="bar" style="max-width:none"><i style="width:${pc(p)}%"></i></div><b>${pc(p)}%</b></div>
-    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actById(n).name)}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db ${F.rlv==='lean'?'leanmode':''}"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><div class="vswitch sm" title="How the sequence is shown">${[['list','☰ List'],['lean','▦ Post-its']].map(([k,l])=>`<button class="${(F.rlv==='lean'?'lean':'list')===k?'on':''}" data-rlv="${k}">${l}</button>`).join('')}</div><span class="sp"></span>${F.rlv==='lean'?`<select id="lpfmt" title="Paper size (landscape)">${['A3','A1','A4'].map(x=>`<option ${(F.lpfmt||'A3')===x?'selected':''}>${x}</option>`).join('')}</select><button class="btn sm" data-act="leanprint" title="Print the post-its board of this room">🖨 Print</button>`:''}${isRO()||F.rlv==='lean'?'':`<button class="btn sm ${SEQED?'pri':''}" data-act="seqed" title="Re-order, add, remove activities, set parallel steps and hold points — here, in this list">${SEQED?'✓ Done editing':'✎ Edit sequence'}</button>`}</div>`;
+    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actById(n).name)}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db ${F.rlv==='lean'?'leanmode':''}"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><div class="vswitch sm" title="How the sequence is shown">${[['list','☰ List'],['lean','▦ Post-its']].map(([k,l])=>`<button class="${(F.rlv==='lean'?'lean':'list')===k?'on':''}" data-rlv="${k}">${l}</button>`).join('')}</div>${F.rlv==='lean'?`<div class="vswitch sm" title="Post-its layout">${[['cal','📅 Calendar'],['steps','▥ Steps']].map(([k,l])=>`<button class="${(F.lcal==='steps'?'steps':'cal')===k?'on':''}" data-lcal="${k}">${l}</button>`).join('')}</div>${F.lcal!=='steps'&&!isRO()?`<button class="btn sm" data-leanadd="${cleanSeq(r.acts).length}|0|-9" title="Add a post-it at the end of the sequence">＋ Add a post-it</button>`:''}`:''}<span class="sp"></span>${F.rlv==='lean'?`<select id="lpfmt" title="Paper size (landscape)">${['A3','A1','A4'].map(x=>`<option ${(F.lpfmt||'A3')===x?'selected':''}>${x}</option>`).join('')}</select><button class="btn sm" data-act="leanprint" title="Print the post-its board of this room">🖨 Print</button>`:''}${isRO()||F.rlv==='lean'?'':`<button class="btn sm ${SEQED?'pri':''}" data-act="seqed" title="Re-order, add, remove activities, set parallel steps and hold points — here, in this list">${SEQED?'✓ Done editing':'✎ Edit sequence'}</button>`}</div>`;
   if(!acts.length)h+=`<div class="empty">No activity in this room yet.${isRO()?'':' Click “✎ Edit sequence” to add some.'}</div>`;
   const SQ=cleanSeq(r.acts),LEAN=F.rlv==='lean',ED=SEQED&&!isRO()&&!LEAN;let gn=0;
   if(LEAN&&acts.length)h+=leanBoard(r,PLR,bl);
@@ -1954,7 +1965,7 @@ function renderDrawer(){
   h+=`<button class="btn" data-newblk="${r.id}|">+ Raise blocking point</button>`;
   h+=`<h3>Notes</h3><textarea data-hold data-rnote="${r.id}" ${isRO()?'readonly':''} rows="3" style="width:100%" placeholder="Site remarks, access, materials…">${esc(r.note||'')}</textarea>`;
   h+=`<details data-dk="room_det" class="rwonly" style="margin-top:6px"><summary><b>Room details</b></summary><div class="form" style="margin-top:8px"><div class="row"><label>Code<input data-hold id="rd_code" value="${esc(r.code)}"></label><label>Floor<select id="rd_floor">${s.floors.map(x=>`<option value="${x.id}" ${x.id===r.floor?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div><label>Name<input data-hold id="rd_name" value="${esc(r.name)}"></label><label>Type<select id="rd_type">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><div class="row"><label>Area (m²)<input data-hold id="rd_area" value="${esc(r.area||'')}" placeholder="e.g. 24.5 m²"></label></div><div class="row"><button class="btn pri" data-act="saveroom">Save details</button><span class="sp"></span><button class="btn red" data-act="delroom">Delete room</button></div></div></details></div></div>`;
-  const FK=['data-pdur','data-sdate','data-set','data-rnote','data-tctxt','data-rnb','data-rfs','data-tcadd'],fk=ae&&D.contains(ae)&&FK.find(k=>ae.hasAttribute(k)),fv=fk&&ae.getAttribute(fk);
+  const FK=['data-pdur','data-sdate','data-set','data-rnote','data-tctxt','data-rnb','data-rfs','data-tcadd','data-pname'],fk=ae&&D.contains(ae)&&FK.find(k=>ae.hasAttribute(k)),fv=fk&&ae.getAttribute(fk);
   const lsl=(D.querySelector('.lean')||{}).scrollLeft||0;
   D.innerHTML=h;
   reopen(D);D.scrollTop=sc;const lb=D.querySelector('.lean');if(lb)lb.scrollLeft=lsl;
@@ -1988,6 +1999,13 @@ const piDel=(r,id,hp,big)=>{if(isRO()||LEANPRINT)return '';const q=cleanSeq(r.ac
 const piPar=(r,id,hp,big)=>{if(isRO()||LEANPRINT||hp||isBranch(r,id))return '';const q=cleanSeq(r.acts).indexOf(id);if(q<1)return '';const on=isParStep(r,id);
   const tt=on?'In parallel with the step before — click to put it after (own step)':'Run in parallel with the step before (temps masqué)';
   return big?`<button class="btn sm sqpar ${on?'on':''}" data-sqpar="room|${r.id}|${id}" title="${tt}">|| ${on?'Parallel ✓':'Make parallel'}</button>`:`<button class="pipar ${on?'on':''}" data-sqpar="room|${r.id}|${id}" title="${tt}">||</button>`;};
+/* Subcontractor / responsible of a step for this room (r.asg[stepId]; "Default" = the activity library's) */
+function piAsg(r,id,hp,ro){
+  const m=mainOf(id),o=(r.asg&&r.asg[m])||{},lib=S.settings.acts.find(x=>x.id===baseOf(m))||{},dis=ro?'disabled':'';
+  const sub=hp?'':`<label>🏗 Company<select data-pasg="${r.id}|${m}|sub" ${dis}><option value="">Default${lib.sub?': '+esc(subName(lib.sub)):' (none)'}</option>${[...(S.settings.subs||[])].sort((x,y)=>ABC(x.name,y.name)).map(x=>`<option value="${x.id}" ${o.sub===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}${ro?'':'<option value="__new">＋ New subcontractor…</option>'}</select></label>`;
+  const resp=`<label>👷 ${hp?'Inspection by':'Responsible'}<select data-pasg="${r.id}|${m}|resp" ${dis}><option value="">Default${lib.resp?': '+esc(lib.resp):' (none)'}</option>${people().map(p=>`<option value="${esc(p.name)}" ${o.resp===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;
+  return `<div class="piasg">${sub}${resp}</div>`;
+}
 function leanEdit(r,id,o,sv,hp,a,b){
   const ro=isRO(),words=hp?['Pending','Req.','Released']:['To do','WIP','Done'],tcs=tcOf(r,id),g=asg(r,id),lnb=(S.settings.acts.find(x=>x.id===baseOf(id))||{}).nb;
   const dIn=k=>`<input type="date" class="dt" data-hold data-sdate="${r.id}|${id}|${k}" value="${o[k]||o.d||''}" ${ro?'disabled':''}>`;
@@ -1998,7 +2016,7 @@ function leanEdit(r,id,o,sv,hp,a,b){
     ${!hp&&sv===0?`<label title="${lnb?'Activity date for all rooms: '+fmtD(lnb):'Procurement, delivery…'}">⏳ Not before <input type="date" class="dt" data-hold data-rnb="${r.id}|${id}" value="${esc((r.nb||{})[id]||'')}" ${ro?'disabled':''}></label>
       <label title="Force the start on this date (hypothesis, e.g. blocking point lifted): whatever the steps before, the not-before dates and crew limits">⚑ Start on <input type="date" class="dt" data-hold data-rfs="${r.id}|${id}" value="${esc((r.fs||{})[id]||'')}" ${ro?'disabled':''}></label>`:''}
     ${hp?'':`<div class="pilk">${lkTags(r,id,!ro)}${ro?'':`<button class="btn sm lkadd" data-lkadd="${r.id}|${id}" title="This activity waits n days after the end of another one (e.g. screed drying)">🔗 + link</button>`}</div>`}
-    ${hp?'':`<div class="asgl pilink" data-asg="${r.id}|${id}" title="Change for this room">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')} ✎</div>`}
+    ${piAsg(r,id,hp,ro)}
     ${b.map(x=>`<div class="pibk">⚠ <b>${esc(x.no)}</b> ${esc(x.title)} <a href="#" class="lnk" data-editblk="${x.id}">edit</a></div>`).join('')}
     <div class="row" style="gap:4px">${ro?'':`<button class="btn sm blkbtn" data-newblk="${r.id}|${id}">⚠ Block</button>${hp?'':`<button class="btn sm" data-actren="${r.id}|${id}" title="Rename this activity (everywhere)">✏ Rename</button>`}${piPar(r,id,hp,1)}${hp?'':`<button class="btn sm ${isBranch(r,id)?'on brbtn':''}" data-pred="${r.id}|${id}" title="Choose the activities it starts after (parallel branch)">⛓ Starts after…</button>`}${piDel(r,id,hp,1)}`}</div>
     <div class="picm">${ro?'':`<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:flex-start"><textarea data-hold data-tctxt="${r.id}|${id}" rows="2" placeholder="Comment… (Ctrl+Enter)"></textarea><button class="btn sm pri" data-tcadd="${r.id}|${id}">Add</button></div>`}
@@ -2013,13 +2031,14 @@ function leanBoard(r,PLR,bl){
     const sel=LEANSEL===r.id+'|'+id,drag=!ro&&!hp&&qi>=0&&!sel?`draggable="true" data-sqdrag="room|${r.id}|${qi}"`:'';
     return `<div class="pi s${sv} ${hp?'pihp':''} ${b.length?'pib':''} ${sel?'sel':''} ${!hp&&isBranch(r,id)?'pibr':''}" style="--c:${hp?'var(--hp)':a.color}" ${drag} ${sel?'':`data-leango="${id}"`} title="${sel?'':esc(a.name+' — '+lbl(id,sv)+(b.length?' — ⚠ '+b[0].title:''))+'\nClick to edit'}${drag?' · drag onto another post-it to move it there':''}">${sel?'<button class="pix" data-leanx="1" title="Close">✕</button>':piDel(r,id,hp,0)+piPar(r,id,hp,0)}
       ${b.length?'<span class="pipin" title="Blocking point">⚠</span>':''}${sv===2?'<span class="pistamp">✓</span>':sv===1?'<span class="piwip">WIP</span>':''}
-      <b>${hp?'◆ Hold point':esc(stepName(r,id))}</b>${hp?`<small>${esc(stepName(r,mainOf(id)))}</small>`:ownName(r,id)?`<small class="owntag" title="Library name: ${esc(a.name)}">✎ this room · ${esc(a.name)}</small>`:''}
+      ${sel&&!hp&&!ro?`<input class="pinm" data-hold data-pname="${r.id}|${id}" value="${esc(stepName(r,id))}" title="Name of this activity in this room — Enter to save (✏ Rename to change it everywhere)">`:`<b>${hp?'◆ Hold point':esc(stepName(r,id))}</b>`}${hp?`<small>${esc(stepName(r,mainOf(id)))}</small>`:ownName(r,id)?`<small class="owntag" title="Library name: ${esc(a.name)}">✎ this room · ${esc(a.name)}</small>`:''}
       <small>${hp?'👷 '+esc(g.resp||'—'):`🏗 ${esc(subName(g.sub)||'—')}${g.resp?' · 👷 '+esc(g.resp):''}`}</small>
       ${n&&!sel?(()=>{const c=tcOf(r,id).slice(-1)[0];return `<div class="picmt" title="${esc(c.txt)}"><b>${esc(String(c.by||'').split(',')[0])}:</b> ${esc(c.txt)}${n>1?` <i>(+${n-1})</i>`:''}</div>`;})():''}
       <div class="pift"><span>${dates}</span><span>${hp?'':stepDur(r,id)+' d'}${n?` · 💬${n}`:''}</span></div>${!hp?brTag(r,id):''}${lkOf(r).some(l=>l.t===id||l.f===id)&&!sel?`<div class="pilk">${lkTags(r,id,false)}</div>`:''}${pt&&pt.fs!=null&&!sv?'<small class="fstag">⚑ forced start</small>':pt&&pt.ms&&!sv?`<small class="mstag">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</small>`:''}${sel?leanEdit(r,id,o,sv,hp,a,b):''}</div>`;};
   // adding post-its (editors): ＋ on an arrow = new step there, "＋ parallel" under a column, "＋ Add" column at the end
   const endPos=k=>k<0?0:Math.max(...cols[k].filter(x=>!isHP(x)).map(x=>SQ.indexOf(x)))+1;
   const LA=LEANADD&&LEANADD.rid===r.id?LEANADD:null,addNote=`<div class="pi piadd" style="--c:#c9a84c"><b>New post-it</b>${seqAdderBox('lean',r.id,SQ)}<small>Pick an activity, or type a new name + Enter to create it${LA&&LA.par?' — runs in parallel with this step':''}.</small><button class="pix" data-leanaddx="1" title="Cancel">✕</button></div>`;
+  if(F.lcal!=='steps')return leanCal(r,PLR,acts,note,LA?addNote:'',ro);
   const colH=(c,k)=>{const ts=c.map(id=>PLR[id]).filter(Boolean),done=c.every(id=>st(r,id)===2);
     return `<div class="lcol ${done?'ldone':''} ${c.some(id=>LEANSEL===r.id+'|'+id)||(LA&&LA.par&&LA.k===k)?'lsel':''}"><div class="lnh"><b>${k+1}</b>${c.filter(x=>!isHP(x)).length>1?'<span class="partag" title="Parallel steps">||</span>':''}<small>${done?'done':ts.length?fmtN(Math.min(...ts.map(t=>t.s)))+(Math.max(...ts.map(t=>t.e))!==Math.min(...ts.map(t=>t.s))?' → '+fmtN(Math.max(...ts.map(t=>t.e))):''):''}</small></div>${c.map(note).join('')}${LA&&LA.par&&LA.k===k?addNote:ro?'':`<button class="lplus" data-leanadd="${endPos(k)}|1|${k}" title="Add an activity in parallel with this step">＋ parallel</button>`}</div>`;};
   const newCol=k=>LA&&!LA.par&&LA.k===k?`<div class="lcol lsel"><div class="lnh"><b>＋</b><small>new step</small></div>${addNote}</div>`:'';
@@ -2052,6 +2071,24 @@ function leanPrint(){
   document.body.classList.add('plean');
   const done=()=>{document.body.classList.remove('plean');st.textContent='';box.innerHTML='';removeEventListener('afterprint',done);};
   addEventListener('afterprint',done);setTimeout(()=>window.print(),50);
+}
+/* Calendar layout of the post-its: months and weeks as columns; each post-it sits in the week it starts and spans the
+   weeks it lasts (planned / real dates); several post-its in the same weeks are stacked. Current week highlighted. */
+const isoWeek=n=>{const t=new Date(n*864e5),day=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-day+3);const y=new Date(Date.UTC(t.getUTCFullYear(),0,4));return 1+Math.round(((t-y)/864e5-3+((y.getUTCDay()+6)%7))/7);};
+const monOf=n=>n-((dowN(n)+6)%7);
+function leanCal(r,PLR,acts,note,addNote,ro){
+  const WK=190,T=dn(today()),it=acts.map((id,i)=>({id,i,t:PLR[id]})),ok=it.filter(x=>x.t);
+  if(!ok.length)return `<div class="lean">${acts.map(note).join('')}</div>`;
+  const a0=monOf(Math.min(...ok.map(x=>x.t.s))),a1=monOf(Math.max(...ok.map(x=>x.t.e))),nW=Math.round((a1-a0)/7)+1,wi=n=>Math.round((monOf(n)-a0)/7);
+  let mh='',wh='';for(let w=0;w<nW;){const n=a0+7*w,d=new Date((n+3)*864e5),m=d.getUTCMonth(),y=d.getUTCFullYear();let k=1;while(w+k<nW){const d2=new Date((a0+7*(w+k)+3)*864e5);if(d2.getUTCMonth()!==m||d2.getUTCFullYear()!==y)break;k++;}
+    mh+=`<div class="lcm" style="grid-column:${w+1} / span ${k}">${d.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})}</div>`;w+=k;}
+  for(let w=0;w<nW;w++){const n=a0+7*w;wh+=`<div class="lcw ${monOf(T)===n?'now':''}">W${isoWeek(n)} <span>${fmtN(n)}</span></div>`;}
+  const tw=monOf(T)>=a0&&monOf(T)<=a1?wi(T):-1;
+  const notes=[...ok].sort((x,y)=>x.t.s-y.t.s||x.i-y.i).map(x=>{const w=wi(x.t.s),sp=Math.max(1,wi(x.t.e)-w+1);return `<div class="lci" style="grid-column:${w+1} / span ${sp}">${note(x.id)}</div>`;}).join('');
+  const bg=`repeating-linear-gradient(90deg,transparent 0 ${WK-1}px,#ddd6c3 ${WK-1}px ${WK}px)${tw>=0?`,linear-gradient(#fff6cc,#fff6cc) ${tw*WK}px 0/${WK}px 100% no-repeat`:''}`;
+  return `${addNote?`<div class="lcadd">${addNote}</div>`:''}<div class="lean lcalw"><div class="lcal" style="grid-template-columns:repeat(${nW},${WK}px);background:${bg}">${mh}${wh}${notes}</div></div>
+    ${it.length>ok.length?`<small style="color:var(--mute)">${it.length-ok.length} post-it(s) without dates are not shown here (see ▥ Steps).</small><br>`:''}
+    <small style="color:var(--mute)">Each post-it sits in the week it starts and spans the weeks it lasts. Click a post-it to edit it here${ro?'':' · ＋ Add a post-it in the toolbar · drag a post-it onto another to move it in the sequence'}.</small>`;
 }
 /* the search box of the "Add an activity" picker alone (used by the new post-it) */
 function seqAdderBox(kind,id,list){
@@ -2298,7 +2335,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='modal'&&!$('#modal').dataset.lock){closeModal();return;}
   const inPop=!!e.target.closest('#pop');if(!inPop)closePop();
   if(planClick(e))return;
-  const t=e.target.closest('[data-pred],[data-leanadd],[data-leanaddx],[data-lkadd],[data-lkdel],[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
+  const t=e.target.closest('[data-lcal],[data-pred],[data-leanadd],[data-leanaddx],[data-lkadd],[data-lkdel],[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
   if(!t)return;const d=t.dataset;if(inPop&&d.keep===undefined)setTimeout(closePop,0);
   if(d.preset){if(confirm(`Reset the PIN of ${d.preset}?\n\nThey will choose a new PIN at their next login.`))store.resetPin(d.preset);return;}
   if(d.pdel){if(!confirm(`Remove ${d.pdel} from the team?\n\nThey will no longer be able to log in. Their past updates stay in the history.`))return;const n=d.pdel;editPeople(l=>{const i=l.findIndex(p=>p.name===n);if(i>=0)l.splice(i,1);});if(hasPin(n))store.resetPin(n);return;}
@@ -2321,6 +2358,7 @@ document.addEventListener('click',e=>{
   if(d.editblk){blkModal(d.editblk);return;}
   if(d.newblk!==undefined){const [rid,aid]=d.newblk.split('|');blkModal(null,rid,aid);return;}
   if(d.rlv){F.rlv=d.rlv;render();renderDrawer();return;}
+  if(d.lcal){F.lcal=d.lcal;LEANADD=null;render();renderDrawer();return;}
   if(d.pred){if(roBlock())return;const [rid,id]=d.pred.split('|');predModal(rid,id);return;}
   if(d.leanaddx){LEANADD=null;SQF=null;renderDrawer();return;}
   if(d.leanadd){if(roBlock())return;const [pos,par,k]=d.leanadd.split('|');LEANADD={rid:drawerRoom,pos:+pos,par:par==='1',k:+k};LEANSEL=null;SQF={key:'lean|'+drawerRoom,q:''};
@@ -2353,7 +2391,7 @@ document.addEventListener('click',e=>{
   if(d.act&&ACT[d.act])ACT[d.act]();
 });
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-tcadd]'))e.preventDefault();});
-document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset.tctxt&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();const [rid,id]=t.dataset.tctxt.split('|');tcAdd(rid,id);}});
+document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset.pname){if(e.key==='Enter'){e.preventDefault();t.blur();}else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();const [rid,id]=t.dataset.pname.split('|');t.value=stepName(S.rooms[rid],id);t.blur();}return;}if(t.dataset&&t.dataset.tctxt&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();const [rid,id]=t.dataset.tctxt.split('|');tcAdd(rid,id);}});
 // a click on the post-it board, outside the post-it being edited, closes it
 document.addEventListener('click',e=>{if(!(LEANSEL||LEANADD)||!e.target.closest)return;const b=e.target.closest('.lean');if(b&&!e.target.closest('.pi,[data-leanadd]'))
   {LEANSEL=null;LEANADD=null;renderDrawer();}});
