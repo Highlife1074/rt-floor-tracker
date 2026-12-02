@@ -2211,12 +2211,20 @@ function leanCal(r,PLR,acts,note,addNote,ro){
   const a0=monOf(Math.min(...ok.map(x=>x.t.s)));let nD=monOf(Math.max(...ok.map(x=>x.t.e)))+7-a0;
   const pos=ok.map(x=>{const c=x.t.s-a0,len=Math.max(1,x.t.e-x.t.s+1);nD=Math.max(nD,c+len);return {...x,c,len};}).sort((x,y)=>x.t.s-y.t.s||x.i-y.i);
   nD=Math.ceil(nD/7)*7;const nW=nD/7,nb=Math.max(1,Math.min(nW,LEANBANDS||1)),wpb=Math.ceil(nW/nb);
-  const band=(d0,d1)=>{const nd=d1-d0;let mh='',wh='';
+  // what a post-it follows: its 🔗 links, its ⛓ predecessors, else the steps of the group before it (its activity for a
+  // hold point) — it is put on the same line as the one it follows when that line is free, so chains read left → right
+  const G=stepGroups(r),BR=predOf(r),LK=lkOf(r),L=acts,prevOf=id=>{if(isHP(id))return [mainOf(id)];
+    const o=LK.filter(l=>l.t===id).map(l=>l.f);if(BR[id])o.push(...BR[id].flatMap(x=>L.includes(x+HP)?[x+HP,x]:[x]));
+    else o.push(...L.filter(x=>G[x]===G[id]-1&&!BR[mainOf(x)]).sort((a,b)=>isHP(b)-isHP(a)));return o;};
+  const band=(d0,d1)=>{const nd=d1-d0;let mh='',wh='';const laneEnd=[],laneOf={};
     for(let d=d0;d<d1;){const dt=new Date((a0+d)*864e5),m=dt.getUTCMonth(),y=dt.getUTCFullYear();let k=1;while(d+k<d1){const d2=new Date((a0+d+k)*864e5);if(d2.getUTCMonth()!==m||d2.getUTCFullYear()!==y)break;k++;}
       mh+=`<div class="lcm" style="grid-column:${d-d0+1} / span ${k}"><span>${dt.toLocaleDateString('en-GB',k>=5?{month:'long',year:'numeric',timeZone:'UTC'}:{month:'short',timeZone:'UTC'})}</span></div>`;d+=k;}
     for(let w=d0/7;w<d1/7;w++){const n=a0+7*w;wh+=`<div class="lcw ${monOf(T)===n?'now':''}" style="grid-column:${7*w-d0+1} / span 7">W${isoWeek(n)} <span>${fmtN(n)}</span><i>${['M','T','W','T','F','S','S'].map((l,k)=>`<b class="${n+k===T?'tday':''}">${l}</b>`).join('')}</i></div>`;}
     const notes=pos.filter(x=>x.c<d1&&x.c+x.len>d0).map(x=>{const c=Math.max(x.c,d0),e=Math.min(x.c+x.len,d1),len=e-c,cut=(x.c<d0?' cutl':'')+(x.c+x.len>d1?' cutr':'');
-      return `<div class="lci ${len<=2?'mini':len<=4?'cmp':''} ${len===1?'one':''}${cut}" style="grid-column:${c-d0+1} / span ${len}">${note(x.id)}<i class="lcdur" style="width:${len*DW-4}px;background:${isHP(x.id)?'var(--hp)':(actById(x.id)||{}).color||'#999'}" title="${fmtN(x.t.s)}${x.len>1?' → '+fmtN(x.t.e):''} · ${x.len} day(s)"></i></div>`;}).join('');
+      const pv=prevOf(x.id).filter(p=>laneOf[p]!=null).sort((a,b)=>((PLR[b]||{}).e||0)-((PLR[a]||{}).e||0));let ln=-1;
+      for(const p of pv)if(laneEnd[laneOf[p]]<=c){ln=laneOf[p];break;}
+      if(ln<0){ln=laneEnd.findIndex(v=>v<=c);if(ln<0)ln=laneEnd.length;}laneEnd[ln]=e;laneOf[x.id]=ln;
+      return `<div class="lci ${len<=2?'mini':len<=4?'cmp':''} ${len===1?'one':''}${cut}" style="grid-column:${c-d0+1} / span ${len};grid-row:${ln+3}">${note(x.id)}<i class="lcdur" style="width:${len*DW-4}px;background:${isHP(x.id)?'var(--hp)':(actById(x.id)||{}).color||'#999'}" title="${fmtN(x.t.s)}${x.len>1?' → '+fmtN(x.t.e):''} · ${x.len} day(s)"></i></div>`;}).join('');
     const td=T-a0-d0,bg=[`repeating-linear-gradient(90deg,transparent 0 ${7*DW-1}px,#cfc6ad ${7*DW-1}px ${7*DW}px)`,`repeating-linear-gradient(90deg,transparent 0 ${DW-1}px,#ebe5d6 ${DW-1}px ${DW}px)`];
     if(td>=0&&td<nd)bg.push(`linear-gradient(#ffe48a,#ffe48a) ${td*DW}px 0/${DW}px 100% no-repeat`);
     return `<div class="lcal" style="grid-template-columns:repeat(${nd},${DW}px);background:${bg.join(',')}">${mh}${wh}${notes}</div>`;};
@@ -2229,6 +2237,43 @@ function leanCal(r,PLR,acts,note,addNote,ro){
 function seqAdderBox(kind,id,list){
   const avail=[...S.settings.acts].sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true}));
   return `<div class="sqpick"><input type="search" data-sqq="${kind}|${id}" autocomplete="off" placeholder="Search or type a new activity…"><div class="sqopts">${avail.map(a=>{const n=phaseOf(nextPhase(list,a.id));return `<button type="button" class="sqopt" data-sqpick="${kind}|${id}|${a.id}" data-nm="${esc(normTxt(a.name))}"><span class="dot" style="background:${a.color}"></span>${esc(a.name)}${n>1?` <small style="color:var(--mute)">· phase ${n}</small>`:''}</button>`;}).join('')}<div class="sqnone sqnm" hidden>No matching activity — press <b>Enter</b> to create it</div></div></div>`;
+}
+/* New task (post-it): a pop-up asks its name (library activity, or a new one), company, predecessor(s) and duration.
+   Predecessors = the step just before its place → it is simply inserted in the sequence; otherwise it becomes a
+   parallel branch that starts after the ticked steps (r.pred), placed right after the last of them. */
+function newTaskModal(rid,pos,par,k){
+  const r=S.rooms[rid];if(!r||roBlock())return;const l=cleanSeq(r.acts),G=stepGroups(r);pos=Math.max(0,Math.min(l.length,isNaN(pos)?l.length:pos));
+  const steps=roomActs(r).filter(x=>!isHP(x));let pre=[];
+  if(par){const ref=l[pos-1];pre=ref?(predOf(r)[ref]||steps.filter(x=>G[x]===G[ref]-1)):[];}else if(pos>0)pre=[l[pos-1]];
+  const subs=S.settings.subs||[];
+  modal(`<h2>＋ New task in ${esc(r.code)}</h2><div class="form">
+    <label>Name<input id="nt_name" list="nt_acts" placeholder="Pick an activity of the library or type a new name" autocomplete="off"><datalist id="nt_acts">${[...S.settings.acts].sort((a,b)=>a.name.localeCompare(b.name)).map(a=>`<option value="${esc(a.name)}">`).join('')}</datalist></label>
+    <small id="nt_hint" style="color:var(--mute);margin-top:-6px"></small>
+    <div class="row"><label style="flex:1">Company<select id="nt_sub"><option value="">Default of the activity</option>${subs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}<option value="__new">＋ New subcontractor…</option></select></label>
+      <label>Duration (days)<input id="nt_dur" type="number" min="0" step="0.25" style="width:110px" placeholder="library"></label></div>
+    <input id="nt_newsub" placeholder="Name of the new subcontractor" hidden>
+    <div><b>Starts after</b> <small style="color:var(--mute)">— tick its predecessor(s); none = it can start first</small>
+      <div class="qrlist" style="max-height:34vh;overflow:auto;display:grid;gap:2px;margin-top:4px">${steps.map(x=>`<label class="chk"><input type="checkbox" class="nt_p" value="${x}" ${pre.includes(x)?'checked':''}><span class="dot" style="background:${(actById(x)||{}).color||'#999'}"></span>${esc(stepName(r,x))}</label>`).join('')||'<small style="color:var(--mute)">No other task in this room yet.</small>'}</div></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" id="nt_ok">Create task</button></div></div>`);
+  const nm=$('#nt_name'),hint=()=>{const v=nm.value.trim(),a=S.settings.acts.find(x=>normTxt(x.name)===normTxt(v));$('#nt_hint').textContent=!v?'':a?'Activity of the library'+(l.some(x=>baseOf(x)===a.id)?' — already in this room: added as a new phase':''):'New activity: it will be added to the library';
+    if(a&&a.sub&&$('#nt_sub').value==='')$('#nt_sub').title='Default: '+subName(a.sub);};
+  nm.oninput=hint;setTimeout(()=>nm.focus(),50);
+  $('#nt_sub').onchange=()=>{$('#nt_newsub').hidden=$('#nt_sub').value!=='__new';if(!$('#nt_newsub').hidden)$('#nt_newsub').focus();};
+  $('#modal').querySelectorAll('input:not([type=checkbox])').forEach(i=>i.onkeydown=ev=>{if(ev.key==='Enter'&&!(i===nm&&ev.isComposing)){ev.preventDefault();$('#nt_ok').click();}});
+  $('#nt_ok').onclick=()=>{
+    const name=nm.value.trim();if(!name){alert('Give the task a name.');return nm.focus();}
+    let a=S.settings.acts.find(x=>normTxt(x.name)===normTxt(name)),sub=$('#nt_sub').value;const ns=$('#nt_newsub').value.trim();
+    if(sub==='__new'){if(!ns)return alert('Give the new subcontractor a name.');const ex=subs.find(x=>x.name.toLowerCase()===ns.toLowerCase());sub=ex?ex.id:uid('s');}
+    const newA=!a?{id:uid('a'),name,short:name.split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,4),color:PALETTE[S.settings.acts.length%PALETTE.length]}:null;
+    if(newA||(sub&&!subs.some(x=>x.id===sub)))saveS(s=>{if(newA)s.acts.push(newA);if(sub&&!(s.subs||[]).some(x=>x.id===sub))(s.subs=s.subs||[]).push({id:sub,name:ns});});
+    const aid=(a||newA).id,nid=nextPhase(l,aid),preds=[...document.querySelectorAll('.nt_p:checked')].map(x=>x.value),q=[...l];
+    const same=(x,y)=>x.length===y.length&&x.every(v=>y.includes(v)),p={};
+    if(par&&pos>0&&same(preds,pre)){q.splice(pos,0,nid);p.par=[...parOf(r).filter(x=>x!==nid),nid];}
+    else if((!preds.length&&pos===0)||(preds.length===1&&preds[0]===q[pos-1])){q.splice(pos,0,nid);if(Array.isArray(r.par))p.par=parOf(r).filter(x=>x!==nid);}
+    else if(!preds.length){q.splice(1,0,nid);p.par=[...parOf(r).filter(x=>x!==nid),nid];}   // no predecessor: in parallel with the first step
+    else{const kk=Math.max(...preds.map(x=>q.indexOf(x)));q.splice(kk+1,0,nid);p['pred.'+nid]=preds;}
+    p.acts=q;if(sub)p['asg.'+nid]={sub,resp:''};const du=parseFloat($('#nt_dur').value);if(du>0)p['pdur.'+nid]=du;
+    closeModal();LEANADD=null;SQF=null;LEANSEL=rid+'|'+nid;store.patchRoom(rid,p);};
 }
 /* insert library activity aid as a new post-it at LEANADD (position in the sequence, parallel or not) */
 function leanInsert(rid,aid){
@@ -2498,7 +2543,7 @@ document.addEventListener('click',e=>{
   if(d.lcal){F.lcal=d.lcal;LEANADD=null;render();renderDrawer();return;}
   if(d.pred){if(roBlock())return;const [rid,id]=d.pred.split('|');predModal(rid,id);return;}
   if(d.leanaddx){LEANADD=null;SQF=null;renderDrawer();return;}
-  if(d.leanadd){if(roBlock())return;const [pos,par,k]=d.leanadd.split('|');LEANADD={rid:drawerRoom,pos:+pos,par:par==='1',k:+k};LEANSEL=null;SQF={key:'lean|'+drawerRoom,q:''};
+  if(d.leanadd){if(roBlock())return;const [pos,par,k]=d.leanadd.split('|');{newTaskModal(drawerRoom,+pos,par==='1',+k);return;}LEANADD={rid:drawerRoom,pos:+pos,par:par==='1',k:+k};LEANSEL=null;SQF={key:'lean|'+drawerRoom,q:''};
     renderDrawer();const inp=$('#drawer .piadd [data-sqq]');if(inp){inp.focus({preventScroll:true});inp.closest('.pi').scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});}return;}
   if(d.lkadd){if(roBlock())return;const [rid,id]=d.lkadd.split('|');lkModal(rid,id);return;}
   if(d.lkdel){if(roBlock())return;const [rid,i]=d.lkdel.split('|'),r=S.rooms[rid];if(!r||!confirm('Remove this link?'))return;const l=lkOf(r);l.splice(+i,1);store.patchRoom(rid,{lk:l});return;}

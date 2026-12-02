@@ -85,7 +85,13 @@ under them), coloured by activity, with subcontractor / responsible, planned or 
 "not before" tag; done = crossed out with a ✓, WIP tag, red pin + outline for an open blocking point. Editors drag a
 post-it onto another to move it there (mouse). A click opens the post-it for editing in place (status and its date,
 duration, not before, forced start, subcontractor / responsible, comments, blocking points, rename); ✕ or a click on the
-board closes it; the board keeps its scroll position. **Add post-its** (editors): ＋ on an arrow between two columns inserts a new step there,
+board closes it; the board keeps its scroll position. **Lines in the 📅 Calendar:** a post-it is put on the same line as the one it follows (🔗 link, ⛓ predecessor, else the
+step before it in the sequence) when that line is free, so chains read left → right; parallel branches go on other lines.
+**New task pop-up:** "＋ Add a post-it", ＋ on an arrow and "＋ parallel" open a pop-up: name (an activity of the library,
+or a new name = new library activity), company ("＋ New subcontractor…" creates one), duration, and the predecessor(s)
+it starts after (pre-ticked from where it was added). The step just before its place = simply inserted in the
+sequence; other predecessors = a ⛓ parallel branch after them; none = in parallel with the first step.
+**Add post-its** (editors): ＋ on an arrow between two columns inserts a new step there,
 "＋ parallel" under a column adds an activity in parallel with that step, "＋ Add a post-it" adds one at the end. The new
 post-it lists the library activities (search; an activity already in the room is added as a new phase) — or type a new
 name + Enter to create the activity in the library. Escape / ✕ cancels. The latest comment is written on the post-it (author + text, "+n" if more).
