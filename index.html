@@ -123,7 +123,8 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .lcalw{display:block}.lcal{display:grid;grid-auto-flow:row dense;align-items:start;width:max-content}
 .lcm{grid-row:1;font-weight:800;font-size:13px;padding:2px 8px 4px;border-left:2px solid #bdb396;color:var(--ink);text-transform:capitalize;position:sticky;left:0}
 .lcw{grid-row:2;font-weight:800;font-size:12px;color:var(--ink);padding:2px 8px 6px;border-left:1px solid #ddd6c3;border-bottom:1px solid #ddd6c3;white-space:nowrap}.lcw span{color:var(--mute);font-weight:700;margin-left:4px}.lcw.now{background:#ffe9a3}
-.lci{padding:8px 6px 4px;min-width:0}.lci .pi{min-height:96px}.lci{position:relative}.lci:has(.pi.sel){min-height:120px}.lci .pi.sel{position:absolute;top:8px;left:6px;width:290px;z-index:6}.pied .sqpar{letter-spacing:0}.piasg{display:grid;gap:4px}.piasg select{flex:1;min-width:0;font-size:12px;padding:3px 4px;background:#fff}.lcadd{max-width:300px;margin:6px 0}
+.lci{padding:8px 6px 4px;min-width:0}.lci .pi{min-height:96px}.lci{position:relative}.lci:has(.pi.sel){min-height:120px}.lci .pi.sel{position:absolute;top:8px;left:6px;width:290px;z-index:6}.pied .sqpar{letter-spacing:0}.pinm{font:inherit;font-size:14px;width:calc(100% - 22px);padding:3px 6px;border:1px dashed rgba(0,0,0,.35);border-radius:4px;background:rgba(255,255,255,.7)}.pinm:focus{outline:2px solid var(--acc);background:#fff;border-style:solid}
+.piasg{display:grid;gap:4px}.piasg select{flex:1;min-width:0;font-size:12px;padding:3px 4px;background:#fff}.lcadd{max-width:300px;margin:6px 0}
 .lcol{flex:none;width:180px;display:flex;flex-direction:column;gap:10px}.lcol.ldone{opacity:.7}
 .lnh{display:flex;align-items:baseline;gap:6px;font-size:11px;white-space:nowrap;color:var(--mute);padding:0 2px}.lnh b{font-size:15px;color:var(--ink)}.lnh small{margin-left:auto;font-weight:800;color:var(--ink);font-size:11.5px}
 .larr{flex:none;align-self:center;color:#b9b3a3;font-size:18px;font-weight:800;border:0;background:none;padding:4px 2px;position:relative;font-family:inherit}
@@ -1773,6 +1774,8 @@ document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(d.pdur){const [rid,id]=d.pdur.split('|'),v=parseFloat(t.value);store.patchRoom(rid,{['pdur.'+id]:v>0?v:0});return;}
   if(d.rps){store.patchRoom(d.rps,{pstart:t.value||''});return;}
+  if(d.pname){const [rid,id]=d.pname.split('|'),r=S.rooms[rid],v=t.value.trim();if(!r||roBlock())return;if(!v){t.value=stepName(r,id);return;}
+    if(v!==stepName(r,id))store.patchRoom(rid,{['an.'+id]:v===actById(id).name?'':v});return;}
   if(d.pasg){const [rid,id,k]=d.pasg.split('|'),r=S.rooms[rid];if(!r||roBlock())return;let v=t.value;
     if(v==='__new'){const n=(prompt('Name of the new subcontractor / company:','')||'').trim();if(!n){renderDrawer();return;}
       const ex=(S.settings.subs||[]).find(x=>x.name.toLowerCase()===n.toLowerCase());v=ex?ex.id:uid('s');if(!ex)saveS(s=>{(s.subs=s.subs||[]).push({id:v,name:n});});}
@@ -1962,7 +1965,7 @@ function renderDrawer(){
   h+=`<button class="btn" data-newblk="${r.id}|">+ Raise blocking point</button>`;
   h+=`<h3>Notes</h3><textarea data-hold data-rnote="${r.id}" ${isRO()?'readonly':''} rows="3" style="width:100%" placeholder="Site remarks, access, materials…">${esc(r.note||'')}</textarea>`;
   h+=`<details data-dk="room_det" class="rwonly" style="margin-top:6px"><summary><b>Room details</b></summary><div class="form" style="margin-top:8px"><div class="row"><label>Code<input data-hold id="rd_code" value="${esc(r.code)}"></label><label>Floor<select id="rd_floor">${s.floors.map(x=>`<option value="${x.id}" ${x.id===r.floor?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div><label>Name<input data-hold id="rd_name" value="${esc(r.name)}"></label><label>Type<select id="rd_type">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><div class="row"><label>Area (m²)<input data-hold id="rd_area" value="${esc(r.area||'')}" placeholder="e.g. 24.5 m²"></label></div><div class="row"><button class="btn pri" data-act="saveroom">Save details</button><span class="sp"></span><button class="btn red" data-act="delroom">Delete room</button></div></div></details></div></div>`;
-  const FK=['data-pdur','data-sdate','data-set','data-rnote','data-tctxt','data-rnb','data-rfs','data-tcadd'],fk=ae&&D.contains(ae)&&FK.find(k=>ae.hasAttribute(k)),fv=fk&&ae.getAttribute(fk);
+  const FK=['data-pdur','data-sdate','data-set','data-rnote','data-tctxt','data-rnb','data-rfs','data-tcadd','data-pname'],fk=ae&&D.contains(ae)&&FK.find(k=>ae.hasAttribute(k)),fv=fk&&ae.getAttribute(fk);
   const lsl=(D.querySelector('.lean')||{}).scrollLeft||0;
   D.innerHTML=h;
   reopen(D);D.scrollTop=sc;const lb=D.querySelector('.lean');if(lb)lb.scrollLeft=lsl;
@@ -2028,7 +2031,7 @@ function leanBoard(r,PLR,bl){
     const sel=LEANSEL===r.id+'|'+id,drag=!ro&&!hp&&qi>=0&&!sel?`draggable="true" data-sqdrag="room|${r.id}|${qi}"`:'';
     return `<div class="pi s${sv} ${hp?'pihp':''} ${b.length?'pib':''} ${sel?'sel':''} ${!hp&&isBranch(r,id)?'pibr':''}" style="--c:${hp?'var(--hp)':a.color}" ${drag} ${sel?'':`data-leango="${id}"`} title="${sel?'':esc(a.name+' — '+lbl(id,sv)+(b.length?' — ⚠ '+b[0].title:''))+'\nClick to edit'}${drag?' · drag onto another post-it to move it there':''}">${sel?'<button class="pix" data-leanx="1" title="Close">✕</button>':piDel(r,id,hp,0)+piPar(r,id,hp,0)}
       ${b.length?'<span class="pipin" title="Blocking point">⚠</span>':''}${sv===2?'<span class="pistamp">✓</span>':sv===1?'<span class="piwip">WIP</span>':''}
-      <b>${hp?'◆ Hold point':esc(stepName(r,id))}</b>${hp?`<small>${esc(stepName(r,mainOf(id)))}</small>`:ownName(r,id)?`<small class="owntag" title="Library name: ${esc(a.name)}">✎ this room · ${esc(a.name)}</small>`:''}
+      ${sel&&!hp&&!ro?`<input class="pinm" data-hold data-pname="${r.id}|${id}" value="${esc(stepName(r,id))}" title="Name of this activity in this room — Enter to save (✏ Rename to change it everywhere)">`:`<b>${hp?'◆ Hold point':esc(stepName(r,id))}</b>`}${hp?`<small>${esc(stepName(r,mainOf(id)))}</small>`:ownName(r,id)?`<small class="owntag" title="Library name: ${esc(a.name)}">✎ this room · ${esc(a.name)}</small>`:''}
       <small>${hp?'👷 '+esc(g.resp||'—'):`🏗 ${esc(subName(g.sub)||'—')}${g.resp?' · 👷 '+esc(g.resp):''}`}</small>
       ${n&&!sel?(()=>{const c=tcOf(r,id).slice(-1)[0];return `<div class="picmt" title="${esc(c.txt)}"><b>${esc(String(c.by||'').split(',')[0])}:</b> ${esc(c.txt)}${n>1?` <i>(+${n-1})</i>`:''}</div>`;})():''}
       <div class="pift"><span>${dates}</span><span>${hp?'':stepDur(r,id)+' d'}${n?` · 💬${n}`:''}</span></div>${!hp?brTag(r,id):''}${lkOf(r).some(l=>l.t===id||l.f===id)&&!sel?`<div class="pilk">${lkTags(r,id,false)}</div>`:''}${pt&&pt.fs!=null&&!sv?'<small class="fstag">⚑ forced start</small>':pt&&pt.ms&&!sv?`<small class="mstag">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</small>`:''}${sel?leanEdit(r,id,o,sv,hp,a,b):''}</div>`;};
@@ -2388,7 +2391,7 @@ document.addEventListener('click',e=>{
   if(d.act&&ACT[d.act])ACT[d.act]();
 });
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-tcadd]'))e.preventDefault();});
-document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset.tctxt&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();const [rid,id]=t.dataset.tctxt.split('|');tcAdd(rid,id);}});
+document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset.pname){if(e.key==='Enter'){e.preventDefault();t.blur();}else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();const [rid,id]=t.dataset.pname.split('|');t.value=stepName(S.rooms[rid],id);t.blur();}return;}if(t.dataset&&t.dataset.tctxt&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();const [rid,id]=t.dataset.tctxt.split('|');tcAdd(rid,id);}});
 // a click on the post-it board, outside the post-it being edited, closes it
 document.addEventListener('click',e=>{if(!(LEANSEL||LEANADD)||!e.target.closest)return;const b=e.target.closest('.lean');if(b&&!e.target.closest('.pi,[data-leanadd]'))
   {LEANSEL=null;LEANADD=null;renderDrawer();}});
