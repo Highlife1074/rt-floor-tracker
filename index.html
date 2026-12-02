@@ -114,6 +114,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .arow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .arow .an{flex:1;min-width:0}.arow small{display:block;color:var(--mute);font-size:11px}
 .arow.blk .an b{color:var(--blk)}
+.nbin{white-space:nowrap;color:var(--mute)}.nbin input.dt{min-width:0}
 .acthead{margin-top:14px}.acthead h3{margin:0}
 .arow.ed .sqn{width:18px}.arow .grip{cursor:grab;user-select:none}.arow.over{box-shadow:0 0 0 2px var(--acc2);border-color:var(--acc)}
 .arow.ed.par{margin-left:22px;border-left:3px solid var(--hp);padding-left:6px}
@@ -1352,10 +1353,14 @@ function stepDur(r,id,noOv){
    in the rooms of the listed levels / room types (empty list = all). */
 const okDate=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')&&+v.slice(0,4)>=1900;
 const msList=()=>(S.settings.milestones||[]).filter(m=>m&&okDate(m.date));
+/* Earliest start of an activity ("not before", e.g. procurement / delivery): a.nb on the library activity (all rooms,
+   all phases, reason a.nbw) and r.nb[stepId] for one room. They work like milestones: the latest date wins. */
 function msFor(r,id){
-  if(isHP(id))return null;const b=baseOf(id);let best=null;
-  msList().forEach(m=>{if(!(m.acts||[]).includes(b))return;if((m.floors||[]).length&&!m.floors.includes(r.floor))return;if((m.types||[]).length&&!m.types.includes(r.type))return;
-    const n=dn(m.date);if(!best||n>best.n)best={n,m};});
+  if(isHP(id))return null;const b=baseOf(id),a=S.settings.acts.find(x=>x.id===b);let best=null;
+  const cand=(v,m)=>{if(!okDate(v))return;const n=dn(v);if(!best||n>best.n)best={n,m};};
+  msList().forEach(m=>{if(!(m.acts||[]).includes(b))return;if((m.floors||[]).length&&!m.floors.includes(r.floor))return;if((m.types||[]).length&&!m.types.includes(r.type))return;cand(m.date,m);});
+  if(a&&a.nb)cand(a.nb,{name:a.nbw||'Not before (activity)'});
+  if(r.nb&&r.nb[id])cand(r.nb[id],{name:'Not before (this room)'});
   return best;
 }
 let PLC=null;   // cache {asap, lev}, cleared at every render (data may have changed)
@@ -1653,8 +1658,8 @@ function plParams(){
     <div style="font-size:12px;color:var(--mute);font-weight:600">Working days<div class="row" style="gap:4px;margin-top:4px">${[1,2,3,4,5,6,0].map(d=>`<label class="chk" style="padding:0 4px"><input type="checkbox" data-pcwd="${d}" ${c.wd.map(Number).includes(d)?'checked':''} ${dis}>${wdn[d]}</label>`).join('')}</div></div></div>
   <label style="display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600">Holidays / site closed (dates, one per line or separated by commas)<textarea data-pc="hol" rows="2" style="width:100%" placeholder="2026-12-25, 2027-01-01" ${dis}>${esc(c.hol.join(', '))}</textarea></label>
   <h3>Durations per room and crews</h3><p style="margin:0 0 8px;color:var(--mute);font-size:12px">Days per room = working days one crew needs for one room (0.5 = half a day). If m²/day is set, rooms with an area (${nA}/${Object.keys(S.rooms).length} rooms have one, read from the plans) use area ÷ m²/day instead.</p>
-  <div class="tbwrap"><table class="tb"><thead><tr><th>Activity</th><th>Days per room</th><th>or m² / day</th><th>Crews max</th><th>Subcontractor</th></tr></thead><tbody>
-  ${[...s.acts].sort(byNm).map(a=>`<tr><td><span class="dot" style="background:${a.color};margin-right:6px"></span>${esc(a.name)}</td><td><input type="number" min="0" step="0.25" style="width:80px" data-pact="dur|${a.id}" value="${+a.dur>0?+a.dur:''}" placeholder="1" ${dis}></td><td><input type="number" min="0" step="1" style="width:80px" data-pact="rate|${a.id}" value="${+a.rate>0?+a.rate:''}" placeholder="—" ${dis}></td><td><input type="number" min="0" step="1" style="width:70px" data-pact="crews|${a.id}" value="${+a.crews>0?+a.crews:''}" placeholder="∞" ${dis}></td><td>${esc(subName(a.sub)||'—')}</td></tr>`).join('')}</tbody></table></div>
+  <div class="tbwrap"><table class="tb"><thead><tr><th>Activity</th><th>Days per room</th><th>or m² / day</th><th>Crews max</th><th title="The activity cannot start before this date in any room (procurement, delivery…). One room can have its own date in the room window.">Not before</th><th>Why</th><th>Subcontractor</th></tr></thead><tbody>
+  ${[...s.acts].sort(byNm).map(a=>`<tr><td><span class="dot" style="background:${a.color};margin-right:6px"></span>${esc(a.name)}</td><td><input type="number" min="0" step="0.25" style="width:80px" data-pact="dur|${a.id}" value="${+a.dur>0?+a.dur:''}" placeholder="1" ${dis}></td><td><input type="number" min="0" step="1" style="width:80px" data-pact="rate|${a.id}" value="${+a.rate>0?+a.rate:''}" placeholder="—" ${dis}></td><td><input type="number" min="0" step="1" style="width:70px" data-pact="crews|${a.id}" value="${+a.crews>0?+a.crews:''}" placeholder="∞" ${dis}></td><td><input type="date" data-hold data-pactnb="${a.id}" value="${esc(a.nb||'')}" ${dis}></td><td><input data-hold data-pactnbw="${a.id}" value="${esc(a.nbw||'')}" placeholder="e.g. tiles delivery" style="width:150px" ${dis}></td><td>${esc(subName(a.sub)||'—')}</td></tr>`).join('')}</tbody></table></div>
   <h3>Floor start dates</h3><div class="row">${s.floors.map(f=>`<label style="display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600">${esc(f.name)}<input type="date" data-hold data-pfstart="${f.id}" value="${esc(f.start||'')}" ${dis}></label>`).join('')}</div>
   <h3>Baseline</h3><div class="row">${B&&B.t?`Saved ${fmtLong(ymd(new Date(B.at)))} by ${esc(B.by||'')} (${B.mode==='lev'?'leveled':'as soon as possible'} plan, finish ${fmtN(B.end)})`:'No baseline: save the plan once it is agreed, to see the drift (late rooms, late steps) afterwards.'}
     ${adm?`<button class="btn sm pri" data-pg="basesave|1">📌 Save the ${plMode()==='lev'?'leveled':'ASAP'} plan as baseline</button>${B&&B.t?'<button class="btn sm red" data-pg="basedel|1">Remove baseline</button>':''}`:''}</div>
@@ -1693,6 +1698,7 @@ document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(d.pdur){const [rid,id]=d.pdur.split('|'),v=parseFloat(t.value);store.patchRoom(rid,{['pdur.'+id]:v>0?v:0});return;}
   if(d.rps){store.patchRoom(d.rps,{pstart:t.value||''});return;}
+  if(d.rnb){const [rid,id]=d.rnb.split('|');store.patchRoom(rid,{['nb.'+id]:okDate(t.value)?t.value:''});return;}
   const msUp=(id,fn)=>saveS(s=>{const m=(s.milestones||[]).find(x=>x.id===id);if(m)fn(m);});
   const tg=(l,v,on)=>{l=(l||[]).filter(x=>x!==v);if(on)l.push(v);return l;};
   if(d.ms){const [k,id]=d.ms.split('|');msUp(id,m=>m[k]=t.value.trim());return;}
@@ -1705,6 +1711,8 @@ document.addEventListener('change',e=>{
   if(d.plrange!==undefined){F.pldate=+t.value;render();return;}
   if(d.pgsel){F[d.pgsel]=d.pldn!==undefined?(t.value?dn(t.value):''):t.value;render();return;}
   if(d.pact){const [k,id]=d.pact.split('|'),v=parseFloat(t.value);planSetActs(a=>{if(a.id!==id)return;if(v>0)a[k]=v;else delete a[k];});return;}
+  if(d.pactnb!==undefined){saveS(s=>{const a=s.acts.find(x=>x.id===d.pactnb);if(!a)return;if(okDate(t.value))a.nb=t.value;else delete a.nb;});return;}
+  if(d.pactnbw!==undefined){saveS(s=>{const a=s.acts.find(x=>x.id===d.pactnbw);if(!a)return;const v=t.value.trim();if(v)a.nbw=v;else delete a.nbw;});return;}
   if(d.pfstart){saveS(s=>{const f=s.floors.find(x=>x.id===d.pfstart);if(f){if(t.value)f.start=t.value;else delete f.start;}});return;}
   if(d.pcwd!==undefined){const l=[...document.querySelectorAll('[data-pcwd]')].filter(x=>x.checked).map(x=>+x.dataset.pcwd);if(!l.length){alert('Keep at least one working day.');t.checked=true;return;}saveS(s=>{s.planCfg={...(s.planCfg||{}),wd:l};});return;}
   if(d.pc){let v=t.value.trim();if(d.pc==='hol'){const bad=[];v=v.split(/[\s,;]+/).filter(Boolean).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)||(bad.push(x),false));if(bad.length)alert('Ignored (use YYYY-MM-DD): '+bad.join(', '));}
@@ -1849,13 +1857,15 @@ function renderDrawer(){
     const meta=sv===2?`${hp?'Released':'Done'} ${dIn('dd')}${o.by?' · '+esc(o.by):''}`:sv===1?`${hp?'Requested':'Started'} ${dIn('ds')}${o.by?' · '+esc(o.by):''}`:'';
     const words=hp?['Pending','Req.','Released']:['To do','WIP','Done'],pt=PLR[id],bt=BLR&&BLR[id],tcs=tcOf(r,id),tl=tcs[tcs.length-1];
     const pdIn=!hp&&sv!==2&&!isRO()?` <input type="number" class="dt pdur" data-hold min="0" step="0.25" data-pdur="${r.id}|${id}" value="${+(r.pdur||{})[id]>0?+(r.pdur||{})[id]:''}" placeholder="${stepDur(r,id,true)} d" title="Duration in this room, in working days (empty = ${stepDur(r,id,true)} d from the activity library${roomArea(r)&&+a.rate>0?' and the room area':''})">`:'';
+    const lnb=(S.settings.acts.find(x=>x.id===baseOf(id))||{}).nb,rnb=(r.nb||{})[id]||'';
+    const nbIn=!hp&&sv===0&&(rnb||SEQED)&&!isRO()?` <span class="nbin" title="This activity cannot start before this date in this room (procurement, delivery…)${lnb?' — activity date for all rooms: '+fmtD(lnb):''}">⏳ not before <input type="date" class="dt" data-hold data-rnb="${r.id}|${id}" value="${esc(rnb)}"></span>`:'';
     const ptxt=pt&&sv!==2?` <span class="pdates" title="Planned (${plMode()==='lev'?'leveled':'as soon as possible'})${bt?' — baseline '+fmtN(bt[0])+' → '+fmtN(bt[1]):''}">📅 ${fmtN(pt.s)}${pt.e!==pt.s?'–'+fmtN(pt.e):''}${bt&&pt.e>bt[1]?` <b class="overdue">+${pt.e-bt[1]}d</b>`:''}</span>${pt.ms&&!pt.sv?` <span class="mstag" title="Cannot start before ${fmtN(pt.ms)}">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</span>`:''}`:'';
     // sequence editing, in the same row: drag / number, then || ↑ ↓ ✕ (and the HP switch) at the end of the row
     const qi=hp?-1:SQ.indexOf(id),par=!hp&&isParStep(r,id);if(!hp&&!par)gn++;
     const edL=ED&&!hp?`<span class="sqn">${par?'||':gn}</span><span class="grip" draggable="true" title="Drag to re-order">⋮⋮</span>`:'';
     const edR=!ED?'':hp?`<div class="sqctl"><button class="btn sm red" data-rhpoff="${r.id}|${mainOf(id)}" title="Remove this hold point from this room">✕</button></div>`
       :`<div class="sqctl">${a.hp&&(r.hpOff||[]).includes(id)?`<button class="btn sm" data-rhpon="${r.id}|${id}" title="Put the hold point back after this activity">+ ◆ HP</button>`:''}${qi>0?`<button class="btn sm sqpar ${par?'on':''}" data-sqpar="room|${r.id}|${id}" title="${par?'Runs in parallel with the step above (temps masqué) — click to put it after':'Run it in parallel with the step above (temps masqué)'}">||</button>`:''}<button class="btn sm" data-sqmv="room|${r.id}|${qi}|-1" ${qi>0?'':'disabled'} title="Move up">↑</button><button class="btn sm" data-sqmv="room|${r.id}|${qi}|1" ${qi<SQ.length-1?'':'disabled'} title="Move down">↓</button><button class="btn sm red" data-sqrm="room|${r.id}|${qi}" title="Remove from this room's sequence">✕</button></div>`;
-    h+=`<div class="arow ${hp?'hp':''} ${b.length?'blk':''} ${ED?'ed':''} ${ED&&par?'par':''}" ${ED&&!hp?`data-sqdrag="room|${r.id}|${qi}"`:''}>${edL}${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(a.name)}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${baseOf(id)}">✏</button>`}`}<small>${meta}${ptxt}${pdIn}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
+    h+=`<div class="arow ${hp?'hp':''} ${b.length?'blk':''} ${ED?'ed':''} ${ED&&par?'par':''}" ${ED&&!hp?`data-sqdrag="room|${r.id}|${qi}"`:''}>${edL}${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(a.name)}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${baseOf(id)}">✏</button>`}`}<small>${meta}${ptxt}${pdIn}${nbIn}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
       <div class="seg">${[0,1,2].map(k=>`<button class="${sv===k?'on'+k:''} ${hp?'hpb':''}" data-set="${r.id}|${id}|${k}">${words[k]}</button>`).join('')}</div>
       <button class="btn sm tcbtn ${tcs.length?'has':''}" title="Comments on this activity in this room" data-tcopen="${r.id}|${id}">💬${tcs.length?' '+tcs.length:''}</button>
       <button class="btn sm blkbtn" title="Raise a blocking point on this activity" data-newblk="${r.id}|${id}">⚠ Block</button>${edR}</div>`;
@@ -1870,7 +1880,7 @@ function renderDrawer(){
   h+=`<button class="btn" data-newblk="${r.id}|">+ Raise blocking point</button>`;
   h+=`<h3>Notes</h3><textarea data-hold data-rnote="${r.id}" ${isRO()?'readonly':''} rows="3" style="width:100%" placeholder="Site remarks, access, materials…">${esc(r.note||'')}</textarea>`;
   h+=`<details data-dk="room_det" class="rwonly" style="margin-top:6px"><summary><b>Room details</b></summary><div class="form" style="margin-top:8px"><div class="row"><label>Code<input data-hold id="rd_code" value="${esc(r.code)}"></label><label>Floor<select id="rd_floor">${s.floors.map(x=>`<option value="${x.id}" ${x.id===r.floor?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div><label>Name<input data-hold id="rd_name" value="${esc(r.name)}"></label><label>Type<select id="rd_type">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><div class="row"><label>Area (m²)<input data-hold id="rd_area" value="${esc(r.area||'')}" placeholder="e.g. 24.5 m²"></label></div><div class="row"><button class="btn pri" data-act="saveroom">Save details</button><span class="sp"></span><button class="btn red" data-act="delroom">Delete room</button></div></div></details></div></div>`;
-  const FK=['data-pdur','data-sdate','data-set','data-rnote','data-tctxt'],fk=ae&&D.contains(ae)&&FK.find(k=>ae.hasAttribute(k)),fv=fk&&ae.getAttribute(fk);
+  const FK=['data-pdur','data-sdate','data-set','data-rnote','data-tctxt','data-rnb'],fk=ae&&D.contains(ae)&&FK.find(k=>ae.hasAttribute(k)),fv=fk&&ae.getAttribute(fk);
   D.innerHTML=h;
   reopen(D);D.scrollTop=sc;
   if(fk){const el=[...D.querySelectorAll('['+fk+']')].find(x=>x.getAttribute(fk)===fv);if(el){el.focus({preventScroll:true});if(el.select&&el.type==='number')el.select();D.scrollTop=sc;}}
