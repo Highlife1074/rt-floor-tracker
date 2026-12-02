@@ -46,6 +46,9 @@ steps of the group. Stored as a list of step ids: `t.par` on the room type, `r.p
 type's; "use the room type's", "Apply" template and "Reset them to the template" go back to it). A hold point stays
 with its activity: it only holds the steps of the following groups. The planning, the Gantt (parallel bars share the
 row) and the "work past an unreleased hold point" checks follow the groups. "Next step" stays the first step not done.
+**Room panel:** opens as a large window centred on the screen (full screen on a phone): activities and the
+sequence editor on the left, blocking points, notes and room details on the right (one column on narrow screens).
+Close with ✕, Escape, a click outside or Back.
 **Rename an activity from a room:** the ✏ next to an activity name in the room panel (editors and admins) renames
 that activity in the library, so everywhere (room types, all rooms, all its phases); names must stay unique.
 **Comments on a task:** in the room panel, the 💬 button of each activity (hold points included) opens its comments for
