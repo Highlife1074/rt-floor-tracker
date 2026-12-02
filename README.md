@@ -78,6 +78,11 @@ starts the step that day (not before today) whatever its predecessors, not-befor
 decision); shown "⚑ forced". **Blocking point → planning:** "📅 Planning: the activity waits for the target date" in the
 blocking point form (`b.pw`, ticked by default for new points): while open, its activity starts at the earliest the day
 after the target date (◆ "B-012 lifted …" tag); untick it to plan as if there was no blocking point.
+**Parallel branch (one room):** "⛓ Starts after…" (open post-it, or list with ✎ Edit sequence) — tick the activities
+it waits for (`r.pred[stepId]`). It is then no longer chained to the step before it: it starts after the ticked ones
+(and their hold points), is shown in the column after the last of them (dashed blue outline, "⛓ after …" tag), and the
+following steps of the sequence do not wait for it — add a 🔗 link where one must (e.g. tiling 21 days after the
+screed). "↺ Back in the sequence" removes it. Useful for a second critical path in the same room.
 **Links with a delay (one room):** "🔗 + link" on an activity (open post-it, or list with ✎ Edit sequence): it starts
 at the earliest n calendar or working days after the end of another activity of the room (e.g. screed drying).
 `r.lk = [{f, t, d, w}]`. Shown as 🔗 tags (✕ removes), as a hatched band in the Gantt; a forced start overrides it.
