@@ -73,7 +73,9 @@ post-it lists the library activities (search; an activity already in the room is
 name + Enter to create the activity in the library. Escape / ✕ cancels. The latest comment is written on the post-it (author + text, "+n" if more).
 **🖨 Print** (post-its mode, paper A3 / A1 / A4 landscape): prints only the board with the room title, without edit
 controls, scaled to the sheet; the columns wrap onto as many rows as give the biggest post-its. **Parallel from a post-it:** "|| Make parallel" in the open post-it (or the small || on hover)
-puts the activity in the column of the step before (temps masqué); click again to give it its own step. **Remove a post-it:** 🗑 (on hover, or "🗑 Remove" in the open
+puts the activity in the column of the step before (temps masqué); click again to give it its own step. **Assign from a post-it:** the open post-it has 🏗 Company and 👷 Responsible lists (this room
+only, `r.asg[stepId]`; "Default" = the activity library's; "＋ New subcontractor…" creates one); a hold point has
+👷 Inspection by. The post-it shows the company and responsible. **Remove a post-it:** 🗑 (on hover, or "🗑 Remove" in the open
 post-it, editors) removes that activity from the room's sequence, or that hold point, after a confirmation; status and
 comments are kept if the activity is added back.
 **Forced start:** "⚑ start on" (room window list with ✎ Edit sequence, or the post-it) — `r.fs[stepId]`: the planning
