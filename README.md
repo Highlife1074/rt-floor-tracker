@@ -64,7 +64,9 @@ under them), coloured by activity, with subcontractor / responsible, planned or 
 "not before" tag; done = crossed out with a ✓, WIP tag, red pin + outline for an open blocking point. Editors drag a
 post-it onto another to move it there (mouse). A click opens the post-it for editing in place (status and its date,
 duration, not before, forced start, subcontractor / responsible, comments, blocking points, rename); ✕ or a click on the
-board closes it; the board keeps its scroll position.
+board closes it; the board keeps its scroll position. **Remove a post-it:** 🗑 (on hover, or "🗑 Remove" in the open
+post-it, editors) removes that activity from the room's sequence, or that hold point, after a confirmation; status and
+comments are kept if the activity is added back.
 **Forced start:** "⚑ start on" (room window list with ✎ Edit sequence, or the post-it) — `r.fs[stepId]`: the planning
 starts the step that day (not before today) whatever its predecessors, not-before dates and crew limits (hypothesis,
 decision); shown "⚑ forced". **Blocking point → planning:** "📅 Planning: the activity waits for the target date" in the
