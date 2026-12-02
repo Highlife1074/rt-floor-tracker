@@ -120,7 +120,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .nbin{white-space:nowrap;color:var(--mute)}.nbin input.dt{min-width:0}
 .acthead{margin-top:14px}.acthead h3{margin:0}.vswitch.sm button{padding:4px 10px;font-size:12px}
 .lean{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;padding:10px 4px 14px;margin:6px 0;background:repeating-linear-gradient(0deg,#f7f5ef,#f7f5ef 23px,#efece3 24px);border-radius:10px;border:1px solid #e6e1d3}
-.lcol{flex:none;width:168px;display:flex;flex-direction:column;gap:10px}.lcol.ldone{opacity:.7}
+.lcol{flex:none;width:180px;display:flex;flex-direction:column;gap:10px}.lcol.ldone{opacity:.7}
 .lnh{display:flex;align-items:baseline;gap:6px;font-size:11px;white-space:nowrap;color:var(--mute);padding:0 2px}.lnh b{font-size:15px;color:var(--ink)}.lnh small{margin-left:auto}
 .larr{flex:none;align-self:center;color:#b9b3a3;font-size:18px;font-weight:800;border:0;background:none;padding:4px 2px;position:relative;font-family:inherit}
 button.larr{cursor:pointer;border-radius:50%;width:28px;height:28px}button.larr i{display:none;font-style:normal;color:var(--acc)}button.larr:hover{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}button.larr:hover span{display:none}button.larr:hover i{display:inline}
@@ -132,7 +132,8 @@ button.larr{cursor:pointer;border-radius:50%;width:28px;height:28px}button.larr 
 .pi:hover{transform:rotate(0) scale(1.03);box-shadow:0 8px 16px rgba(0,0,0,.2);z-index:2}
 .pi[draggable=true]{cursor:grab}.pi.over{outline:3px dashed var(--acc);outline-offset:3px}
 .pi b{font-size:13px;line-height:1.2}.pi small{color:#4a4f5a;font-size:11px}.pi .mstag{font-size:10px}
-.pift{margin-top:auto;display:flex;justify-content:space-between;gap:4px;font-size:11px;font-weight:700;color:#3a3f4a}
+.pift{margin-top:auto;display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:14px;font-weight:800;color:#2a2f3a}
+.picmt{font-size:11.5px;line-height:1.3;color:#2a2f3a;background:rgba(255,255,255,.55);border-left:3px solid rgba(0,0,0,.25);padding:3px 5px;border-radius:2px;font-style:italic;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}.picmt b{font-style:normal}.picmt i{color:var(--mute)}
 .pi.s2{filter:saturate(.55)}.pi.s2 b{text-decoration:line-through;text-decoration-thickness:2px}
 .pistamp{position:absolute;right:6px;bottom:22px;font-size:38px;font-weight:900;color:rgba(30,140,70,.55);transform:rotate(-12deg);pointer-events:none}
 .piwip{position:absolute;right:-4px;top:-4px;background:#f0a500;color:#fff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px;transform:rotate(6deg)}
@@ -150,7 +151,13 @@ button.larr{cursor:pointer;border-radius:50%;width:28px;height:28px}button.larr 
 .pibk{font-size:11px;color:var(--blk);background:#fff;border-radius:4px;padding:3px 6px}
 .picm{display:grid;gap:4px;max-height:200px;overflow:auto}.picm textarea{flex:1;min-width:0;font-size:12px}.picm .cmt{position:relative;padding:4px 24px 4px 8px;font-size:12px;background:rgba(255,255,255,.75)}.picm .cmt div{white-space:pre-wrap}
 .pi.pihp{min-height:0;background:#eef2ff;border-top-color:var(--hp);border-radius:3px;margin:-4px 14px 0}
-@media print{.lean{overflow:visible;flex-wrap:wrap}}
+#leanprint{display:none}
+@media print{body.plean>*:not(#leanprint){display:none!important}body.plean #leanprint{display:block!important}
+  #leanprint{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:inherit}
+  #leanprint .lph{font-size:18px;margin:0 0 8px}#leanprint .lph span{font-size:12px;color:#555;margin-left:10px}
+  #leanprint .lean{overflow:visible;border:0;background:none;padding:0}#leanprint.wrap .lean{flex-wrap:wrap;row-gap:18px}
+  #leanprint .pi{box-shadow:0 0 0 1px rgba(0,0,0,.25);break-inside:avoid}#leanprint .lcol{break-inside:avoid}
+  #leanprint .lean+small{display:none}#leanprint .picmt{-webkit-line-clamp:6}}
 .arow.ed .sqn{width:18px}.arow .grip{cursor:grab;user-select:none}.arow.over{box-shadow:0 0 0 2px var(--acc2);border-color:var(--acc)}
 .arow.ed.par{margin-left:22px;border-left:3px solid var(--hp);padding-left:6px}
 .sqctl{display:flex;gap:4px;padding-left:8px;border-left:1px dashed var(--line)}.sqctl .btn.sm{padding:4px 8px}
@@ -1189,7 +1196,7 @@ const blkIcons=b=>{const n=(b.cmts||[]).filter(c=>!c.sys).length,p=(b.photos||[]
 /* Comments on an activity of a room ("task"): r.tc[stepId] = [{ts, by, txt}], dated and signed. */
 const tcOf=(r,id)=>((r&&r.tc)||{})[id]||[];
 // LEANSEL = "roomId|stepId" of the post-it open for editing
-let SEQED=false,LEANSEL=null,LEANADD=null;   // LEANADD = {rid, pos, par, k}: new post-it being added
+let SEQED=false,LEANSEL=null,LEANADD=null,LEANPRINT=false;   // LEANADD = {rid, pos, par, k}: new post-it being added
    // room window: sequence editing controls shown in the activity rows
 const TCOPEN=new Set();   // "roomId|stepId" whose comment box is unfolded in the room panel
 function tcAdd(rid,id){
@@ -1896,7 +1903,7 @@ function renderDrawer(){
   const BX=new Set(hpBreach(r).map(x=>x.id)),PLR=(planOf(plMode()).byRoom[r.id])||{},BLR=S.baseline&&S.baseline.t?S.baseline.t[r.id]:null,pend=Object.values(PLR).length?Math.max(...Object.values(PLR).map(x=>x.e)):null;
   let h=`<div class="dh"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800">${esc(r.code)} <span style="font-weight:500">${esc(r.name)}</span></div><div style="color:var(--mute);font-size:12px">${esc(f?f.name:'')} · ${esc(t?t.name:'—')}${r.area?' · '+esc(r.area):''}${(()=>{const o=[...new Set(pinSheets(r).filter(m=>m.floor!==r.floor).map(m=>floorById(m.floor)?.name).filter(Boolean))];return o.length?` · <span class="tag" style="background:#e8f0fe;color:var(--hp)">⇕ double height, also on ${esc(o.join(', '))}</span>`:'';})()}${pinSheets(r).length?` · <a href="#" class="lnk" data-showpin="${r.id}">📐 Show on plan</a>`:''}</div></div><button class="btn" data-act="close">✕ Close</button></div>
     <div class="row" style="margin-top:8px"><div class="bar" style="max-width:none"><i style="width:${pc(p)}%"></i></div><b>${pc(p)}%</b></div>
-    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actById(n).name)}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db ${F.rlv==='lean'?'leanmode':''}"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><div class="vswitch sm" title="How the sequence is shown">${[['list','☰ List'],['lean','▦ Post-its']].map(([k,l])=>`<button class="${(F.rlv==='lean'?'lean':'list')===k?'on':''}" data-rlv="${k}">${l}</button>`).join('')}</div><span class="sp"></span>${isRO()||F.rlv==='lean'?'':`<button class="btn sm ${SEQED?'pri':''}" data-act="seqed" title="Re-order, add, remove activities, set parallel steps and hold points — here, in this list">${SEQED?'✓ Done editing':'✎ Edit sequence'}</button>`}</div>`;
+    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actById(n).name)}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db ${F.rlv==='lean'?'leanmode':''}"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><div class="vswitch sm" title="How the sequence is shown">${[['list','☰ List'],['lean','▦ Post-its']].map(([k,l])=>`<button class="${(F.rlv==='lean'?'lean':'list')===k?'on':''}" data-rlv="${k}">${l}</button>`).join('')}</div><span class="sp"></span>${F.rlv==='lean'?`<select id="lpfmt" title="Paper size (landscape)">${['A3','A1','A4'].map(x=>`<option ${(F.lpfmt||'A3')===x?'selected':''}>${x}</option>`).join('')}</select><button class="btn sm" data-act="leanprint" title="Print the post-its board of this room">🖨 Print</button>`:''}${isRO()||F.rlv==='lean'?'':`<button class="btn sm ${SEQED?'pri':''}" data-act="seqed" title="Re-order, add, remove activities, set parallel steps and hold points — here, in this list">${SEQED?'✓ Done editing':'✎ Edit sequence'}</button>`}</div>`;
   if(!acts.length)h+=`<div class="empty">No activity in this room yet.${isRO()?'':' Click “✎ Edit sequence” to add some.'}</div>`;
   const SQ=cleanSeq(r.acts),LEAN=F.rlv==='lean',ED=SEQED&&!isRO()&&!LEAN;let gn=0;
   if(LEAN&&acts.length)h+=leanBoard(r,PLR,bl);
@@ -1958,7 +1965,7 @@ function lkModal(rid,id){
    a hold point under its activity), coloured by activity. Editors drag a post-it onto another one to re-order;
    a click opens the post-it for editing in place (status, dates, duration, not before, assignment, comments,
    blocking point); ✕ or a click on the board closes it. */
-const piDel=(r,id,hp,big)=>{if(isRO())return '';const q=cleanSeq(r.acts).indexOf(id);
+const piDel=(r,id,hp,big)=>{if(isRO()||LEANPRINT)return '';const q=cleanSeq(r.acts).indexOf(id);
   const at=hp?`data-rhpoff="${r.id}|${mainOf(id)}"`:q>=0?`data-sqrm="room|${r.id}|${q}"`:'';if(!at)return '';
   return big?`<button class="btn sm red" ${at} title="Remove from this room">🗑 Remove</button>`:`<button class="pidel" ${at} title="Remove ${hp?'this hold point':'this activity'} from this room">🗑</button>`;};
 function leanEdit(r,id,o,sv,hp,a,b){
@@ -1979,15 +1986,16 @@ function leanEdit(r,id,o,sv,hp,a,b){
   </div>`;
 }
 function leanBoard(r,PLR,bl){
-  const acts=roomActs(r),G=stepGroups(r),SQ=cleanSeq(r.acts),cols=[],ro=isRO();
+  const acts=roomActs(r),G=stepGroups(r),SQ=cleanSeq(r.acts),cols=[],ro=isRO()||LEANPRINT;
   acts.forEach(id=>(cols[G[id]]=cols[G[id]]||[]).push(id));cols.forEach(c=>c.sort((x,y)=>isHP(x)-isHP(y)));
   const note=id=>{const a=actById(id),hp=!!a.isHp,sv=st(r,id),o=(r.st||{})[id]||{},pt=PLR[id],b=bl.filter(x=>x.actId===id),g=asg(r,id),n=tcOf(r,id).length,qi=SQ.indexOf(id);
-    const dates=sv===2?`✓ ${fmtD(o.dd||o.d)}`:sv===1?`▶ since ${fmtD(o.ds||o.d)}${pt&&pt.e!==pt.s?' → '+fmtN(pt.e):''}`:pt?`📅 ${fmtN(pt.s)}${pt.e!==pt.s?' → '+fmtN(pt.e):''}`:'';
+    const dates=sv===2?`✓ ${fmtD(o.dd||o.d)}`:sv===1?`▶ ${fmtD(o.ds||o.d)}${pt&&pt.e!==pt.s?' → '+fmtN(pt.e):''}`:pt?`📅 ${fmtN(pt.s)}${pt.e!==pt.s?' → '+fmtN(pt.e):''}`:'';
     const sel=LEANSEL===r.id+'|'+id,drag=!ro&&!hp&&qi>=0&&!sel?`draggable="true" data-sqdrag="room|${r.id}|${qi}"`:'';
     return `<div class="pi s${sv} ${hp?'pihp':''} ${b.length?'pib':''} ${sel?'sel':''}" style="--c:${hp?'var(--hp)':a.color}" ${drag} ${sel?'':`data-leango="${id}"`} title="${sel?'':esc(a.name+' — '+lbl(id,sv)+(b.length?' — ⚠ '+b[0].title:''))+'\nClick to edit'}${drag?' · drag onto another post-it to move it there':''}">${sel?'<button class="pix" data-leanx="1" title="Close">✕</button>':piDel(r,id,hp,0)}
       ${b.length?'<span class="pipin" title="Blocking point">⚠</span>':''}${sv===2?'<span class="pistamp">✓</span>':sv===1?'<span class="piwip">WIP</span>':''}
       <b>${hp?'◆ Hold point':esc(a.name)}</b>${hp?`<small>${esc(actById(mainOf(id)).name)}</small>`:''}
       <small>${hp?'👷 '+esc(g.resp||'—'):`🏗 ${esc(subName(g.sub)||'—')}${g.resp?' · 👷 '+esc(g.resp):''}`}</small>
+      ${n&&!sel?(()=>{const c=tcOf(r,id).slice(-1)[0];return `<div class="picmt" title="${esc(c.txt)}"><b>${esc(String(c.by||'').split(',')[0])}:</b> ${esc(c.txt)}${n>1?` <i>(+${n-1})</i>`:''}</div>`;})():''}
       <div class="pift"><span>${dates}</span><span>${hp?'':stepDur(r,id)+' d'}${n?` · 💬${n}`:''}</span></div>${lkOf(r).some(l=>l.t===id||l.f===id)&&!sel?`<div class="pilk">${lkTags(r,id,false)}</div>`:''}${pt&&pt.fs!=null&&!sv?'<small class="fstag">⚑ forced start</small>':pt&&pt.ms&&!sv?`<small class="mstag">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</small>`:''}${sel?leanEdit(r,id,o,sv,hp,a,b):''}</div>`;};
   // adding post-its (editors): ＋ on an arrow = new step there, "＋ parallel" under a column, "＋ Add" column at the end
   const endPos=k=>k<0?0:Math.max(...cols[k].filter(x=>!isHP(x)).map(x=>SQ.indexOf(x)))+1;
@@ -2001,6 +2009,29 @@ function leanBoard(r,PLR,bl){
   if(!ro&&!(LA&&!LA.par&&LA.k===cols.length-1))h+=`<button class="lcol lend" data-leanadd="${SQ.length}|0|${cols.length-1}" title="Add a post-it at the end"><span>＋</span>Add a post-it</button>`;
   return h+`</div>
     <small style="color:var(--mute)">One column per step, left to right; post-its in the same column run in parallel. Click a post-it to edit it here${ro?'':' · drag a post-it onto another to move it there · ＋ on an arrow inserts a step, “＋ parallel” adds one to a column'}.</small>`;
+}
+/* Print the post-its board of a room on A3 / A1 / A4 landscape: a print-only copy of the board (no edit controls),
+   scaled to the paper width; columns wrap onto several rows when there are too many to stay readable. */
+const PAPER={A4:[297,210],A3:[420,297],A1:[841,594]};
+function leanPrint(){
+  const r=S.rooms[drawerRoom];if(!r)return;const fmt=($('#lpfmt')||{}).value||'A3';F.lpfmt=fmt;
+  const [w,hh]=PAPER[fmt]||PAPER.A3,avail=(w-16)*96/25.4,availH=(hh-16)*96/25.4;
+  LEANPRINT=true;const sv=LEANSEL,sa=LEANADD;LEANSEL=LEANADD=null;
+  let board;try{board=leanBoard(r,(planOf(plMode()).byRoom[r.id])||{},openBlk(r));}finally{LEANPRINT=false;LEANSEL=sv;LEANADD=sa;}
+  const f=floorById(r.floor),t=typeById(r.type);
+  let box=$('#leanprint');if(!box){box=document.createElement('div');box.id='leanprint';document.body.appendChild(box);}
+  box.innerHTML=`<div class="lph"><b>${esc(r.code)}</b> ${esc(r.name)} <span>${esc(f?f.name:'')}${t?' · '+esc(t.name):''} · ${pc(progress(r))}% done · printed ${fmtLong(today())} · ${esc(S.settings.project||'')}</span></div>${board}`;
+  // natural size, then the number of rows that gives the biggest post-its on the sheet (columns wrap onto k rows)
+  box.style.cssText='display:block;position:absolute;left:-99999px;top:0;width:max-content';
+  const L=box.querySelector('.lean');L.style.overflow='visible';const nw=L.scrollWidth+20,nh=box.scrollHeight,hd=(box.querySelector('.lph')||{}).offsetHeight||30,n=Math.max(1,box.querySelectorAll('.lcol').length);
+  let k=1,z=0;for(let i=1;i<=n;i++){const zi=Math.min(avail*i/nw,availH/(hd+(nh-hd)*i+18*(i-1)));if(zi>z+1e-6){z=zi;k=i;}}
+  z=Math.min(z,fmt==='A1'?4:2.5);
+  box.style.cssText='';box.classList.toggle('wrap',k>1);box.style.zoom=z.toFixed(3);box.style.width=(avail/z)+'px';
+  let st=$('#leanpage');if(!st){st=document.createElement('style');st.id='leanpage';document.head.appendChild(st);}
+  st.textContent=`@page{size:${w}mm ${hh}mm;margin:8mm}`;   // A1 is not a CSS page keyword: sizes in mm
+  document.body.classList.add('plean');
+  const done=()=>{document.body.classList.remove('plean');st.textContent='';box.innerHTML='';removeEventListener('afterprint',done);};
+  addEventListener('afterprint',done);setTimeout(()=>window.print(),50);
 }
 /* the search box of the "Add an activity" picker alone (used by the new post-it) */
 function seqAdderBox(kind,id,list){
@@ -2201,6 +2232,7 @@ const ACT={
   },
   deldemo:()=>{const ids=Object.values(S.rooms).filter(r=>r.demo).map(r=>r.id);if(!confirm(`Delete ${ids.length} demo rooms and their blocking points?`))return;store.delRooms(ids,Object.values(S.blockers).filter(b=>ids.includes(b.roomId)).map(b=>b.id));},
   delall:()=>{if(prompt('This deletes ALL rooms and blocking points. Type DELETE to confirm:')!=='DELETE')return;store.delRooms(Object.keys(S.rooms),Object.keys(S.blockers));},
+  leanprint:()=>leanPrint(),
   seqed:()=>{SEQED=!SEQED;renderDrawer();},
   applytpl:()=>{const r=S.rooms[drawerRoom],t=typeById($('#tplsel').value);if(!t||!confirm(`Replace this room's sequence with the “${t.name}” template? Statuses already entered are kept.`))return;store.patchRoom(r.id,{acts:[...t.acts],type:t.id,par:null});},
   saveroom:()=>{const r=S.rooms[drawerRoom],code=$('#rd_code').value.trim();if(!code)return alert('Code is required.');document.activeElement.blur();const type=$('#rd_type').value,p={code,name:$('#rd_name').value.trim(),floor:$('#rd_floor').value,type,area:$('#rd_area').value.trim()};

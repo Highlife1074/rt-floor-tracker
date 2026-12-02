@@ -67,7 +67,9 @@ duration, not before, forced start, subcontractor / responsible, comments, block
 board closes it; the board keeps its scroll position. **Add post-its** (editors): ＋ on an arrow between two columns inserts a new step there,
 "＋ parallel" under a column adds an activity in parallel with that step, "＋ Add a post-it" adds one at the end. The new
 post-it lists the library activities (search; an activity already in the room is added as a new phase) — or type a new
-name + Enter to create the activity in the library. Escape / ✕ cancels. **Remove a post-it:** 🗑 (on hover, or "🗑 Remove" in the open
+name + Enter to create the activity in the library. Escape / ✕ cancels. The latest comment is written on the post-it (author + text, "+n" if more).
+**🖨 Print** (post-its mode, paper A3 / A1 / A4 landscape): prints only the board with the room title, without edit
+controls, scaled to the sheet; the columns wrap onto as many rows as give the biggest post-its. **Remove a post-it:** 🗑 (on hover, or "🗑 Remove" in the open
 post-it, editors) removes that activity from the room's sequence, or that hold point, after a confirmation; status and
 comments are kept if the activity is added back.
 **Forced start:** "⚑ start on" (room window list with ✎ Edit sequence, or the post-it) — `r.fs[stepId]`: the planning
