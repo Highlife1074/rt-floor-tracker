@@ -43,6 +43,16 @@ longest room sets the pace, the crews of all the rooms are counted against the c
 of the expected shape); if a room still cannot be displayed the window shows the error and, for an admin,
 "🔧 Repair this room".
 
+## Documents (📎)
+In the room window, **📎 Documents**: **＋ Plan reference** (title, plan number / revision, optional link to SharePoint,
+Drive, Aconex…) and **📎 Attach a PDF / image** (max 15 MB, opens in a new tab). Each can be tied to one activity of
+the room (listed in that open post-it, 📎n on the post-it) or, for a room in a zone, to **the whole zone** (shown in all
+its rooms). Tiles show 📎n. **Rooms → 📎 Docs** lists all the documents of the rooms shown (zone documents first, then by
+floor), with the search, floor and zone filters — for coordination meetings.
+Stored in `r.docs` / `settings.zones[].docs` (metadata); file contents in `ft_planchunks/doc_<id>_<i>` (900 kB base64
+parts, same rules as the floor plans: no rules change). Files are not in the JSON backup (their list is). Removing a
+file deletes its parts when done by an admin (editors only remove it from the list).
+
 ## Planning (📅 tab)
 **Parameters** (admin, "⚙ Planning parameters"): start of works, working days, holidays, days for a hold-point
 inspection, start date per floor; per activity **days per room** (decimals allowed, 0.5 = half a day) or **m² / day**

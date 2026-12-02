@@ -36,7 +36,9 @@ select,input,textarea{font:inherit;border:1px solid var(--line);border-radius:8p
 .zban{background:#eef6ff;border:1px solid #b9d7f5;border-radius:10px;padding:10px 12px;margin:0 0 10px}
 .zban .zchips{gap:6px;margin:6px 0}.zban .chip{font-size:12px;padding:3px 9px}.zban small{color:var(--mute);display:block}
 .zwarn{margin-top:6px;color:#b45309;font-size:12px;font-weight:600}.zst{color:var(--hp);font-size:11px;font-weight:700;white-space:nowrap;margin-right:6px}
-.zrow{border-bottom:1px solid var(--line);padding:8px 0}.zstrip{margin-top:6px}
+.zrow{border-bottom:1px solid var(--line);padding:8px 0}
+.docs{margin-bottom:8px}.docrow{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}.docrow .di{font-size:18px}.docrow .dm{flex:1;min-width:0}.docrow .dm small{display:block;color:var(--mute);font-size:11px}
+.docgrp{padding:6px 0 10px;border-bottom:1px solid var(--line)}.docgrp .docrow{border:0;padding:3px 0 3px 14px}.pidocs{margin-top:6px;border-top:1px dashed #c9bf9f;padding-top:4px}.zstrip{margin-top:6px}
 .chip.on .n{background:rgba(255,255,255,.22);color:#fff}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .floor{margin-bottom:24px}
@@ -812,6 +814,13 @@ const store={
   async loadPlanFile(fid,m){
     if(USE_FB){const ds=await Promise.all(Array.from({length:m.chunks},(_,i)=>fb.getDoc(dref('planchunks',`${fid}_${m.ver}_${i}`))));if(ds.some(d=>!d.exists()))throw new Error('The plan file is incomplete — please upload it again.');return ds.map(d=>d.data().d).join('');}
     const v=PLAN.mem[fid]||lsGet('rtft_plan_'+fid,'');if(!v)throw new Error('The PDF is no longer in this browser — please upload it again.');return v;},
+  async saveDocFile(id,str,prog){const n=Math.ceil(str.length/CHUNK);
+    if(USE_FB){for(let i=0;i<n;i++){prog&&prog(i+1,n);await fb.setDoc(dref('planchunks',`doc_${id}_${i}`),{d:str.slice(i*CHUNK,(i+1)*CHUNK)});}return;}
+    DOCMEM[id]=str;try{localStorage.setItem('rtft_doc_'+id,str);}catch(e){alert('Local mode: this file is too big to be kept in the browser and will be lost when the page is reloaded.');}},
+  async loadDocFile(d){if(USE_FB){const ds=await Promise.all(Array.from({length:d.chunks||0},(_,i)=>fb.getDoc(dref('planchunks',`doc_${d.id}_${i}`))));if(!ds.length||ds.some(x=>!x.exists()))throw new Error('the file is incomplete — please attach it again.');return ds.map(x=>x.data().d).join('');}
+    const v=DOCMEM[d.id]||lsGet('rtft_doc_'+d.id,'');if(!v)throw new Error('the file is no longer in this browser.');return v;},
+  delDocFile(d){if(USE_FB){if(isAdmin())runOps(Array.from({length:d.chunks||0},(_,i)=>['del','planchunks',`doc_${d.id}_${i}`])).catch(e=>console.error(e));return;}
+    delete DOCMEM[d.id];try{localStorage.removeItem('rtft_doc_'+d.id);}catch(e){}},
   patchPlan(fid,patch){if(roBlock())return;
     if(USE_FB){const p={};for(const k in patch)p[k]=patch[k]===null?fb.deleteField():patch[k];return fb.updateDoc(dref('plans',fid),p).catch(fail);}
     const m=S.plans[fid];if(!m)return;for(const k in patch){if(patch[k]===null){const ks=k.split('.');let o=m;for(let i=0;i<ks.length-1;i++)o=o[ks[i]]||{};delete o[ks[ks.length-1]];}else setPath(m,k,patch[k]);}persist();},
@@ -1031,7 +1040,7 @@ function doRender(){
   const tab=ROOMV.includes(F.view)?'rooms':F.view;
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===tab));
   $('#fab').innerHTML=isRO()||F.view==='setup'?'':`<button class="f1" data-act="quickroom" title="Find a room and update its activities">✓ Update a room</button><button class="f2" data-newblk="|" title="Raise a new blocking point">＋ Blocking point</button>`;
-  const v={cockpit:vCockpit,overview:vOverview,matrix:vMatrix,plans:vPlans,planning:vPlanning,blockers:vBlockers,setup:vSetup}[F.view]||vCockpit;
+  const v={cockpit:vCockpit,overview:vOverview,matrix:vMatrix,plans:vPlans,docs:vDocs,planning:vPlanning,blockers:vBlockers,setup:vSetup}[F.view]||vCockpit;
   const fid=ae&&ae.id,pos=ae&&ae.selectionStart;
   // keep the scroll position of the page and of the scrolling boxes (plan, matrix, tables) across the re-render
   const SCB='#planwrap,.mxwrap,.tbwrap,.gwrap',boxes=[...$('#view').querySelectorAll(SCB)].map(e=>[e.scrollLeft,e.scrollTop]),wy=scrollY,wx=scrollX,sv=F.view;
@@ -1058,7 +1067,7 @@ function filterBar(mode){
   if(done||F.next==='__done')chips+=`<button class="chip ${F.next==='__done'?'on':''}" data-f="next" data-v="__done">✓ Complete <span class="n">${done}</span></button>`;
   const opt=(v,l,cur)=>`<option value="${v}" ${cur===v?'selected':''}>${esc(l)}</option>`;
   const nf=['type','sub','resp','blk','zone'].filter(k=>F[k]&&F[k]!=='all').length;
-  const vs=[['overview','▦ Tiles'],['matrix','▤ Matrix'],['plans','📐 Plans']];
+  const vs=[['overview','▦ Tiles'],['matrix','▤ Matrix'],['plans','📐 Plans'],['docs','📎 Docs']];
   return `<div class="filters noprint">
     <div class="vswitch" title="How to show the rooms">${vs.map(([v,l])=>`<button class="${F.view===v?'on':''}" data-view="${v}">${l}</button>`).join('')}</div>
     <input id="q" data-fs="q" placeholder="🔍 Search room…" value="${esc(F.q)}" style="width:170px">
@@ -1100,7 +1109,7 @@ function tile(r){
   const bg=F.colorBy==='next'&&a?hexA(a.color,.07):'#fff';
   const segs=roomActs(r).map(id=>{const b=bl.some(x=>x.actId===id);return `<i class="${b?'sb':'s'+st(r,id)} ${isHP(id)?'hp':''}" title="${esc(actName(id))}: ${b?'BLOCKED':lbl(id,st(r,id))}"></i>`;}).join('');
   return `<button class="tile ${bl.length?'is-blk':''}" data-room="${r.id}" style="border-top-color:${top};background:${bg}">
-    <div class="t-top"><b>${esc(r.code)}</b>${bl.length?`<span class="badge red">⚠ ${bl.length}</span>`:''}<span class="pct">${pc(p)}%</span></div>
+    <div class="t-top"><b>${esc(r.code)}</b>${bl.length?`<span class="badge red">⚠ ${bl.length}</span>`:''}${docsOf(r).length?`<span class="badge" style="background:#eef0f4" title="Plans / documents">📎 ${docsOf(r).length}</span>`:''}<span class="pct">${pc(p)}%</span></div>
     <div class="t-name">${esc(r.name)}</div><div class="segs">${segs}</div>
     <div class="t-next">${a?`<span class="dot" style="background:${a.isHp?'var(--hp)':a.color}"></span><span>${a.isHp?'◆ ':''}${stepLabel(r,n)}</span>`+(()=>{const g=asg(r,n),t=a.isHp?(g.resp?'👷 '+g.resp:''):[subName(g.sub)&&'🏗 '+subName(g.sub),g.resp&&'👷 '+g.resp.split(',')[0]].filter(Boolean).join(' · ');return t?`</div><div class="t-name" style="margin:4px 0 0">${esc(t)}`:'';})():'<span style="color:var(--done);font-weight:700">✓ Complete</span>'}</div></button>`;
 }
@@ -1365,7 +1374,7 @@ function ownerSummary(open){
   return `<div class="card"><h2>👷 Who has to act — open blocking points by responsible</h2><div class="tbwrap"><table class="tb"><thead><tr><th>Responsible</th><th style="text-align:center">Open</th><th style="text-align:center">In progress</th><th style="text-align:center">High priority</th><th style="text-align:center">Overdue</th><th style="text-align:center">Oldest</th></tr></thead><tbody>${rows.map(([k,o])=>`<tr class="click noprint-click" data-f="bOwner" data-v="${esc(k||'all')}" title="Show only ${esc(k||'all')}"><td><b>${esc(k||'(no responsible)')}</b></td><td style="text-align:center"><b>${o.n}</b></td><td style="text-align:center">${o.wip||''}</td><td style="text-align:center;${o.high?'color:var(--blk);font-weight:700':''}">${o.high||''}</td><td style="text-align:center" class="${o.over?'overdue':''}">${o.over?o.over+' ⏰':''}</td><td style="text-align:center">${o.old} d</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
-const ROOMV=['overview','matrix','plans'];
+const ROOMV=['overview','matrix','plans','docs'];
 function cockpitSwitch(){
   return `<div class="filters noprint"><div class="vswitch"><button class="${F.ck!=='weekly'?'on':''}" data-f="ck" data-v="live">📊 Live cockpit</button><button class="${F.ck==='weekly'?'on':''}" data-f="ck" data-v="weekly">📈 Weekly report</button></div><span class="sp"></span><button class="btn sm" data-act="print">🖨 Print</button></div>`;
 }
@@ -2000,6 +2009,66 @@ function vWeekly(){
   return h;
 }
 
+/* ===================== DOCUMENTS =====================
+   Plan references and files (PDF, images) attached to a room — or to a zone, then shown in all its rooms — to open
+   them quickly in coordination meetings. r.docs / zone.docs = [{id, kind:'ref'|'file', title, no (plan number / rev),
+   url (link of a reference), act (activity of the room, optional), name, type, size, chunks, at, by}].
+   File contents: base64 in 900 kB parts in ft_planchunks/doc_<id>_<i> (same collection and rules as the floor plans). */
+const DOCMAX=15*1024*1024,DOCMEM={};
+const zoneDocs=r=>{const z=r&&r.zone&&zoneById(r.zone);return z&&Array.isArray(z.docs)?z.docs.filter(isObj).map(d=>({...d,zid:z.id})):[];};
+const roomDocs=r=>(r&&Array.isArray(r.docs)?r.docs:[]).filter(isObj);
+const docsOf=r=>[...roomDocs(r),...zoneDocs(r)];
+const docIcon=d=>d.kind==='ref'?'📐':/^image\//.test(d.type||'')?'🖼':'📄';
+const fmtSize=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' kB';
+function docRow(r,d,mini){const ed=!isRO()&&!roBlock(),k=`${r?r.id:''}|${d.id}|${d.zid||''}`,canOpen=d.kind==='file'||!!d.url;
+  return `<div class="docrow"><span class="di">${docIcon(d)}</span><div class="dm">${canOpen?`<a href="#" class="lnk" data-docopen="${k}" title="Open">${esc(d.title||d.name||d.no||'Document')}</a>`:`<b>${esc(d.title||d.no)}</b>`}
+    <small>${[d.no&&d.title?esc(d.no):'',d.act&&r?'▸ '+esc(stepName(r,d.act)):'',d.zid?'🧩 '+esc((zoneById(d.zid)||{}).name||'zone'):'',d.kind==='file'?esc(fmtSize(d.size||0)):(d.url?'🔗 link':'reference'),mini?'':esc(fmtD(new Date(d.at||0).toISOString().slice(0,10))+(d.by?' · '+d.by:''))].filter(Boolean).join(' · ')}</small></div>
+    ${ed&&!mini?`<button class="btn sm" data-docdel="${k}" title="Remove this document">✕</button>`:''}</div>`;}
+function docsHtml(r){const l=docsOf(r),ed=!isRO()&&!roBlock();
+  return `<h3>📎 Documents${l.length?` <small style="color:var(--mute);font-weight:600">(${l.length})</small>`:''}</h3><div class="docs">${l.map(d=>docRow(r,d)).join('')||'<div class="empty" style="padding:6px 0">No plan or document yet.</div>'}</div>
+    ${ed?`<div class="row" style="gap:6px"><button class="btn sm" data-docadd="${r.id}|ref|">＋ Plan reference</button><button class="btn sm" data-docadd="${r.id}|file|">📎 Attach a PDF / image</button></div>`:''}`;}
+function docModal(rid,kind,act){const r=S.rooms[rid];if(!r||roBlock())return;const z=r.zone&&zoneById(r.zone);
+  modal(`<h2>${kind==='ref'?'📐 Plan reference':'📎 Attach a PDF or an image'} — ${esc(r.code)}</h2><div class="form">
+    ${kind==='file'?`<label>File (PDF or image, max ${DOCMAX/1048576} MB)<input type="file" id="dc_file" accept="application/pdf,image/*"></label>`:''}
+    <label>Title<input id="dc_title" placeholder="${kind==='ref'?'e.g. Pool – waterproofing details':'e.g. Section through the pool basin'}"></label>
+    <label>Plan number / revision<input id="dc_no" placeholder="e.g. A-PL-201 rev C"></label>
+    ${kind==='ref'?`<label>Link (optional)<input id="dc_url" placeholder="https://… (SharePoint, Drive, Aconex…)"></label>`:''}
+    <label>Activity (optional)<select id="dc_act"><option value="">— the whole room —</option>${roomActs(r).filter(x=>!isHP(x)).map(x=>`<option value="${x}" ${x===act?'selected':''}>${esc(stepName(r,x))}</option>`).join('')}</select></label>
+    ${z?`<label class="chk"><input type="checkbox" id="dc_zone">For the whole zone “${esc(z.name)}” (shown in its ${zoneRooms(z.id).length} rooms)</label>`:''}
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" id="dc_ok">Save</button></div></div>`);
+  setTimeout(()=>{const e=$(kind==='file'?'#dc_file':'#dc_title');if(e)e.focus();},50);
+  if(kind==='file')$('#dc_file').onchange=()=>{const f=$('#dc_file').files[0];if(f&&!$('#dc_title').value)$('#dc_title').value=f.name.replace(/\.[^.]+$/,'');};
+  $('#dc_ok').onclick=async()=>{const b=$('#dc_ok');
+    const d={id:uid('d'),kind,title:$('#dc_title').value.trim(),no:$('#dc_no').value.trim(),act:$('#dc_act').value,at:Date.now(),by:user()};
+    if(kind==='ref'){d.url=$('#dc_url').value.trim();if(d.url&&!/^https?:\/\//i.test(d.url))d.url='https://'+d.url;if(!d.title&&!d.no)return alert('Give at least a title or a plan number.');}
+    else{const f=$('#dc_file').files[0];if(!f)return alert('Choose a file.');if(f.size>DOCMAX)return alert(`This file is ${fmtSize(f.size)}: the maximum is ${DOCMAX/1048576} MB.`);
+      Object.assign(d,{name:f.name,type:f.type||'application/octet-stream',size:f.size});if(!d.title)d.title=f.name;
+      b.disabled=true;b.textContent='⏳ Uploading…';
+      try{const str=toB64(await f.arrayBuffer());d.chunks=Math.ceil(str.length/CHUNK);await store.saveDocFile(d.id,str,(i,n)=>{b.textContent=`⏳ Uploading ${i}/${n}…`;});}
+      catch(e){console.error(e);b.disabled=false;b.textContent='Save';return alert('Upload failed: '+e.message);}}
+    const zone=$('#dc_zone')&&$('#dc_zone').checked;closeModal();
+    if(zone){if(d.act)delete d.act;saveS(s=>{const x=(s.zones||[]).find(y=>y.id===r.zone);if(x)(x.docs=Array.isArray(x.docs)?x.docs:[]).push(d);});}
+    else store.patchRoom(rid,{docs:[...roomDocs(S.rooms[rid]),d]});};}
+async function docOpen(rid,did,zid){const r=S.rooms[rid],d=zid?(zoneById(zid)?.docs||[]).find(x=>x.id===did):roomDocs(r).find(x=>x.id===did);if(!d)return;
+  if(d.kind==='ref'){if(d.url)window.open(d.url,'_blank','noopener');return;}
+  const w=window.open('','_blank');if(w)try{w.document.write('<p style="font:16px system-ui;padding:20px">Opening '+esc(d.title||d.name)+'…</p>');}catch(e){}
+  try{const str=await store.loadDocFile(d),url=URL.createObjectURL(new Blob([fromB64(str)],{type:d.type||'application/pdf'}));
+    if(w)w.location.href=url;else{const a=document.createElement('a');a.href=url;a.download=d.name||'document';document.body.appendChild(a);a.click();a.remove();}}
+  catch(e){console.error(e);if(w)w.close();alert('This document could not be opened: '+e.message);}}
+function docDel(rid,did,zid){if(roBlock())return;const r=S.rooms[rid],l=zid?(zoneById(zid)?.docs||[]):roomDocs(r),d=l.find(x=>x.id===did);if(!d)return;
+  if(!confirm(`Remove “${d.title||d.name||d.no}”${zid?' from the whole zone':''}?`))return;
+  if(zid)saveS(s=>{const x=(s.zones||[]).find(y=>y.id===zid);if(x)x.docs=(x.docs||[]).filter(y=>y.id!==did);});else store.patchRoom(rid,{docs:l.filter(x=>x.id!==did)});
+  if(d.kind==='file')store.delDocFile(d);}
+/* 📎 Docs view (Rooms tab): all the documents of the rooms shown, by floor — for coordination meetings */
+function vDocs(){let h=filterBar('docs');const q=normTxt(F.q),q0=F.q;F.q='';let rs;try{rs=roomsList().filter(r=>passes(r,false));}finally{F.q=q0;}
+  const mt=(r,d)=>!q||normTxt([r?r.code:'',r?r.name:'',d.title,d.no,d.name].join(' ')).includes(q);
+  const zs=zonesL().filter(z=>(F.zone==='all'||!F.zone||F.zone===z.id)&&(F.floor==='all'||!z.floor||z.floor===F.floor)).map(z=>({z,l:(z.docs||[]).filter(isObj).filter(d=>mt(null,d)||normTxt(z.name).includes(q))})).filter(x=>x.l.length);
+  let n=0;if(zs.length)h+=`<div class="card"><h2>🧩 Zone documents</h2>${zs.map(({z,l})=>{const r0=zoneRooms(z.id)[0];n+=l.length;return `<div class="docgrp"><a href="#" class="lnk" data-zopen="${z.id}"><b>🧩 ${esc(z.name)}</b></a>${l.map(d=>docRow(r0,{...d,zid:z.id},1)).join('')}</div>`;}).join('')}</div>`;
+  S.settings.floors.filter(f=>F.floor==='all'||F.floor===f.id).forEach(f=>{const g=rs.filter(r=>r.floor===f.id).map(r=>({r,l:roomDocs(r).filter(d=>mt(r,d))})).filter(x=>x.l.length);if(!g.length)return;
+    h+=`<div class="card"><h2>${esc(f.name)}</h2>${g.map(({r,l})=>{n+=l.length;return `<div class="docgrp"><a href="#" class="lnk" data-room="${r.id}"><b>${esc(r.code)}</b> ${esc(r.name)}</a>${l.map(d=>docRow(r,d,1)).join('')}</div>`;}).join('')}</div>`;});
+  if(!n)h+=`<div class="card"><div class="empty">No document${q?' matches the search':''}. Add plan references and PDFs in a room window (📎 Documents) or for a whole zone.</div></div>`;
+  return h;}
+
 /* ===================== ROOM DRAWER ===================== */
 function openRoom(id,keepZone){if(!keepZone)ZONE=null;if(!S.rooms[id])return alert('This room cannot be found (it may have been deleted or renamed). Reload the page and try again.');const ae=document.activeElement;if(ae&&$('#drawer').contains(ae))ae.blur();drawerRoom=id;$('#drawer').scrollTop=0;renderDrawer();$('#drawer').classList.add('open');$('#scrim').classList.add('open');navLater();}
 function closeDrawer(){const was=drawerRoom;drawerRoom=null;ZONE=null;$('#drawer').classList.remove('open');$('#scrim').classList.remove('open');if(was)navLater();}
@@ -2072,6 +2141,7 @@ function renderDrawer0(){
   h+=`</div><div class="dside"><h3>Blocking points</h3>`;
   h+=allb.length?allb.map(b=>{const a=b.actId&&actById(b.actId);return `<div class="bcard ${b.status}"><div class="row"><b>${esc(b.no)}</b>${b.status==='open'?prioTag(b)+stTag(b):''}<span class="tag">${esc(b.cat)}</span>${a?`<span class="tag">${esc(a.name)}</span>`:''}<span class="sp"></span>${b.status==='open'?`<button class="btn sm" data-closeblk="${b.id}">✓ Resolve</button>`:`<span class="tag green">Resolved ${fmtD(b.closed)}</span>`}<button class="btn sm" data-editblk="${b.id}">Edit</button></div><div style="margin:4px 0">${esc(b.title)}${blkIcons(b)}</div><small>Responsible: ${esc(b.owner||'—')} · raised ${fmtD(b.raised)}${b.due?' · target '+fmtD(b.due):''}</small></div>`;}).join(''):'<div class="empty">None 👍</div>';
   h+=`<button class="btn" data-newblk="${r.id}|">+ Raise blocking point</button>`;
+  h+=docsHtml(r);
   h+=`<h3>Notes</h3><textarea data-hold data-rnote="${r.id}" ${isRO()?'readonly':''} rows="3" style="width:100%" placeholder="Site remarks, access, materials…">${esc(r.note||'')}</textarea>`;
   h+=`<details data-dk="room_det" class="rwonly" style="margin-top:6px"><summary><b>Room details</b></summary><div class="form" style="margin-top:8px"><div class="row"><label>Code<input data-hold id="rd_code" value="${esc(r.code)}"></label><label>Floor<select id="rd_floor">${s.floors.map(x=>`<option value="${x.id}" ${x.id===r.floor?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div><label>Name<input data-hold id="rd_name" value="${esc(r.name)}"></label><label>Type<select id="rd_type">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label>Zone<select id="rd_zone"><option value="">— no zone —</option>${zonesL().map(z=>`<option value="${z.id}" ${z.id===r.zone?'selected':''}>${esc(z.name)}</option>`).join('')}</select></label><div class="row"><label>Area (m²)<input data-hold id="rd_area" value="${esc(r.area||'')}" placeholder="e.g. 24.5 m²"></label></div><div class="row"><button class="btn pri" data-act="saveroom">Save details</button><span class="sp"></span><button class="btn red" data-act="delroom">Delete room</button></div></div></details></div></div>`;
   const FK=['data-pdur','data-sdate','data-set','data-rnote','data-tctxt','data-rnb','data-rfs','data-tcadd','data-pname'],fk=ae&&D.contains(ae)&&FK.find(k=>ae.hasAttribute(k)),fv=fk&&ae.getAttribute(fk);
@@ -2143,7 +2213,7 @@ function leanBoard(r,PLR,bl){
       ${sel&&!hp&&!ro?`<input class="pinm" data-hold data-pname="${r.id}|${id}" value="${esc(stepName(r,id))}" title="Name of this activity in this room — Enter to save (✏ Rename to change it everywhere)">`:`<b>${hp?'◆ Hold point':esc(stepName(r,id))}</b>`}${hp?`<small>${esc(stepName(r,mainOf(id)))}</small>`:ownName(r,id)?`<small class="owntag" title="Library name: ${esc(a.name)}">✎ this room · ${esc(a.name)}</small>`:''}
       <small>${hp?'👷 '+esc(g.resp||'—'):`🏗 ${esc(subName(g.sub)||'—')}${g.resp?' · 👷 '+esc(g.resp):''}`}</small>
       ${n&&!sel?(()=>{const c=tcOf(r,id).slice(-1)[0];return `<div class="picmt" title="${esc(c.txt)}"><b>${esc(String(c.by||'').split(',')[0])}:</b> ${esc(c.txt)}${n>1?` <i>(+${n-1})</i>`:''}</div>`;})():''}
-      <div class="pift"><span>${dates}</span><span>${hp?'':stepDur(r,id)+' d'}${n?` · 💬${n}`:''}</span></div>${!hp?brTag(r,id):''}${lkOf(r).some(l=>l.t===id||l.f===id)&&!sel?`<div class="pilk">${lkTags(r,id,false)}</div>`:''}${pt&&pt.fs!=null&&!sv?'<small class="fstag">⚑ forced start</small>':pt&&pt.ms&&!sv?`<small class="mstag">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</small>`:''}${sel?leanEdit(r,id,o,sv,hp,a,b):''}</div>`;};
+      <div class="pift"><span>${dates}</span><span>${hp?'':stepDur(r,id)+' d'}${n?` · 💬${n}`:''}${(()=>{const k=roomDocs(r).filter(d=>d.act===id).length;return k?` · 📎${k}`:'';})()}</span></div>${!hp?brTag(r,id):''}${lkOf(r).some(l=>l.t===id||l.f===id)&&!sel?`<div class="pilk">${lkTags(r,id,false)}</div>`:''}${pt&&pt.fs!=null&&!sv?'<small class="fstag">⚑ forced start</small>':pt&&pt.ms&&!sv?`<small class="mstag">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</small>`:''}${sel?leanEdit(r,id,o,sv,hp,a,b)+(hp?'':`<div class="pidocs">${roomDocs(r).filter(d=>d.act===id).map(d=>docRow(r,d,1)).join('')}${!isRO()?`<button class="btn sm" data-docadd="${r.id}|file|${id}">📎 Attach</button> <button class="btn sm" data-docadd="${r.id}|ref|${id}">＋ Plan ref.</button>`:''}</div>`):''}</div>`;};
   // adding post-its (editors): ＋ on an arrow = new step there, "＋ parallel" under a column, "＋ Add" column at the end
   const endPos=k=>k<0?0:Math.max(...cols[k].filter(x=>!isHP(x)).map(x=>SQ.indexOf(x)))+1;
   const LA=LEANADD&&LEANADD.rid===r.id?LEANADD:null,addNote=`<div class="pi piadd" style="--c:#c9a84c"><b>New post-it</b>${seqAdderBox('lean',r.id,SQ)}<small>Pick an activity, or type a new name + Enter to create it${LA&&LA.par?' — runs in parallel with this step':''}.</small><button class="pix" data-leanaddx="1" title="Cancel">✕</button></div>`;
@@ -2517,7 +2587,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='modal'&&!$('#modal').dataset.lock){closeModal();return;}
   const inPop=!!e.target.closest('#pop');if(!inPop)closePop();
   if(planClick(e))return;
-  const t=e.target.closest('[data-roomfix],[data-zopen],[data-zrooms],[data-zroomsok],[data-zdel],[data-zren],[data-zalign],[data-lcal],[data-pred],[data-leanadd],[data-leanaddx],[data-lkadd],[data-lkdel],[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
+  const t=e.target.closest('[data-docopen],[data-docdel],[data-docadd],[data-roomfix],[data-zopen],[data-zrooms],[data-zroomsok],[data-zdel],[data-zren],[data-zalign],[data-lcal],[data-pred],[data-leanadd],[data-leanaddx],[data-lkadd],[data-lkdel],[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
   if(!t)return;const d=t.dataset;if(inPop&&d.keep===undefined)setTimeout(closePop,0);
   if(d.preset){if(confirm(`Reset the PIN of ${d.preset}?\n\nThey will choose a new PIN at their next login.`))store.resetPin(d.preset);return;}
   if(d.pdel){if(!confirm(`Remove ${d.pdel} from the team?\n\nThey will no longer be able to log in. Their past updates stay in the history.`))return;const n=d.pdel;editPeople(l=>{const i=l.findIndex(p=>p.name===n);if(i>=0)l.splice(i,1);});if(hasPin(n))store.resetPin(n);return;}
@@ -2563,6 +2633,9 @@ document.addEventListener('click',e=>{
   if(d.cell){const [rid,aid]=d.cell.split('|');if(isRO())openRoom(rid);else openPop(t,rid,aid);return;}
   if(d.room){e.preventDefault();openRoom(d.room);return;}
   if(d.zopen){e.preventDefault();openZone(d.zopen);return;}
+  if(d.docopen){e.preventDefault();const [rid,did,zid]=d.docopen.split('|');docOpen(rid,did,zid);return;}
+  if(d.docdel){const [rid,did,zid]=d.docdel.split('|');docDel(rid,did,zid);return;}
+  if(d.docadd){const [rid,k,act]=d.docadd.split('|');docModal(rid,k,act);return;}
   if(d.zrooms){zoneRoomsModal(d.zrooms);return;}
   if(d.zroomsok){if(roBlock())return;zoneRoomsSave(d.zroomsok);return;}
   if(d.zalign){zoneAlign(d.zalign);return;}
