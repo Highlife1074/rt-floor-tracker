@@ -58,6 +58,9 @@ drag ⋮⋮ or ↑ ↓ to re-order, **||** parallel, ✕ remove (status / commen
 ⚙ Planning parameters ("Not before" + "Why" columns, `a.nb` / `a.nbw`, all phases), or for one room in the room window
 ("⏳ not before" next to the duration, shown once set or with ✎ Edit sequence; `r.nb[stepId]`). They work like
 milestones: the step is planned at the earliest on the latest of these dates and shows a ◆ tag with the reason.
+**Post-its layout 📅 Calendar / ▥ Steps** (remembered): Calendar = months and ISO weeks as columns, each post-it sits in
+the week it starts and spans the weeks it lasts (planned or real dates), current week highlighted, "＋ Add a post-it" in
+the toolbar; Steps = one column per step (below). Post-it text is regular weight; the dates above the columns are bold.
 **LEAN post-its view:** the room window's Activities list switches between **☰ List** and **▦ Post-its** (remembered).
 Post-its: one column per step of the sequence, left to right (parallel steps stacked in the same column, hold points
 under them), coloured by activity, with subcontractor / responsible, planned or real dates, duration, comments count,
