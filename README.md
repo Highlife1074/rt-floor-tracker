@@ -64,7 +64,10 @@ under them), coloured by activity, with subcontractor / responsible, planned or 
 "not before" tag; done = crossed out with a ✓, WIP tag, red pin + outline for an open blocking point. Editors drag a
 post-it onto another to move it there (mouse). A click opens the post-it for editing in place (status and its date,
 duration, not before, forced start, subcontractor / responsible, comments, blocking points, rename); ✕ or a click on the
-board closes it; the board keeps its scroll position. **Remove a post-it:** 🗑 (on hover, or "🗑 Remove" in the open
+board closes it; the board keeps its scroll position. **Add post-its** (editors): ＋ on an arrow between two columns inserts a new step there,
+"＋ parallel" under a column adds an activity in parallel with that step, "＋ Add a post-it" adds one at the end. The new
+post-it lists the library activities (search; an activity already in the room is added as a new phase) — or type a new
+name + Enter to create the activity in the library. Escape / ✕ cancels. **Remove a post-it:** 🗑 (on hover, or "🗑 Remove" in the open
 post-it, editors) removes that activity from the room's sequence, or that hold point, after a confirmation; status and
 comments are kept if the activity is added back.
 **Forced start:** "⚑ start on" (room window list with ✎ Edit sequence, or the post-it) — `r.fs[stepId]`: the planning
