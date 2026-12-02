@@ -143,10 +143,12 @@ button.larr{cursor:pointer;border-radius:50%;width:28px;height:28px}button.larr 
 .pi.sel .piwip{right:30px}.piwip{pointer-events:none}
 .pidel{position:absolute;right:3px;bottom:3px;border:0;background:rgba(255,255,255,.85);border-radius:5px;font-size:12px;padding:1px 4px;cursor:pointer;opacity:0;transition:opacity .12s;z-index:2;pointer-events:none}.pi:hover .pidel{opacity:1;pointer-events:auto}.pidel:hover{background:#fdd}
 @media(hover:none){.pidel{opacity:.8;pointer-events:auto}}
+.pipar{position:absolute;right:30px;bottom:3px;border:0;background:rgba(255,255,255,.85);border-radius:5px;font:800 12px system-ui,sans-serif;letter-spacing:-1px;padding:1px 5px;cursor:pointer;color:var(--hp);opacity:0;pointer-events:none;transition:opacity .12s;z-index:2}.pi:hover .pipar{opacity:1;pointer-events:auto}.pipar:hover,.pipar.on{background:var(--hp);color:#fff}
+@media(hover:none){.pipar{opacity:.8;pointer-events:auto}}
 .pix{position:absolute;right:4px;top:2px;z-index:2;border:0;background:none;font-size:14px;cursor:pointer;color:#555}
 .pied{display:grid;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.2);cursor:auto}
 .pied label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#3a3f4a}.pied input.dt{min-width:0;background:#fff}.pied input.pdur{width:70px}
-.pied .seg button{padding:6px 10px;font-size:12px}.pied .btn.sm:not(.pri){background:#fff}
+.pied .seg button{padding:6px 10px;font-size:12px}.pied .btn.sm:not(.pri):not(.on){background:#fff}
 .pilink{cursor:pointer;font-size:11px;color:#3a3f4a}.pilink:hover{text-decoration:underline}
 .pibk{font-size:11px;color:var(--blk);background:#fff;border-radius:4px;padding:3px 6px}
 .picm{display:grid;gap:4px;max-height:200px;overflow:auto}.picm textarea{flex:1;min-width:0;font-size:12px}.picm .cmt{position:relative;padding:4px 24px 4px 8px;font-size:12px;background:rgba(255,255,255,.75)}.picm .cmt div{white-space:pre-wrap}
@@ -1968,6 +1970,9 @@ function lkModal(rid,id){
 const piDel=(r,id,hp,big)=>{if(isRO()||LEANPRINT)return '';const q=cleanSeq(r.acts).indexOf(id);
   const at=hp?`data-rhpoff="${r.id}|${mainOf(id)}"`:q>=0?`data-sqrm="room|${r.id}|${q}"`:'';if(!at)return '';
   return big?`<button class="btn sm red" ${at} title="Remove from this room">🗑 Remove</button>`:`<button class="pidel" ${at} title="Remove ${hp?'this hold point':'this activity'} from this room">🗑</button>`;};
+const piPar=(r,id,hp,big)=>{if(isRO()||LEANPRINT||hp)return '';const q=cleanSeq(r.acts).indexOf(id);if(q<1)return '';const on=isParStep(r,id);
+  const tt=on?'In parallel with the step before — click to put it after (own step)':'Run in parallel with the step before (temps masqué)';
+  return big?`<button class="btn sm sqpar ${on?'on':''}" data-sqpar="room|${r.id}|${id}" title="${tt}">|| ${on?'Parallel ✓':'Make parallel'}</button>`:`<button class="pipar ${on?'on':''}" data-sqpar="room|${r.id}|${id}" title="${tt}">||</button>`;};
 function leanEdit(r,id,o,sv,hp,a,b){
   const ro=isRO(),words=hp?['Pending','Req.','Released']:['To do','WIP','Done'],tcs=tcOf(r,id),g=asg(r,id),lnb=(S.settings.acts.find(x=>x.id===baseOf(id))||{}).nb;
   const dIn=k=>`<input type="date" class="dt" data-hold data-sdate="${r.id}|${id}|${k}" value="${o[k]||o.d||''}" ${ro?'disabled':''}>`;
@@ -1980,7 +1985,7 @@ function leanEdit(r,id,o,sv,hp,a,b){
     ${hp?'':`<div class="pilk">${lkTags(r,id,!ro)}${ro?'':`<button class="btn sm lkadd" data-lkadd="${r.id}|${id}" title="This activity waits n days after the end of another one (e.g. screed drying)">🔗 + link</button>`}</div>`}
     ${hp?'':`<div class="asgl pilink" data-asg="${r.id}|${id}" title="Change for this room">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')} ✎</div>`}
     ${b.map(x=>`<div class="pibk">⚠ <b>${esc(x.no)}</b> ${esc(x.title)} <a href="#" class="lnk" data-editblk="${x.id}">edit</a></div>`).join('')}
-    <div class="row" style="gap:4px">${ro?'':`<button class="btn sm blkbtn" data-newblk="${r.id}|${id}">⚠ Block</button>${hp?'':`<button class="btn sm" data-actren="${baseOf(id)}" title="Rename this activity (everywhere)">✏ Rename</button>`}${piDel(r,id,hp,1)}`}</div>
+    <div class="row" style="gap:4px">${ro?'':`<button class="btn sm blkbtn" data-newblk="${r.id}|${id}">⚠ Block</button>${hp?'':`<button class="btn sm" data-actren="${baseOf(id)}" title="Rename this activity (everywhere)">✏ Rename</button>`}${piPar(r,id,hp,1)}${piDel(r,id,hp,1)}`}</div>
     <div class="picm">${ro?'':`<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:flex-start"><textarea data-hold data-tctxt="${r.id}|${id}" rows="2" placeholder="Comment… (Ctrl+Enter)"></textarea><button class="btn sm pri" data-tcadd="${r.id}|${id}">Add</button></div>`}
       ${[...tcs].sort((x,y)=>y.ts-x.ts).map(c=>`<div class="cmt"><small>${new Date(c.ts).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})} · ${esc(c.by||'')}</small><div>${esc(c.txt)}</div>${!ro&&(isAdmin()||c.by===user())?`<button class="tcx" title="Delete this comment" data-tcdel="${r.id}|${id}|${c.ts}">✕</button>`:''}</div>`).join('')}</div>
   </div>`;
@@ -1991,7 +1996,7 @@ function leanBoard(r,PLR,bl){
   const note=id=>{const a=actById(id),hp=!!a.isHp,sv=st(r,id),o=(r.st||{})[id]||{},pt=PLR[id],b=bl.filter(x=>x.actId===id),g=asg(r,id),n=tcOf(r,id).length,qi=SQ.indexOf(id);
     const dates=sv===2?`✓ ${fmtD(o.dd||o.d)}`:sv===1?`▶ ${fmtD(o.ds||o.d)}${pt&&pt.e!==pt.s?' → '+fmtN(pt.e):''}`:pt?`📅 ${fmtN(pt.s)}${pt.e!==pt.s?' → '+fmtN(pt.e):''}`:'';
     const sel=LEANSEL===r.id+'|'+id,drag=!ro&&!hp&&qi>=0&&!sel?`draggable="true" data-sqdrag="room|${r.id}|${qi}"`:'';
-    return `<div class="pi s${sv} ${hp?'pihp':''} ${b.length?'pib':''} ${sel?'sel':''}" style="--c:${hp?'var(--hp)':a.color}" ${drag} ${sel?'':`data-leango="${id}"`} title="${sel?'':esc(a.name+' — '+lbl(id,sv)+(b.length?' — ⚠ '+b[0].title:''))+'\nClick to edit'}${drag?' · drag onto another post-it to move it there':''}">${sel?'<button class="pix" data-leanx="1" title="Close">✕</button>':piDel(r,id,hp,0)}
+    return `<div class="pi s${sv} ${hp?'pihp':''} ${b.length?'pib':''} ${sel?'sel':''}" style="--c:${hp?'var(--hp)':a.color}" ${drag} ${sel?'':`data-leango="${id}"`} title="${sel?'':esc(a.name+' — '+lbl(id,sv)+(b.length?' — ⚠ '+b[0].title:''))+'\nClick to edit'}${drag?' · drag onto another post-it to move it there':''}">${sel?'<button class="pix" data-leanx="1" title="Close">✕</button>':piDel(r,id,hp,0)+piPar(r,id,hp,0)}
       ${b.length?'<span class="pipin" title="Blocking point">⚠</span>':''}${sv===2?'<span class="pistamp">✓</span>':sv===1?'<span class="piwip">WIP</span>':''}
       <b>${hp?'◆ Hold point':esc(a.name)}</b>${hp?`<small>${esc(actById(mainOf(id)).name)}</small>`:''}
       <small>${hp?'👷 '+esc(g.resp||'—'):`🏗 ${esc(subName(g.sub)||'—')}${g.resp?' · 👷 '+esc(g.resp):''}`}</small>
