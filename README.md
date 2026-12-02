@@ -67,7 +67,10 @@ duration, not before, forced start, subcontractor / responsible, comments, block
 board closes it; the board keeps its scroll position. **Add post-its** (editors): ＋ on an arrow between two columns inserts a new step there,
 "＋ parallel" under a column adds an activity in parallel with that step, "＋ Add a post-it" adds one at the end. The new
 post-it lists the library activities (search; an activity already in the room is added as a new phase) — or type a new
-name + Enter to create the activity in the library. Escape / ✕ cancels. **Remove a post-it:** 🗑 (on hover, or "🗑 Remove" in the open
+name + Enter to create the activity in the library. Escape / ✕ cancels. The latest comment is written on the post-it (author + text, "+n" if more).
+**🖨 Print** (post-its mode, paper A3 / A1 / A4 landscape): prints only the board with the room title, without edit
+controls, scaled to the sheet; the columns wrap onto as many rows as give the biggest post-its. **Parallel from a post-it:** "|| Make parallel" in the open post-it (or the small || on hover)
+puts the activity in the column of the step before (temps masqué); click again to give it its own step. **Remove a post-it:** 🗑 (on hover, or "🗑 Remove" in the open
 post-it, editors) removes that activity from the room's sequence, or that hold point, after a confirmation; status and
 comments are kept if the activity is added back.
 **Forced start:** "⚑ start on" (room window list with ✎ Edit sequence, or the post-it) — `r.fs[stepId]`: the planning
@@ -75,12 +78,19 @@ starts the step that day (not before today) whatever its predecessors, not-befor
 decision); shown "⚑ forced". **Blocking point → planning:** "📅 Planning: the activity waits for the target date" in the
 blocking point form (`b.pw`, ticked by default for new points): while open, its activity starts at the earliest the day
 after the target date (◆ "B-012 lifted …" tag); untick it to plan as if there was no blocking point.
+**Parallel branch (one room):** "⛓ Starts after…" (open post-it, or list with ✎ Edit sequence) — tick the activities
+it waits for (`r.pred[stepId]`). It is then no longer chained to the step before it: it starts after the ticked ones
+(and their hold points), is shown in the column after the last of them (dashed blue outline, "⛓ after …" tag), and the
+following steps of the sequence do not wait for it — add a 🔗 link where one must (e.g. tiling 21 days after the
+screed). "↺ Back in the sequence" removes it. Useful for a second critical path in the same room.
 **Links with a delay (one room):** "🔗 + link" on an activity (open post-it, or list with ✎ Edit sequence): it starts
 at the earliest n calendar or working days after the end of another activity of the room (e.g. screed drying).
 `r.lk = [{f, t, d, w}]`. Shown as 🔗 tags (✕ removes), as a hatched band in the Gantt; a forced start overrides it.
 Only links to an activity planned earlier in the sequence are taken into account.
-**Rename an activity from a room:** the ✏ next to an activity name in the room panel (editors and admins) renames
-that activity in the library, so everywhere (room types, all rooms, all its phases); names must stay unique.
+**Rename an activity from a room:** the ✏ next to an activity name (room list or open post-it, editors and admins)
+asks: **only in this room** (default, `r.an[stepId]`, shown "✎ this room" with the library name; "↺ Use the library name
+here" removes it) or **everywhere** (library name: room types, all rooms, all phases; names must stay unique). The room
+name is used in the room window, post-its, matrix / plan pop-ups, Gantt tooltips and the Excel exports per room.
 **Comments on a task:** in the room panel, the 💬 button of each activity (hold points included) opens its comments for
 that room: dated and signed, newest first, Ctrl+Enter = add; the author or an admin can delete one. The button shows the
 count and the latest comment is shown under the activity. Stored in the room: `r.tc[stepId] = [{ts, by, txt}]`.
