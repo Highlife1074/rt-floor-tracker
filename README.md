@@ -49,6 +49,11 @@ row) and the "work past an unreleased hold point" checks follow the groups. "Nex
 **Room panel:** opens as a large window centred on the screen (full screen on a phone): activities and the
 sequence editor on the left, blocking points, notes and room details on the right (one column on narrow screens).
 Close with ✕, Escape, a click outside or Back.
+**One list per room:** the room window's Activities list holds everything for each step: status and dates, duration
+for this room ("d" field), comments (💬), blocking points, and — after **✎ Edit sequence** — the sequence itself:
+drag ⋮⋮ or ↑ ↓ to re-order, **||** parallel, ✕ remove (status / comments are kept if it is added back), hold point
+✕ / "+ ◆ HP", "+ Add an activity" (again = new phase), "+ New activity", "Sort as library" and "Reset from template".
+(The separate "Customize sequence" block is gone.)
 **Rename an activity from a room:** the ✏ next to an activity name in the room panel (editors and admins) renames
 that activity in the library, so everywhere (room types, all rooms, all its phases); names must stay unique.
 **Comments on a task:** in the room panel, the 💬 button of each activity (hold points included) opens its comments for
