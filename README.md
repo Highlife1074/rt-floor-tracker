@@ -70,6 +70,10 @@ starts the step that day (not before today) whatever its predecessors, not-befor
 decision); shown "⚑ forced". **Blocking point → planning:** "📅 Planning: the activity waits for the target date" in the
 blocking point form (`b.pw`, ticked by default for new points): while open, its activity starts at the earliest the day
 after the target date (◆ "B-012 lifted …" tag); untick it to plan as if there was no blocking point.
+**Links with a delay (one room):** "🔗 + link" on an activity (open post-it, or list with ✎ Edit sequence): it starts
+at the earliest n calendar or working days after the end of another activity of the room (e.g. screed drying).
+`r.lk = [{f, t, d, w}]`. Shown as 🔗 tags (✕ removes), as a hatched band in the Gantt; a forced start overrides it.
+Only links to an activity planned earlier in the sequence are taken into account.
 **Rename an activity from a room:** the ✏ next to an activity name in the room panel (editors and admins) renames
 that activity in the library, so everywhere (room types, all rooms, all its phases); names must stay unique.
 **Comments on a task:** in the room panel, the 💬 button of each activity (hold points included) opens its comments for

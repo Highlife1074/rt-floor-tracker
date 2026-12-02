@@ -114,6 +114,8 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .arow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .arow .an{flex:1;min-width:0}.arow small{display:block;color:var(--mute);font-size:11px}
 .arow.blk .an b{color:var(--blk)}
+.lktag{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:#5b3d00;background:#fde9b8;border:1px solid #f2cf73;border-radius:10px;padding:0 6px;margin:1px 3px 1px 0;white-space:nowrap}.lktag button{border:0;background:none;cursor:pointer;color:#8a5a00;font-size:10px;padding:0}
+.pilk{display:flex;flex-wrap:wrap;gap:2px;align-items:center}.btn.lkadd{padding:1px 7px;font-size:11px}
 .fstag{display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#c2410c;border-radius:4px;padding:0 5px}
 .nbin{white-space:nowrap;color:var(--mute)}.nbin input.dt{min-width:0}
 .acthead{margin-top:14px}.acthead h3{margin:0}.vswitch.sm button{padding:4px 10px;font-size:12px}
@@ -317,6 +319,7 @@ details.tools .tmenu .btn{text-align:left}
 .gsum{position:absolute;top:10px;height:8px;background:var(--acc);border-radius:4px;opacity:.55}
 .gbar{position:absolute;top:4px;height:15px;border-radius:3px;background:var(--c);opacity:.4;cursor:pointer;font:700 9px/15px system-ui,sans-serif;color:#fff;overflow:hidden;padding-left:2px;z-index:1}
 .gbar.g2{opacity:1}.gbar.g1{opacity:1;background:repeating-linear-gradient(45deg,var(--c),var(--c) 3px,#fff 3px,#fff 6px);box-shadow:inset 0 0 0 1px var(--c)}
+.glag{position:absolute;top:9px;height:6px;background:repeating-linear-gradient(45deg,#e0a800,#e0a800 2px,transparent 2px,transparent 5px);border-top:1px solid #e0a800;border-bottom:1px solid #e0a800;opacity:.8}
 .gbar.ghp{top:7px;height:9px}
 .gbar:hover{opacity:1;outline:2px solid var(--ink);z-index:2}
 .gbl{position:absolute;bottom:1px;height:3px;background:#a9b2bf;border-radius:2px}
@@ -1428,8 +1431,11 @@ function planCompute(level){
   });
   // end of what the next step of the room must wait for: its predecessors, and the steps already started / done
   // outside its own parallel group
+  // links with a delay (r.lk, e.g. screed drying): the step starts at the earliest n days after the end of the other one
   const depEnd=p=>{const t=p.q[0],B=byRoom[p.r.id];let m=-1e9;t.dep.forEach(d=>{if(B[d])m=Math.max(m,B[d].e);});
-    p.real.forEach(x=>{if(x.g!==t.g)m=Math.max(m,x.e);});return m;};
+    p.real.forEach(x=>{if(x.g!==t.g)m=Math.max(m,x.e);});
+    t.lkb=null;(p.r.lk||[]).forEach(l=>{if(l.t!==t.id||!B[l.f])return;const e=B[l.f].e,d=Math.max(0,+l.d||0),st=l.w?C.add(e+1,d):C.next(e+1+d);
+      if(st-1>m){m=st-1;t.lkb={f:l.f,d,w:!!l.w,n:st};}});return m;};
   const esOf=p=>{p.prev=depEnd(p);if(p.q[0].fs!=null)return C.next(p.q[0].fs);return Math.max(p.base,C.next(p.prev+1),p.q.length&&p.q[0].ms?C.next(p.q[0].ms):0);};
   pend.forEach(p=>p.es=esOf(p));
   // priority queue on (earliest start, level/code rank): the room that can start first is scheduled first
@@ -1572,7 +1578,7 @@ function plGantt(P,B){
   // steps in parallel (temps masqué) overlap: they share the row height, one lane each
   const lanesOf=rt=>{const end=[],ln=new Map();[...rt].sort((a,b)=>a.s-b.s||a.e-b.e).forEach(t=>{let k=end.findIndex(e=>e<t.s);if(k<0){k=end.length;end.push(0);}end[k]=t.e;ln.set(t,k);});return {ln,n:end.length};};
   const bar=(t,r,L)=>{const a=actById(t.id)||{},hp=isHP(t.id),cl=t.sv===2?'g2':t.sv===1?'g1':'g0',k=L&&L.n>1?L.ln.get(t):0,bh=L&&L.n>1?Math.max(3,Math.floor(17/L.n)-1):0,lst=bh?`;top:${3+k*(bh+1)}px;height:${bh}px;line-height:${bh}px`:'';
-    const tip=`${r.code} · ${a.name||t.id}\n${fmtN(t.s)}${t.e!==t.s?' → '+fmtN(t.e):''} · ${t.d} d${t.ld&&t.ld<1?' (part of a day)':''}\n${lbl(t.id,t.sv)}${t.fs!=null&&!t.sv?'\n⚑ start forced':''}${t.ms&&!t.sv&&t.fs==null?`\n◆ not before ${fmtN(t.ms)} (${t.msn})${t.s===P.C.next(t.ms)?' ← waiting for it':''}`:''}`;
+    const tip=`${r.code} · ${a.name||t.id}\n${fmtN(t.s)}${t.e!==t.s?' → '+fmtN(t.e):''} · ${t.d} d${t.ld&&t.ld<1?' (part of a day)':''}\n${lbl(t.id,t.sv)}${t.fs!=null&&!t.sv?'\n⚑ start forced':''}${t.lkb&&!t.sv&&t.s===t.lkb.n?`\n🔗 waits ${lkTxt(t.lkb)} after ${(actById(t.lkb.f)||{}).name||''}`:''}${t.ms&&!t.sv&&t.fs==null?`\n◆ not before ${fmtN(t.ms)} (${t.msn})${t.s===P.C.next(t.ms)?' ← waiting for it':''}`:''}`;
     return `<b class="gbar ${cl} ${hp?'ghp':''}" style="left:${X(t.s)}px;width:${Math.max(hp?6:3,(t.e-t.s+1)*px-1)}px;--c:${hp?'var(--hp)':a.color||'#999'}${lst}" title="${esc(tip)}" data-room="${r.id}">${z==='d'&&(t.e-t.s+1)*px>34&&(!bh||bh>=8)?esc(a.short||''):''}</b>`;};
   let body='';
   const why=r=>{const ra=roomActs(r);if(!ra.length)return 'no activity in its sequence';if(ra.every(id=>(((r.st||{})[id]||{}).s||0)===2))return 'all steps done';return 'nothing to plan';};
@@ -1592,7 +1598,7 @@ function plGantt(P,B){
       if(!rt.length){body+=`<div class="grow"><div class="glab"><a href="#" data-room="${r.id}"><b>${esc(r.code)}</b></a> <span>${esc(r.name)}</span></div><div class="gtr"><small style="position:sticky;left:${LW+6}px;z-index:1;background:#fff;padding:0 6px;color:var(--mute);font-style:italic;line-height:22px">${why(r)}</small></div></div>`;return;}
       const ps=okDate(r.pstart)?dn(r.pstart):null,psM=ps!=null?`<i class="gps" style="left:${X(ps)}px" title="Earliest start of ${esc(r.code)}: ${fmtN(ps)}"></i>`:'';
       const re=Math.max(...rt.map(t=>t.e)),be=bt?Math.max(...Object.values(bt).map(x=>x[1])):null;
-      body+=`<div class="grow"><div class="glab"><a href="#" data-room="${r.id}"><b>${esc(r.code)}</b></a> <span>${esc(r.name)}</span>${g==='type'?` <span>· ${esc((floorById(r.floor)||{}).name||'')}</span>`:''}${be!=null&&re>be?` <small class="overdue" title="Forecast finish ${fmtN(re)}, baseline ${fmtN(be)}">+${P.C.count(be,re)-1}d</small>`:''}</div><div class="gtr">${psM}${bt?Object.entries(bt).map(([id,x])=>`<i class="gbl" style="left:${X(x[0])}px;width:${(x[1]-x[0]+1)*px}px"></i>`).join(''):''}${(L=>rt.map(t=>bar(t,r,L)).join(''))(lanesOf(rt))}</div></div>`;});
+      body+=`<div class="grow"><div class="glab"><a href="#" data-room="${r.id}"><b>${esc(r.code)}</b></a> <span>${esc(r.name)}</span>${g==='type'?` <span>· ${esc((floorById(r.floor)||{}).name||'')}</span>`:''}${be!=null&&re>be?` <small class="overdue" title="Forecast finish ${fmtN(re)}, baseline ${fmtN(be)}">+${P.C.count(be,re)-1}d</small>`:''}</div><div class="gtr">${psM}${bt?Object.entries(bt).map(([id,x])=>`<i class="gbl" style="left:${X(x[0])}px;width:${(x[1]-x[0]+1)*px}px"></i>`).join(''):''}${lkOf(r).map(l=>{const P0=P.byRoom[r.id]||{},a=P0[l.f],b=P0[l.t];if(!a||!b||!(+l.d>0)||b.s<=a.e+1)return '';return `<i class="glag" style="left:${X(a.e+1)}px;width:${(b.s-a.e-1)*px}px" title="${esc(r.code)} · ${esc(actById(l.t).name)} waits ${esc(lkTxt(l))} after ${esc(actById(l.f).name)}"></i>`;}).join('')}${(L=>rt.map(t=>bar(t,r,L)).join(''))(lanesOf(rt))}</div></div>`;});
   });
   // milestone labels: a band under the dates, one lane per row so the labels never overlap
   // only the milestones that concern at least one displayed room (level / room type filters)
@@ -1902,7 +1908,7 @@ function renderDrawer(){
     const edL=ED&&!hp?`<span class="sqn">${par?'||':gn}</span><span class="grip" draggable="true" title="Drag to re-order">⋮⋮</span>`:'';
     const edR=!ED?'':hp?`<div class="sqctl"><button class="btn sm red" data-rhpoff="${r.id}|${mainOf(id)}" title="Remove this hold point from this room">✕</button></div>`
       :`<div class="sqctl">${a.hp&&(r.hpOff||[]).includes(id)?`<button class="btn sm" data-rhpon="${r.id}|${id}" title="Put the hold point back after this activity">+ ◆ HP</button>`:''}${qi>0?`<button class="btn sm sqpar ${par?'on':''}" data-sqpar="room|${r.id}|${id}" title="${par?'Runs in parallel with the step above (temps masqué) — click to put it after':'Run it in parallel with the step above (temps masqué)'}">||</button>`:''}<button class="btn sm" data-sqmv="room|${r.id}|${qi}|-1" ${qi>0?'':'disabled'} title="Move up">↑</button><button class="btn sm" data-sqmv="room|${r.id}|${qi}|1" ${qi<SQ.length-1?'':'disabled'} title="Move down">↓</button><button class="btn sm red" data-sqrm="room|${r.id}|${qi}" title="Remove from this room's sequence">✕</button></div>`;
-    h+=`<div data-step="${id}" class="arow ${hp?'hp':''} ${b.length?'blk':''} ${ED?'ed':''} ${ED&&par?'par':''}" ${ED&&!hp?`data-sqdrag="room|${r.id}|${qi}"`:''}>${edL}${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(a.name)}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${baseOf(id)}">✏</button>`}`}<small>${meta}${ptxt}${pdIn}${nbIn}${fsIn}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
+    h+=`<div data-step="${id}" class="arow ${hp?'hp':''} ${b.length?'blk':''} ${ED?'ed':''} ${ED&&par?'par':''}" ${ED&&!hp?`data-sqdrag="room|${r.id}|${qi}"`:''}>${edL}${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(a.name)}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${baseOf(id)}">✏</button>`}`}<small>${meta}${ptxt}${pdIn}${nbIn}${fsIn}${ED&&!hp?` <button class="btn sm lkadd" data-lkadd="${r.id}|${id}" title="Add a link with a delay: this activity waits n days after the end of another one (e.g. screed drying)">🔗 + link</button>`:''}${lkTags(r,id,ED)}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
       <div class="seg">${[0,1,2].map(k=>`<button class="${sv===k?'on'+k:''} ${hp?'hpb':''}" data-set="${r.id}|${id}|${k}">${words[k]}</button>`).join('')}</div>
       <button class="btn sm tcbtn ${tcs.length?'has':''}" title="Comments on this activity in this room" data-tcopen="${r.id}|${id}">💬${tcs.length?' '+tcs.length:''}</button>
       <button class="btn sm blkbtn" title="Raise a blocking point on this activity" data-newblk="${r.id}|${id}">⚠ Block</button>${edR}</div>`;
@@ -1924,6 +1930,23 @@ function renderDrawer(){
   if(fk){const el=[...D.querySelectorAll('['+fk+']')].find(x=>x.getAttribute(fk)===fv);if(el){el.focus({preventScroll:true});if(el.select&&el.type==='number')el.select();D.scrollTop=sc;}}
 }
 
+/* Links between two steps of a room, with a delay (r.lk = [{f: from step, t: to step, d: days, w: 1 = working days}]):
+   "t" starts at the earliest d days after the end of "f" — e.g. screed drying before the floor finish. */
+const lkOf=r=>(r&&r.lk||[]).filter(l=>l&&l.f&&l.t&&l.f!==l.t);
+const lkTxt=l=>`${+l.d||0} ${l.w?'working ':''}day${+l.d===1?'':'s'}`;
+function lkTags(r,id,ed){const ro=isRO()||!ed;return lkOf(r).map((l,i)=>l.t===id||l.f===id?`<span class="lktag" title="${l.t===id?`Starts at the earliest ${lkTxt(l)} after the end of ${esc(actById(l.f).name)}`:`${esc(actById(l.t).name)} starts at the earliest ${lkTxt(l)} after the end of this one`}">🔗 ${l.t===id?`${lkTxt(l)} after ${esc(actById(l.f).name)}`:`then ${lkTxt(l)} → ${esc(actById(l.t).name)}`}${ro?'':` <button data-lkdel="${r.id}|${i}" title="Remove this link">✕</button>`}</span>`:'').join('');}
+function lkModal(rid,id){
+  const r=S.rooms[rid];if(!r)return;const l=roomActs(r).filter(x=>x!==id),me=actById(id);
+  modal(`<h2>🔗 Link · ${esc(r.code)}</h2><p style="margin-top:0;color:var(--mute);font-size:12px">For this room only. Example: the floor finish waits for the screed to dry.</p><div class="form">
+    <label><b>${esc(me.name)}</b> starts at the earliest</label>
+    <div class="row"><input type="number" id="lk_d" min="0" step="1" value="7" style="width:80px"><select id="lk_w"><option value="0">calendar days</option><option value="1">working days</option></select></div>
+    <label>after the end of<select id="lk_f">${l.map(x=>`<option value="${x}" ${roomActs(r).indexOf(x)===roomActs(r).indexOf(id)-1?'selected':''}>${esc(actById(x).name)}</option>`).join('')}</select></label>
+    <div class="row"><button class="btn pri" id="lk_ok">Add link</button><button class="btn" id="lk_x">Cancel</button></div></div>`);
+  $('#lk_x').onclick=closeModal;
+  $('#lk_ok').onclick=()=>{if(roBlock())return;const f=$('#lk_f').value,d=Math.max(0,Math.round(+$('#lk_d').value||0)),w=+$('#lk_w').value;if(!f)return;
+    const cur=lkOf(S.rooms[rid]).filter(x=>!(x.f===f&&x.t===id));cur.push({f,t:id,d,...(w?{w:1}:{})});store.patchRoom(rid,{lk:cur});closeModal();};
+}
+
 /* Room sequence as LEAN post-its: one column per step of the sequence (parallel steps stacked in the same column,
    a hold point under its activity), coloured by activity. Editors drag a post-it onto another one to re-order;
    a click opens the post-it for editing in place (status, dates, duration, not before, assignment, comments,
@@ -1937,6 +1960,7 @@ function leanEdit(r,id,o,sv,hp,a,b){
     ${!hp&&sv!==2?`<label>Duration <input type="number" class="dt pdur" data-hold min="0" step="0.25" data-pdur="${r.id}|${id}" value="${+(r.pdur||{})[id]>0?+(r.pdur||{})[id]:''}" placeholder="${stepDur(r,id,true)} d" ${ro?'disabled':''}> d</label>`:''}
     ${!hp&&sv===0?`<label title="${lnb?'Activity date for all rooms: '+fmtD(lnb):'Procurement, delivery…'}">⏳ Not before <input type="date" class="dt" data-hold data-rnb="${r.id}|${id}" value="${esc((r.nb||{})[id]||'')}" ${ro?'disabled':''}></label>
       <label title="Force the start on this date (hypothesis, e.g. blocking point lifted): whatever the steps before, the not-before dates and crew limits">⚑ Start on <input type="date" class="dt" data-hold data-rfs="${r.id}|${id}" value="${esc((r.fs||{})[id]||'')}" ${ro?'disabled':''}></label>`:''}
+    ${hp?'':`<div class="pilk">${lkTags(r,id,!ro)}${ro?'':`<button class="btn sm lkadd" data-lkadd="${r.id}|${id}" title="This activity waits n days after the end of another one (e.g. screed drying)">🔗 + link</button>`}</div>`}
     ${hp?'':`<div class="asgl pilink" data-asg="${r.id}|${id}" title="Change for this room">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')} ✎</div>`}
     ${b.map(x=>`<div class="pibk">⚠ <b>${esc(x.no)}</b> ${esc(x.title)} <a href="#" class="lnk" data-editblk="${x.id}">edit</a></div>`).join('')}
     <div class="row" style="gap:4px">${ro?'':`<button class="btn sm blkbtn" data-newblk="${r.id}|${id}">⚠ Block</button>${hp?'':`<button class="btn sm" data-actren="${baseOf(id)}" title="Rename this activity (everywhere)">✏ Rename</button>`}`}</div>
@@ -1954,7 +1978,7 @@ function leanBoard(r,PLR,bl){
       ${b.length?'<span class="pipin" title="Blocking point">⚠</span>':''}${sv===2?'<span class="pistamp">✓</span>':sv===1?'<span class="piwip">WIP</span>':''}
       <b>${hp?'◆ Hold point':esc(a.name)}</b>${hp?`<small>${esc(actById(mainOf(id)).name)}</small>`:''}
       <small>${hp?'👷 '+esc(g.resp||'—'):`🏗 ${esc(subName(g.sub)||'—')}${g.resp?' · 👷 '+esc(g.resp):''}`}</small>
-      <div class="pift"><span>${dates}</span><span>${hp?'':stepDur(r,id)+' d'}${n?` · 💬${n}`:''}</span></div>${pt&&pt.fs!=null&&!sv?'<small class="fstag">⚑ forced start</small>':pt&&pt.ms&&!sv?`<small class="mstag">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</small>`:''}${sel?leanEdit(r,id,o,sv,hp,a,b):''}</div>`;};
+      <div class="pift"><span>${dates}</span><span>${hp?'':stepDur(r,id)+' d'}${n?` · 💬${n}`:''}</span></div>${lkOf(r).some(l=>l.t===id||l.f===id)&&!sel?`<div class="pilk">${lkTags(r,id,false)}</div>`:''}${pt&&pt.fs!=null&&!sv?'<small class="fstag">⚑ forced start</small>':pt&&pt.ms&&!sv?`<small class="mstag">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</small>`:''}${sel?leanEdit(r,id,o,sv,hp,a,b):''}</div>`;};
   return `<div class="lean">${cols.map((c,k)=>{const ts=c.map(id=>PLR[id]).filter(Boolean),done=c.every(id=>st(r,id)===2);
     return `<div class="lcol ${done?'ldone':''} ${c.some(id=>LEANSEL===r.id+'|'+id)?'lsel':''}"><div class="lnh"><b>${k+1}</b>${c.filter(x=>!isHP(x)).length>1?'<span class="partag" title="Parallel steps">||</span>':''}<small>${done?'done':ts.length?fmtN(Math.min(...ts.map(t=>t.s)))+(Math.max(...ts.map(t=>t.e))!==Math.min(...ts.map(t=>t.s))?' → '+fmtN(Math.max(...ts.map(t=>t.e))):''):''}</small></div>${c.map(note).join('')}</div>`;}).join('<div class="larr">→</div>')}</div>
     <small style="color:var(--mute)">One column per step, left to right; post-its in the same column run in parallel. Click a post-it to edit it here${ro?'':' · drag a post-it onto another to move it there'}.</small>`;
@@ -2158,7 +2182,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='modal'&&!$('#modal').dataset.lock){closeModal();return;}
   const inPop=!!e.target.closest('#pop');if(!inPop)closePop();
   if(planClick(e))return;
-  const t=e.target.closest('[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
+  const t=e.target.closest('[data-lkadd],[data-lkdel],[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
   if(!t)return;const d=t.dataset;if(inPop&&d.keep===undefined)setTimeout(closePop,0);
   if(d.preset){if(confirm(`Reset the PIN of ${d.preset}?\n\nThey will choose a new PIN at their next login.`))store.resetPin(d.preset);return;}
   if(d.pdel){if(!confirm(`Remove ${d.pdel} from the team?\n\nThey will no longer be able to log in. Their past updates stay in the history.`))return;const n=d.pdel;editPeople(l=>{const i=l.findIndex(p=>p.name===n);if(i>=0)l.splice(i,1);});if(hasPin(n))store.resetPin(n);return;}
@@ -2181,6 +2205,8 @@ document.addEventListener('click',e=>{
   if(d.editblk){blkModal(d.editblk);return;}
   if(d.newblk!==undefined){const [rid,aid]=d.newblk.split('|');blkModal(null,rid,aid);return;}
   if(d.rlv){F.rlv=d.rlv;render();renderDrawer();return;}
+  if(d.lkadd){if(roBlock())return;const [rid,id]=d.lkadd.split('|');lkModal(rid,id);return;}
+  if(d.lkdel){if(roBlock())return;const [rid,i]=d.lkdel.split('|'),r=S.rooms[rid];if(!r||!confirm('Remove this link?'))return;const l=lkOf(r);l.splice(+i,1);store.patchRoom(rid,{lk:l});return;}
   if(d.leanx){LEANSEL=null;renderDrawer();return;}
   if(d.leango){LEANSEL=drawerRoom+'|'+d.leango;renderDrawer();const p=$('#drawer .pi.sel');if(p)p.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});return;}
   if(d.rhpoff||d.rhpon){if(roBlock())return;const [rid,aid]=(d.rhpoff||d.rhpon).split('|'),r=S.rooms[rid];if(!r)return;
