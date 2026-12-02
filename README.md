@@ -40,6 +40,9 @@ leveled, delay caused) — edit "crews max" there or "Use all suggested crews"; 
 **📅 Gantt:** rooms × days (week / day zoom), Done / In progress / Planned bars, today line, baseline under the bars.
 **Subcontractor crews:** each subcontractor can also have a crews max ("Peaks by subcontractor" table): all its
 activities share it, on top of the activity limits; the chart can show one subcontractor's load.
+**Comments on a task:** in the room panel, the 💬 button of each activity (hold points included) opens its comments for
+that room: dated and signed, newest first, Ctrl+Enter = add; the author or an admin can delete one. The button shows the
+count and the latest comment is shown under the activity. Stored in the room: `r.tc[stepId] = [{ts, by, txt}]`.
 **Duration of one room:** in the room panel, the small "d" field next to each step overrides the duration for that room
 (`r.pdur[stepId]`; empty = library / area).
 **Baseline** (admin): "📌 Save … as baseline" freezes the plan in `ft_baseline/main`; then the KPIs, Gantt, room
