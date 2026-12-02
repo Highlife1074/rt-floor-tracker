@@ -64,7 +64,7 @@ steps of the group. Stored as a list of step ids: `t.par` on the room type, `r.p
 type's; "use the room type's", "Apply" template and "Reset them to the template" go back to it). A hold point stays
 with its activity: it only holds the steps of the following groups. The planning, the Gantt (parallel bars share the
 row) and the "work past an unreleased hold point" checks follow the groups. "Next step" stays the first step not done.
-**Room panel:** opens as a large window centred on the screen (full screen on a phone): activities and the
+**Room panel:** opens full screen: activities and the
 sequence editor on the left, blocking points, notes and room details on the right (one column on narrow screens).
 Close with ✕, Escape, a click outside or Back.
 **One list per room:** the room window's Activities list holds everything for each step: status and dates, duration
@@ -91,10 +91,7 @@ post-it lists the library activities (search; an activity already in the room is
 name + Enter to create the activity in the library. Escape / ✕ cancels. The latest comment is written on the post-it (author + text, "+n" if more).
 **🖨 Print** (post-its mode, paper A3 / A1 / A4 landscape): prints only the board with the room title, without edit
 controls, scaled to the sheet; the columns wrap onto as many rows as give the biggest post-its.
-**🗺 Room plan** (checkbox next to Print, remembered; only for a room placed on a floor plan): an extract of the uploaded
-floor plan around the room is printed on the left of the post-its — the first sheet where the room is pinned, a window
-centred on its tag (sized from the distance to the neighbouring room tags), with the drawn limits and a red ring on the
-room. Prints the layout shown (📅 Calendar or ▥ Steps). **Parallel from a post-it:** "|| Make parallel" in the open post-it (or the small || on hover)
+Prints the layout shown (📅 Calendar or ▥ Steps) on one full page: after the scale is chosen, the post-its are made taller (and their text bigger) until the board fills the sheet. **Parallel from a post-it:** "|| Make parallel" in the open post-it (or the small || on hover)
 puts the activity in the column of the step before (temps masqué); click again to give it its own step. **Correct a name in the post-it:** in the open post-it the name is editable — Enter (or
 click elsewhere) saves it for this room only (`r.an`), Escape cancels; typing the library name back removes the room
 name; ✏ Rename still offers "everywhere". **Assign from a post-it:** the open post-it has 🏗 Company and 👷 Responsible lists (this room
