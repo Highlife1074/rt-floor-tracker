@@ -125,7 +125,15 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .acthead{margin-top:14px}.acthead h3{margin:0}.vswitch.sm button{padding:4px 10px;font-size:12px}
 .lean{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;padding:10px 4px 14px;margin:6px 0;background:repeating-linear-gradient(0deg,#f7f5ef,#f7f5ef 23px,#efece3 24px);border-radius:10px;border:1px solid #e6e1d3}
 .lpchk{font-size:12px;padding:0 4px}.lcalw{display:block}.lcal{display:grid;grid-auto-flow:row dense;align-items:start;width:max-content}
-.lcm{grid-row:1;font-weight:800;font-size:13px;padding:2px 8px 4px;border-left:2px solid #bdb396;color:var(--ink);text-transform:capitalize;position:sticky;left:0}
+.lcm{grid-row:1;font-weight:800;font-size:13px;padding:2px 0 4px;border-left:2px solid #bdb396;color:var(--ink);text-transform:capitalize;white-space:nowrap;overflow:hidden}.lcm span{position:sticky;left:0;padding:0 8px}
+.lci .pi{transform:none}.lci .pi:hover{transform:none}
+.lci.cmp .pi{padding:7px 6px 6px;font-size:11px}.lci.cmp .pi>small:not(.fstag):not(.mstag),.lci.cmp .picmt,.lci.cmp .pilk{display:none}.lci.cmp .pift{flex-wrap:wrap;gap:0 4px}
+.lci .pi.pihp{margin:0}
+.lbands .lcal+.lcal{margin-top:22px}.lci.cutr .pi{border-right:3px dashed #8a826b}.lci.cutl .pi{border-left:3px dashed #8a826b}
+.lci.mini .pi:not(.sel){writing-mode:vertical-rl;transform:rotate(180deg);padding:6px 3px;font-size:11px;min-height:96px;white-space:nowrap;border-top-width:0;border-bottom:6px solid color-mix(in srgb,var(--c) 70%,#fff);align-items:center;gap:6px}
+.lci.mini .pi:not(.sel)>small,.lci.mini .picmt,.lci.mini .pilk,.lci.mini .pift>span:last-child,.lci.mini .pi:not(.sel) .pipin,.lci.mini .pi:not(.sel) .piwip,.lci.mini .pi:not(.sel) .pistamp,.lci.mini .pi:not(.sel) .pidel,.lci.mini .pi:not(.sel) .pipar{display:none}
+.lci.mini .pift{display:block;font-weight:600}.lci.one .pi:not(.sel) .pift{display:none}.lci.mini .pi.s2:not(.sel){text-decoration:line-through}.lci.mini .pi.pib:not(.sel){outline:2px solid var(--blk)}
+.lci.cmp .pi.sel>small,.lci.mini .pi.sel>small,.lci.mini .pi.sel .pift>span{display:revert}
 .lcw{grid-row:2;font-weight:800;font-size:12px;color:var(--ink);padding:2px 8px 6px;border-left:1px solid #ddd6c3;border-bottom:1px solid #ddd6c3;white-space:nowrap}.lcw span{color:var(--mute);font-weight:700;margin-left:4px}.lcw.now{background:#ffe9a3}
 .lcw i{display:flex;font-style:normal;margin:3px -8px 0;padding:0}.lcw i b{flex:1;text-align:center;font-size:10px;font-weight:700;color:#8a826b}.lcw i b.tday{color:#fff;background:#c2410c;border-radius:3px}
 .lci{padding:8px 3px 6px 2px;min-width:0}.lcdur{display:block;height:6px;margin:3px 0 0;border-radius:3px;opacity:.75}.lci .pi{min-height:96px}.lci{position:relative}.lci:has(.pi.sel){min-height:120px}.lci .pi.sel{position:absolute;top:8px;left:6px;width:290px;z-index:6}.pied .sqpar{letter-spacing:0}.pinm{font:inherit;font-size:14px;width:calc(100% - 22px);padding:3px 6px;border:1px dashed rgba(0,0,0,.35);border-radius:4px;background:rgba(255,255,255,.7)}.pinm:focus{outline:2px solid var(--acc);background:#fff;border-style:solid}
@@ -1291,7 +1299,7 @@ const blkIcons=b=>{const n=(b.cmts||[]).filter(c=>!c.sys).length,p=(b.photos||[]
 const tcOf=(r,id)=>((r&&r.tc)||{})[id]||[];
 // LEANSEL = "roomId|stepId" of the post-it open for editing
 let ZONE=null;   // id of the zone open in the room window (zone mode: changes apply to all its rooms)
-let SEQED=false,LEANSEL=null,LEANADD=null,LEANPRINT=false;   // LEANADD = {rid, pos, par, k}: new post-it being added
+let SEQED=false,LEANSEL=null,LEANADD=null,LEANPRINT=false,LEANBANDS=1;   // LEANADD = {rid, pos, par, k}: new post-it being added
    // room window: sequence editing controls shown in the activity rows
 const TCOPEN=new Set();   // "roomId|stepId" whose comment box is unfolded in the room panel
 function tcAdd(rid,id){
@@ -2157,10 +2165,17 @@ function leanPrint(){
   const r=S.rooms[drawerRoom];if(!r)return;const fmt=($('#lpfmt')||{}).value||'A3';F.lpfmt=fmt;
   const [w,hh]=PAPER[fmt]||PAPER.A3,avail=(w-16)*96/25.4,availH=(hh-16)*96/25.4-4;
   LEANPRINT=true;const sv=LEANSEL,sa=LEANADD;LEANSEL=LEANADD=null;
-  let board;try{board=leanBoard(r,(planOf(plMode()).byRoom[r.id])||{},openBlk(r));}finally{LEANPRINT=false;LEANSEL=sv;LEANADD=sa;}
+  const PLR=(planOf(plMode()).byRoom[r.id])||{},bl=openBlk(r),mk=nb=>{LEANBANDS=nb;try{return leanBoard(r,PLR,bl);}finally{LEANBANDS=1;}};
+  let board;try{board=mk(1);}finally{LEANPRINT=false;LEANSEL=sv;LEANADD=sa;}
   const f=floorById(r.floor),t=typeById(r.type);
   let box=$('#leanprint');if(!box){box=document.createElement('div');box.id='leanprint';document.body.appendChild(box);}
-  box.innerHTML=`<style id="lpfill"></style><div class="lph"><b>${esc(r.code)}</b> ${esc(r.name)} <span>${esc(f?f.name:'')}${t?' · '+esc(t.name):''} · ${pc(progress(r))}% done · printed ${fmtLong(today())} · ${esc(S.settings.project||'')}</span></div><div class="lpwrap"><div class="lpboard">${board}</div></div>`;
+  const head=()=>`<style id="lpfill"></style><div class="lph"><b>${esc(r.code)}</b> ${esc(r.name)} <span>${esc(f?f.name:'')}${t?' · '+esc(t.name):''} · ${pc(progress(r))}% done · printed ${fmtLong(today())} · ${esc(S.settings.project||'')}</span></div><div class="lpwrap"><div class="lpboard">${board}</div></div>`;
+  box.innerHTML=head();
+  // 0) calendar: cut the timeline into the number of bands of weeks that gives the biggest post-its on the sheet
+  if(F.lcal!=='steps'&&box.querySelector('.lcal')){box.style.cssText='display:block;position:absolute;left:-99999px;top:0;width:max-content';
+    const hd0=(box.querySelector('.lph')||{}).offsetHeight||30,cw=box.querySelector('.lcal').scrollWidth,ch=box.querySelector('.lcal').scrollHeight,nW=Math.round(cw/(7*34));
+    let kb=1,zb=0;for(let i=1;i<=Math.max(1,nW);i++){const zi=Math.min(avail/(cw/i+10),availH/(hd0+ch*i+22*(i-1)+30));if(zi>zb+1e-6){zb=zi;kb=i;}}
+    if(kb>1){LEANPRINT=true;LEANSEL=LEANADD=null;try{board=mk(kb);}finally{LEANPRINT=false;LEANSEL=sv;LEANADD=sa;}box.innerHTML=head();}}
   // 1) natural size, then the number of rows that gives the biggest post-its on the sheet (step columns wrap onto k rows)
   box.style.cssText='display:block;position:absolute;left:-99999px;top:0;width:max-content';
   const L=box.querySelector('.lean');L.style.overflow='visible';const hd=(box.querySelector('.lph')||{}).offsetHeight||30;
@@ -2171,7 +2186,7 @@ function leanPrint(){
   box.classList.toggle('wrap',k>1);box.style.width=(avail/z)+'px';
   const fill=$('#lpfill'),fits=()=>hd+L.scrollHeight+8<=availH/z,mh0=108;
   const setH=(h,fs)=>{fill.textContent=`#leanprint .pi{min-height:${h}px;font-size:${fs}px}#leanprint .pi .picmt{-webkit-line-clamp:${Math.max(6,Math.floor(h/18))}}`;};
-  let lo=mh0,hi=mh0*8;setH(lo,12);
+  let lo=mh0,hi=mh0*(F.lcal==='steps'?8:2.2);setH(lo,12);
   if(fits()){for(let g=0;g<14;g++){const m=(lo+hi)/2;setH(m,Math.min(18,12*Math.sqrt(m/mh0)));if(fits())lo=m;else hi=m;}}
   const mh=lo;setH(mh,Math.min(18,12*Math.sqrt(mh/mh0)));if(!fits())setH(mh0,12);
   // laid out at z, printed at 97 % of it: the rounding of the zoom by the printer never pushes a row onto a 2nd page
@@ -2187,22 +2202,28 @@ function leanPrint(){
 const isoWeek=n=>{const t=new Date(n*864e5),day=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-day+3);const y=new Date(Date.UTC(t.getUTCFullYear(),0,4));return 1+Math.round(((t-y)/864e5-3+((y.getUTCDay()+6)%7))/7);};
 const monOf=n=>n-((dowN(n)+6)%7);
 function leanCal(r,PLR,acts,note,addNote,ro){
-  // one grid column per day: a post-it starts on its exact day; it is at least one week wide to stay readable, and the
-  // bar under it shows its real duration day by day
-  const DW=27,T=dn(today()),it=acts.map((id,i)=>({id,i,t:PLR[id]})),ok=it.filter(x=>x.t);
+  // one grid column per day: a post-it covers exactly its days, from its start to its end (short ones are shown in a
+  // compact form, the full text is in the tooltip and when it is opened); the bar under it repeats its duration.
+  // Printing can cut the timeline into LEANBANDS bands of whole weeks, one under the other (a post-it that crosses the
+  // end of a band is cut and continues at the start of the next one).
+  const DW=34,T=dn(today()),it=acts.map((id,i)=>({id,i,t:PLR[id]})),ok=it.filter(x=>x.t);
   if(!ok.length)return `<div class="lean">${acts.map(note).join('')}</div>`;
   const a0=monOf(Math.min(...ok.map(x=>x.t.s)));let nD=monOf(Math.max(...ok.map(x=>x.t.e)))+7-a0;
-  const pos=ok.map(x=>{const c=x.t.s-a0,len=x.t.e-x.t.s+1,sp=Math.max(7,len);nD=Math.max(nD,c+sp);return {...x,c,len,sp};});
-  nD=Math.ceil(nD/7)*7;const nW=nD/7;
-  let mh='',wh='';for(let d=0;d<nD;){const dt=new Date((a0+d)*864e5),m=dt.getUTCMonth(),y=dt.getUTCFullYear();let k=1;while(d+k<nD){const d2=new Date((a0+d+k)*864e5);if(d2.getUTCMonth()!==m||d2.getUTCFullYear()!==y)break;k++;}
-    mh+=`<div class="lcm" style="grid-column:${d+1} / span ${k}">${k>=4?dt.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}):''}</div>`;d+=k;}
-  for(let w=0;w<nW;w++){const n=a0+7*w;wh+=`<div class="lcw ${monOf(T)===n?'now':''}" style="grid-column:${7*w+1} / span 7">W${isoWeek(n)} <span>${fmtN(n)}</span><i>${['M','T','W','T','F','S','S'].map((l,k)=>`<b class="${n+k===T?'tday':''}">${l}</b>`).join('')}</i></div>`;}
-  const notes=pos.sort((x,y)=>x.t.s-y.t.s||x.i-y.i).map(x=>`<div class="lci" style="grid-column:${x.c+1} / span ${x.sp}">${note(x.id)}<i class="lcdur" style="width:${x.len*DW-4}px;background:${isHP(x.id)?'var(--hp)':(actById(x.id)||{}).color||'#999'}" title="${fmtN(x.t.s)}${x.len>1?' → '+fmtN(x.t.e):''} · ${x.len} day(s)"></i></div>`).join('');
-  const td=T-a0,bg=[`repeating-linear-gradient(90deg,transparent 0 ${7*DW-1}px,#cfc6ad ${7*DW-1}px ${7*DW}px)`,`repeating-linear-gradient(90deg,transparent 0 ${DW-1}px,#ebe5d6 ${DW-1}px ${DW}px)`];
-  if(td>=0&&td<nD)bg.push(`linear-gradient(#ffe48a,#ffe48a) ${td*DW}px 0/${DW}px 100% no-repeat`);
-  return `${addNote?`<div class="lcadd">${addNote}</div>`:''}<div class="lean lcalw"><div class="lcal" style="grid-template-columns:repeat(${nD},${DW}px);background:${bg.join(',')}">${mh}${wh}${notes}</div></div>
+  const pos=ok.map(x=>{const c=x.t.s-a0,len=Math.max(1,x.t.e-x.t.s+1);nD=Math.max(nD,c+len);return {...x,c,len};}).sort((x,y)=>x.t.s-y.t.s||x.i-y.i);
+  nD=Math.ceil(nD/7)*7;const nW=nD/7,nb=Math.max(1,Math.min(nW,LEANBANDS||1)),wpb=Math.ceil(nW/nb);
+  const band=(d0,d1)=>{const nd=d1-d0;let mh='',wh='';
+    for(let d=d0;d<d1;){const dt=new Date((a0+d)*864e5),m=dt.getUTCMonth(),y=dt.getUTCFullYear();let k=1;while(d+k<d1){const d2=new Date((a0+d+k)*864e5);if(d2.getUTCMonth()!==m||d2.getUTCFullYear()!==y)break;k++;}
+      mh+=`<div class="lcm" style="grid-column:${d-d0+1} / span ${k}"><span>${dt.toLocaleDateString('en-GB',k>=5?{month:'long',year:'numeric',timeZone:'UTC'}:{month:'short',timeZone:'UTC'})}</span></div>`;d+=k;}
+    for(let w=d0/7;w<d1/7;w++){const n=a0+7*w;wh+=`<div class="lcw ${monOf(T)===n?'now':''}" style="grid-column:${7*w-d0+1} / span 7">W${isoWeek(n)} <span>${fmtN(n)}</span><i>${['M','T','W','T','F','S','S'].map((l,k)=>`<b class="${n+k===T?'tday':''}">${l}</b>`).join('')}</i></div>`;}
+    const notes=pos.filter(x=>x.c<d1&&x.c+x.len>d0).map(x=>{const c=Math.max(x.c,d0),e=Math.min(x.c+x.len,d1),len=e-c,cut=(x.c<d0?' cutl':'')+(x.c+x.len>d1?' cutr':'');
+      return `<div class="lci ${len<=2?'mini':len<=4?'cmp':''} ${len===1?'one':''}${cut}" style="grid-column:${c-d0+1} / span ${len}">${note(x.id)}<i class="lcdur" style="width:${len*DW-4}px;background:${isHP(x.id)?'var(--hp)':(actById(x.id)||{}).color||'#999'}" title="${fmtN(x.t.s)}${x.len>1?' → '+fmtN(x.t.e):''} · ${x.len} day(s)"></i></div>`;}).join('');
+    const td=T-a0-d0,bg=[`repeating-linear-gradient(90deg,transparent 0 ${7*DW-1}px,#cfc6ad ${7*DW-1}px ${7*DW}px)`,`repeating-linear-gradient(90deg,transparent 0 ${DW-1}px,#ebe5d6 ${DW-1}px ${DW}px)`];
+    if(td>=0&&td<nd)bg.push(`linear-gradient(#ffe48a,#ffe48a) ${td*DW}px 0/${DW}px 100% no-repeat`);
+    return `<div class="lcal" style="grid-template-columns:repeat(${nd},${DW}px);background:${bg.join(',')}">${mh}${wh}${notes}</div>`;};
+  let cal='';for(let b=0;b<nb;b++){const d0=b*wpb*7,d1=Math.min(nD,(b+1)*wpb*7);if(d0<d1)cal+=band(d0,d1);}
+  return `${addNote?`<div class="lcadd">${addNote}</div>`:''}<div class="lean lcalw ${nb>1?'lbands':''}">${cal}</div>
     ${it.length>ok.length?`<small style="color:var(--mute)">${it.length-ok.length} post-it(s) without dates are not shown here (see ▥ Steps).</small><br>`:''}
-    <small style="color:var(--mute)">Each post-it starts on its day (M T W T F S S under the week); the bar under it shows how long it lasts. Today is highlighted. Click a post-it to edit it here${ro?'':' · ＋ Add a post-it in the toolbar · drag a post-it onto another to move it in the sequence'}.</small>`;
+    <small style="color:var(--mute)">Each post-it covers its days exactly, from its start to its end (M T W T F S S under the week); the bar under it shows how long it lasts. Short post-its are compact: hover or click for the details. Today is highlighted. Click a post-it to edit it here${ro?'':' · ＋ Add a post-it in the toolbar · drag a post-it onto another to move it in the sequence'}.</small>`;
 }
 /* the search box of the "Add an activity" picker alone (used by the new post-it) */
 function seqAdderBox(kind,id,list){

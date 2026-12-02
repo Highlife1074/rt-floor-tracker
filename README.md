@@ -77,7 +77,7 @@ drag ⋮⋮ or ↑ ↓ to re-order, **||** parallel, ✕ remove (status / commen
 ("⏳ not before" next to the duration, shown once set or with ✎ Edit sequence; `r.nb[stepId]`). They work like
 milestones: the step is planned at the earliest on the latest of these dates and shows a ◆ tag with the reason.
 **Post-its layout 📅 Calendar / ▥ Steps** (remembered): Calendar = months, ISO weeks and days (M T W T F S S) as columns: each post-it starts on its exact day
-(at least one week wide to stay readable), a coloured bar under it shows its real duration, today highlighted, "＋ Add a post-it" in
+and covers exactly its days up to its end (post-its of 3–4 days are compact, those of 1–2 days are vertical labels; hover or click for the details), a coloured bar under it shows its real duration, today highlighted, "＋ Add a post-it" in
 the toolbar; Steps = one column per step (below). Post-it text is regular weight; the dates above the columns are bold.
 **LEAN post-its view:** the room window's Activities list switches between **☰ List** and **▦ Post-its** (remembered).
 Post-its: one column per step of the sequence, left to right (parallel steps stacked in the same column, hold points
@@ -91,7 +91,7 @@ post-it lists the library activities (search; an activity already in the room is
 name + Enter to create the activity in the library. Escape / ✕ cancels. The latest comment is written on the post-it (author + text, "+n" if more).
 **🖨 Print** (post-its mode, paper A3 / A1 / A4 landscape): prints only the board with the room title, without edit
 controls, scaled to the sheet; the columns wrap onto as many rows as give the biggest post-its.
-Prints the layout shown (📅 Calendar or ▥ Steps) on one full page: after the scale is chosen, the post-its are made taller (and their text bigger) until the board fills the sheet. **Parallel from a post-it:** "|| Make parallel" in the open post-it (or the small || on hover)
+Prints the layout shown (📅 Calendar or ▥ Steps) on one full page — the Calendar is cut into bands of whole weeks, one under the other (a post-it crossing the end of a band continues on the next, dashed edge): after the scale is chosen, the post-its are made taller (and their text bigger) until the board fills the sheet. **Parallel from a post-it:** "|| Make parallel" in the open post-it (or the small || on hover)
 puts the activity in the column of the step before (temps masqué); click again to give it its own step. **Correct a name in the post-it:** in the open post-it the name is editable — Enter (or
 click elsewhere) saves it for this room only (`r.an`), Escape cancels; typing the library name back removes the room
 name; ✏ Rename still offers "everywhere". **Assign from a post-it:** the open post-it has 🏗 Company and 👷 Responsible lists (this room
