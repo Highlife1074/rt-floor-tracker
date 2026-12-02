@@ -58,6 +58,11 @@ drag ⋮⋮ or ↑ ↓ to re-order, **||** parallel, ✕ remove (status / commen
 ⚙ Planning parameters ("Not before" + "Why" columns, `a.nb` / `a.nbw`, all phases), or for one room in the room window
 ("⏳ not before" next to the duration, shown once set or with ✎ Edit sequence; `r.nb[stepId]`). They work like
 milestones: the step is planned at the earliest on the latest of these dates and shows a ◆ tag with the reason.
+**LEAN post-its view:** the room window's Activities list switches between **☰ List** and **▦ Post-its** (remembered).
+Post-its: one column per step of the sequence, left to right (parallel steps stacked in the same column, hold points
+under them), coloured by activity, with subcontractor / responsible, planned or real dates, duration, comments count,
+"not before" tag; done = crossed out with a ✓, WIP tag, red pin + outline for an open blocking point. Editors drag a
+post-it onto another to move it there (mouse); a click opens that activity in the list.
 **Rename an activity from a room:** the ✏ next to an activity name in the room panel (editors and admins) renames
 that activity in the library, so everywhere (room types, all rooms, all its phases); names must stay unique.
 **Comments on a task:** in the room panel, the 💬 button of each activity (hold points included) opens its comments for
