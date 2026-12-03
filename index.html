@@ -548,7 +548,8 @@ const PH='__p';
 const phaseOf=id=>{const m=/__p(\d+)$/.exec(mainOf(id));return m?+m[1]:1;};
 const baseOf=id=>mainOf(id).replace(/__p\d+$/,'');
 const phaseId=(aid,n)=>n>1?aid+PH+n:aid;
-function actById(id){const b=S.settings.acts.find(x=>x.id===baseOf(id));if(!b)return b;const n=phaseOf(id);
+const libAct=id=>S.settings.acts.find(x=>x.id===baseOf(id));   // the library activity of a step (all phases)
+function actById(id){const b=libAct(id);if(!b)return b;const n=phaseOf(id);
   const a=n>1?{...b,id:mainOf(id),base:b.id,phase:n,name:b.name+' – phase '+n,short:(b.short||'')+n}:b;
   if(!isHP(id))return a;return {id,main:a.id,isHp:true,name:'HP – '+a.name,short:'HP',color:a.color};}
 /* next free step id for activity aid in a sequence (phase 1, else the first unused phase number) */
@@ -568,7 +569,7 @@ const typeById=id=>S.settings.types.find(t=>t.id===id);
 const floorIdx=id=>{const i=S.settings.floors.findIndex(f=>f.id===id);return i<0?999:i;};
 /* A room's sequence is the ORDER of r.acts (copied from its template, re-orderable per room); each activity
    flagged as hold point gets its HP step right after it. */
-function roomActs(r){const o=[],seen={};(r.acts||[]).forEach(id=>{if(seen[id]||isHP(id))return;seen[id]=1;const a=S.settings.acts.find(x=>x.id===baseOf(id));if(!a)return;o.push(id);if(a.hp&&!(r.hpOff||[]).includes(id))o.push(id+HP);});return o;}
+function roomActs(r){const o=[],seen={};(r.acts||[]).forEach(id=>{if(seen[id]||isHP(id))return;seen[id]=1;const a=libAct(id);if(!a)return;o.push(id);if(a.hp&&!(r.hpOff||[]).includes(id))o.push(id+HP);});return o;}
 /* A room document read from the database, made safe to display: the id is the document's own id (a copy whose
    "id" field differs — old restore, import… — could not be opened), list / map fields of the expected shape. */
 const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -603,7 +604,7 @@ const libOrd=id=>S.settings.acts.findIndex(a=>a.id===baseOf(id))+(phaseOf(id)-1)
 /* Assignment: each activity has a default subcontractor (settings.subs id) and responsible (team member),
    overridable per room in r.asg[actId]. A hold point uses the responsible of its activity. */
 const subName=id=>{const s=(S.settings.subs||[]).find(x=>x.id===id);return s?s.name:'';};
-function asg(r,stepId){const m=mainOf(stepId),o=(r&&r.asg&&r.asg[m])||{},a=S.settings.acts.find(x=>x.id===baseOf(m))||{};return {sub:o.sub||a.sub||'',resp:o.resp||a.resp||'',ov:!!(o.sub||o.resp)};}
+function asg(r,stepId){const m=mainOf(stepId),o=(r&&r.asg&&r.asg[m])||{},a=libAct(m)||{};return {sub:o.sub||a.sub||'',resp:o.resp||a.resp||'',ov:!!(o.sub||o.resp)};}
 function asgModal(rid,aid){
   const r=S.rooms[rid],a=actById(aid),o=(r.asg&&r.asg[aid])||{},subs=S.settings.subs||[];
   modal(`<h2>${esc(r.code)} · ${esc(a.name)}</h2><p style="margin-top:0;color:var(--mute);font-size:12px">Leave “Default” to follow the activity library.</p><div class="form">
@@ -771,6 +772,7 @@ function setPath(o,path,v){const k=path.split('.');for(let i=0;i<k.length-1;i++)
 function persist(){lsSet(LSK,JSON.stringify(S));render();}
 async function runOps(ops){for(let i=0;i<ops.length;i+=400){const b=fb.writeBatch(db);ops.slice(i,i+400).forEach(([k,c,id,v])=>k==='del'?b.delete(dref(c,id)):k==='upd'?b.update(dref(c,id),v):b.set(dref(c,id),v));await b.commit();}}
 const fail=e=>{console.error(e);alert(e&&e.code==='permission-denied'?'Not saved: your account does not have the rights for this change.\n\nIf your role was just changed, or your PIN was reset, log out and log in again.':'Save failed: '+e.message);};
+const FILEMEM={};   // files kept in memory in local mode
 const store={
   saveSettings(s){if(roBlock())return;if(USE_FB)return fb.setDoc(dref('settings','main'),s).catch(fail);S.settings=s;persist();},
   setRoom(r){if(roBlock())return;if(USE_FB)return fb.setDoc(dref('rooms',r.id),r).catch(fail);S.rooms[r.id]=r;persist();},
@@ -794,9 +796,6 @@ const store={
   /* true = signed in, false = wrong PIN. Shared mode: the Firestore rules accept the session only with the right hash. */
   async login(name,pin){const k=pkey(name),h=await pinHash(name,pin),lh=simpleHash(name+pin);
     if(!USE_FB){const ok=S.pins[k]===h||(!!S.pins[name]&&S.pins[name]===lh);if(!ok)return false;if(S.pins[name]){S.pins[k]=h;delete S.pins[name];}lsSet(LSU,name);persist();return true;}
-    // while the previous (open) rules are still published the PIN document is readable: check it here as well
-    try{const d=await fb.getDoc(dref('pins',k));if(!d.exists())return false;const p=d.data();if(!(p.h===h||(p.lh&&p.lh===lh)))return false;}
-    catch(e){if(e.code!=='permission-denied')throw e;}
     try{await fb.setDoc(dref('sess',AUTH_UID),{k,h,lh,at:Date.now()});}catch(e){if(e.code==='permission-denied')return false;throw e;}
     if(!S.sess||S.sess.k!==k)onSess({k,h,lh});   // don't wait for the listener
     fb.setDoc(dref('pins',k),{h}).catch(()=>{});   // upgrade a legacy hash
@@ -805,28 +804,29 @@ const store={
   resetPin(name){const k=pkey(name);if(USE_FB){const b=fb.writeBatch(db);b.delete(dref('pins',k));b.delete(dref('pinflag',k));return b.commit().catch(fail);}
     delete S.pins[k];delete S.pins[name];persist();},
   saveSnaps(list){if(!list.length)return;if(USE_FB)return runOps(list.map(x=>['set','snapshots',x.id,x])).catch(e=>console.error(e));list.forEach(x=>{S.snaps=S.snaps.filter(y=>y.id!==x.id);S.snaps.push(x);});persist();},
-  async savePlan(fid,meta,str,prog){if(roBlock())return;const old=S.plans[fid];
-    if(USE_FB){for(let i=0;i<meta.chunks;i++){prog&&prog(i+1,meta.chunks);await fb.setDoc(dref('planchunks',`${fid}_${meta.ver}_${i}`),{d:str.slice(i*CHUNK,(i+1)*CHUNK)});}
-      await fb.setDoc(dref('plans',fid),meta);
-      if(old&&old.ver!==meta.ver)runOps(Array.from({length:old.chunks||0},(_,i)=>['del','planchunks',`${fid}_${old.ver}_${i}`])).catch(e=>console.error(e));return;}
-    PLAN.mem[fid]=str;try{localStorage.setItem('rtft_plan_'+fid,str);}catch(e){alert('Local mode: this PDF is too big to be kept in the browser and will be lost when the page is reloaded.');}
+  /* files (plan PDFs, attached documents) in 900 kB base64 parts: ft_planchunks/<pre><i> on the server,
+     localStorage <lk> in local mode */
+  async fileSave(pre,lk,str,prog){const n=Math.ceil(str.length/CHUNK);
+    if(USE_FB){for(let i=0;i<n;i++){prog&&prog(i+1,n);await fb.setDoc(dref('planchunks',pre+i),{d:str.slice(i*CHUNK,(i+1)*CHUNK)});}return n;}
+    FILEMEM[lk]=str;try{localStorage.setItem(lk,str);}catch(e){alert('Local mode: this file is too big to be kept in the browser and will be lost when the page is reloaded.');}return n;},
+  async fileLoad(pre,lk,n){
+    if(USE_FB){const ds=await Promise.all(Array.from({length:n||0},(_,i)=>fb.getDoc(dref('planchunks',pre+i))));if(!ds.length||ds.some(x=>!x.exists()))throw new Error('The file is incomplete — please upload it again.');return ds.map(x=>x.data().d).join('');}
+    const v=FILEMEM[lk]||lsGet(lk,'');if(!v)throw new Error('The file is no longer in this browser — please upload it again.');return v;},
+  fileDelOps:(pre,n)=>Array.from({length:n||0},(_,i)=>['del','planchunks',pre+i]),
+  fileForget(lk){delete FILEMEM[lk];try{localStorage.removeItem(lk);}catch(e){}},
+  async savePlan(fid,meta,str,prog){if(roBlock())return;const old=S.plans[fid];await this.fileSave(`${fid}_${meta.ver}_`,'rtft_plan_'+fid,str,prog);
+    if(USE_FB){await fb.setDoc(dref('plans',fid),meta);if(old&&old.ver!==meta.ver)runOps(this.fileDelOps(`${fid}_${old.ver}_`,old.chunks)).catch(e=>console.error(e));return;}
     S.plans[fid]=meta;persist();},
-  async loadPlanFile(fid,m){
-    if(USE_FB){const ds=await Promise.all(Array.from({length:m.chunks},(_,i)=>fb.getDoc(dref('planchunks',`${fid}_${m.ver}_${i}`))));if(ds.some(d=>!d.exists()))throw new Error('The plan file is incomplete — please upload it again.');return ds.map(d=>d.data().d).join('');}
-    const v=PLAN.mem[fid]||lsGet('rtft_plan_'+fid,'');if(!v)throw new Error('The PDF is no longer in this browser — please upload it again.');return v;},
-  async saveDocFile(id,str,prog){const n=Math.ceil(str.length/CHUNK);
-    if(USE_FB){for(let i=0;i<n;i++){prog&&prog(i+1,n);await fb.setDoc(dref('planchunks',`doc_${id}_${i}`),{d:str.slice(i*CHUNK,(i+1)*CHUNK)});}return;}
-    DOCMEM[id]=str;try{localStorage.setItem('rtft_doc_'+id,str);}catch(e){alert('Local mode: this file is too big to be kept in the browser and will be lost when the page is reloaded.');}},
-  async loadDocFile(d){if(USE_FB){const ds=await Promise.all(Array.from({length:d.chunks||0},(_,i)=>fb.getDoc(dref('planchunks',`doc_${d.id}_${i}`))));if(!ds.length||ds.some(x=>!x.exists()))throw new Error('the file is incomplete — please attach it again.');return ds.map(x=>x.data().d).join('');}
-    const v=DOCMEM[d.id]||lsGet('rtft_doc_'+d.id,'');if(!v)throw new Error('the file is no longer in this browser.');return v;},
-  delDocFile(d){if(USE_FB){if(isAdmin())runOps(Array.from({length:d.chunks||0},(_,i)=>['del','planchunks',`doc_${d.id}_${i}`])).catch(e=>console.error(e));return;}
-    delete DOCMEM[d.id];try{localStorage.removeItem('rtft_doc_'+d.id);}catch(e){}},
+  loadPlanFile(fid,m){return this.fileLoad(`${fid}_${m.ver}_`,'rtft_plan_'+fid,m.chunks);},
+  saveDocFile(id,str,prog){return this.fileSave(`doc_${id}_`,'rtft_doc_'+id,str,prog);},
+  loadDocFile(d){return this.fileLoad(`doc_${d.id}_`,'rtft_doc_'+d.id,d.chunks);},
+  delDocFile(d){if(USE_FB){if(isAdmin())runOps(this.fileDelOps(`doc_${d.id}_`,d.chunks)).catch(e=>console.error(e));return;}this.fileForget('rtft_doc_'+d.id);},
   patchPlan(fid,patch){if(roBlock())return;
     if(USE_FB){const p={};for(const k in patch)p[k]=patch[k]===null?fb.deleteField():patch[k];return fb.updateDoc(dref('plans',fid),p).catch(fail);}
     const m=S.plans[fid];if(!m)return;for(const k in patch){if(patch[k]===null){const ks=k.split('.');let o=m;for(let i=0;i<ks.length-1;i++)o=o[ks[i]]||{};delete o[ks[ks.length-1]];}else setPath(m,k,patch[k]);}persist();},
   delPlan(fid){if(roBlock())return;const m=S.plans[fid];if(!m)return;
-    if(USE_FB)return runOps([['del','plans',fid],...Array.from({length:m.chunks||0},(_,i)=>['del','planchunks',`${fid}_${m.ver}_${i}`])]).catch(fail);
-    delete PLAN.mem[fid];try{localStorage.removeItem('rtft_plan_'+fid);}catch(e){}delete S.plans[fid];persist();},
+    if(USE_FB)return runOps([['del','plans',fid],...this.fileDelOps(`${fid}_${m.ver}_`,m.chunks)]).catch(fail);
+    this.fileForget('rtft_plan_'+fid);delete S.plans[fid];persist();},
   async addRooms(rooms){if(roBlock())return;if(USE_FB)return runOps(rooms.map(r=>['set','rooms',r.id,r])).catch(fail);rooms.forEach(r=>S.rooms[r.id]=r);persist();},
   async delRooms(roomIds,blkIds){if(roBlock())return;if(USE_FB)return runOps([...roomIds.map(id=>['del','rooms',id]),...blkIds.map(id=>['del','blockers',id])]).catch(fail);roomIds.forEach(id=>delete S.rooms[id]);blkIds.forEach(id=>delete S.blockers[id]);persist();},
   async replaceAll(d){if(roBlock())return;if(d.settings)d.settings.roles=rolesOf(d.settings);
@@ -854,7 +854,6 @@ async function initFB(){
   fb=fs;
   const AU=au.getAuth(a);try{await AU.authStateReady();}catch(e){}
   AUTH_UID=AU.currentUser?AU.currentUser.uid:(await au.signInAnonymously(AU)).user.uid;   // signed in before = works offline
-  migrateLegacyPins();
   /* Phase 1 (readable before login): settings (team list), "PIN set" flags, this browser's session */
   const got={s:0,p:0,u:0};let booted=false;
   return new Promise((res,rej)=>{
@@ -881,16 +880,6 @@ function onSess(v){
   on(dref('baseline','main'),d=>{S.baseline=d.exists()?d.data():null;});
   on(fs.query(fs.collection(db,P+'log'),fs.orderBy('ts','desc'),fs.limit(400)),q=>{S.log=q.docs.map(d=>d.data());});
 }
-/* One-off move of the old PIN list (ft_auth/pins: name → weak hash, readable by everyone) to ft_pins/<key>.
-   Only possible while the previous open rules are still published; with the new rules ft_auth is unreadable. */
-async function migrateLegacyPins(){
-  try{const d=await fb.getDoc(dref('auth','pins'));if(!d.exists())return;const old=d.data(),b=fb.writeBatch(db);
-    for(const [name,lh] of Object.entries(old)){const k=pkey(name);if(!k||!lh)continue;const e=await fb.getDoc(dref('pins',k));if(e.exists())continue;
-      b.set(dref('pins',k),{lh});b.set(dref('pinflag',k),{at:Date.now()});}
-    b.delete(dref('auth','pins'));await b.commit();console.info('PINs moved to ft_pins');
-  }catch(e){if(e.code!=='permission-denied'&&e.code!=='unavailable')console.error(e);}
-}
-
 /* ===================== ACTIONS ===================== */
 /* Hold points: a step started / done while an earlier hold point of the room is not released yet */
 /* (an activity in parallel with the one carrying the hold point is not "after" it) */
@@ -1018,6 +1007,7 @@ function doRender(){
   if($('#login').classList.contains('open'))loginOk();
   if(!DATA_OK){$('#view').innerHTML='<div class="empty">Loading…</div>';return;}
   // keep settings.roles (read by the Firestore rules) in line with the team list
+  migrateActNb();
   if(isAdmin()&&!RSAVE&&JSON.stringify(S.settings.roles||{})!==JSON.stringify(rolesOf(S.settings))){RSAVE=true;saveS(()=>{});setTimeout(()=>RSAVE=false,5000);}
   const ae=document.activeElement;
   if(ae&&ae.matches&&ae.matches('[data-hold]')){pending=true;return;}
@@ -1308,7 +1298,7 @@ const blkIcons=b=>{const n=(b.cmts||[]).filter(c=>!c.sys).length,p=(b.photos||[]
 const tcOf=(r,id)=>((r&&r.tc)||{})[id]||[];
 // LEANSEL = "roomId|stepId" of the post-it open for editing
 let ZONE=null;   // id of the zone open in the room window (zone mode: changes apply to all its rooms)
-let SEQED=false,LEANSEL=null,LEANADD=null,LEANPRINT=false,LEANBANDS=1;   // LEANADD = {rid, pos, par, k}: new post-it being added
+let LEANSEL=null,LEANADD=null,LEANPRINT=false,LEANBANDS=1;   // LEANADD = {rid, pos, par, k}: new post-it being added
    // room window: sequence editing controls shown in the activity rows
 const TCOPEN=new Set();   // "roomId|stepId" whose comment box is unfolded in the room panel
 function tcAdd(rid,id){
@@ -1470,9 +1460,7 @@ function vSetup(){
       <div class="row" style="gap:4px;margin-top:4px">${rs.map(r=>`<span class="tag" title="${esc(r.name)}">${esc(r.code)} ${esc(r.name)}</span>`).join('')||'<small style="color:var(--mute)">No room yet — click ＋/− Rooms.</small>'}</div></div>`;});
   h+=`<div class="row" style="margin-top:10px"><input id="nz_name" placeholder="New zone, e.g. Pool area" style="flex:1;min-width:180px"><select id="nz_floor"><option value="">Any floor</option>${s.floors.map(f=>`<option value="${f.id}" ${F.floor===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}</select><button class="btn pri" data-act="addzone">+ Create zone</button></div></div>`;
   MK.push(['rooms',h.length]);
-  const fo=s.floors.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join(''),to=s.types.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
-  h+=`<div class="grid2"><div class="card"><h2>Add a room</h2><div class="form"><div class="row"><label>Floor<select id="nr_floor">${fo}</select></label><label>Room code<input id="nr_code" placeholder="e.g. 2.05"></label></div><label>Room name<input id="nr_name" placeholder="e.g. Master bathroom"></label><label>Room type<select id="nr_type">${to}</select></label><button class="btn pri" data-act="addroom">Add room</button></div></div>
-    <div class="card"><h2>Bulk import rooms (paste from Excel)</h2><p style="margin:0 0 8px;color:var(--mute);font-size:12px">4 columns: <b>Floor | Code | Name | Type</b>. Floor and type are matched by name (unknown floors are created, unknown types use the first type). Existing codes on the same floor are skipped.</p><textarea id="bulk" rows="6" style="width:100%" placeholder="Level 1	1.01	Living room	Apartment – dry room&#10;Level 1	1.02	Bathroom	Bathroom / WC"></textarea><button class="btn pri" data-act="bulk" style="margin-top:8px">Import</button></div></div>`;
+    h+=`<div class="card"><h2>Add rooms (paste from Excel, or type one line)</h2><p style="margin:0 0 8px;color:var(--mute);font-size:12px">One room per line, 4 columns (tab, ; or , between them): <b>Floor | Code | Name | Type</b>. Floor and type are matched by name (unknown floors are created, unknown types use the first type). Existing codes on the same floor are skipped.</p><textarea id="bulk" rows="6" style="width:100%" placeholder="Level 1	1.01	Living room	Apartment – dry room&#10;Level 1	1.02	Bathroom	Bathroom / WC"></textarea><button class="btn pri" data-act="bulk" style="margin-top:8px">Import</button> <small style="color:var(--mute)">A room missing on a floor plan: ＋ New room on the plan.</small></div>`;
   MK.push(['data',h.length]);
   h+=`<div class="card"><h2>Data</h2><div class="row"><button class="btn" data-act="xlsall">⬇ Export everything to Excel</button><button class="btn" data-act="backup">⬇ Backup (JSON)</button><label class="btn">⬆ Restore backup<input type="file" id="restore" accept=".json" hidden></label>${rooms.some(r=>r.demo)?'<button class="btn red" data-act="deldemo">Delete demo rooms</button>':''}<button class="btn red" data-act="delall">Delete all rooms</button></div></div>`;
   // one section at a time, picked from the Setup menu
@@ -1510,21 +1498,26 @@ const roomArea=r=>{const v=parseFloat(String(r.area||'').replace(',','.'));retur
 function stepDur(r,id,noOv){
   if(isHP(id))return Math.max(0,pcfg().hp);
   const ov=!noOv&&r.pdur&&+r.pdur[id];if(ov>0)return ov;
-  const a=S.settings.acts.find(x=>x.id===baseOf(id));if(!a)return 1;
+  const a=libAct(id);if(!a)return 1;
   const ar=roomArea(r);if(+a.rate>0&&ar)return Math.max(.25,Math.round(ar/a.rate*4)/4);
   return +a.dur>0?+a.dur:1;
 }
-/* Milestones (settings.milestones): e.g. a material delivery. The listed activities cannot start before its date
-   in the rooms of the listed levels / room types (empty list = all). */
+/* Date constraints (settings.milestones): e.g. a material delivery. The listed activities cannot start before its
+   date in the rooms of the listed levels / room types (empty list = all). The old per-activity "not before" (a.nb,
+   reason a.nbw) is moved into this list automatically (migrateActNb). */
 const okDate=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')&&+v.slice(0,4)>=1900;
 const msList=()=>(S.settings.milestones||[]).filter(m=>m&&okDate(m.date));
-/* Earliest start of an activity ("not before", e.g. procurement / delivery): a.nb on the library activity (all rooms,
-   all phases, reason a.nbw) and r.nb[stepId] for one room. They work like milestones: the latest date wins. */
+const msOfRoom=(r,id)=>{const b=baseOf(id);return msList().filter(m=>(m.acts||[]).includes(b)&&(!(m.floors||[]).length||m.floors.includes(r.floor))&&(!(m.types||[]).length||m.types.includes(r.type)));};
+function migrateActNb(){if(MIGNB||!isAdmin()||roBlock()||!S.settings.acts.some(a=>a.nb||a.nbw))return;MIGNB=true;
+  saveS(s=>{s.milestones=s.milestones||[];s.acts.forEach(a=>{if(okDate(a.nb))s.milestones.push({id:uid('ms'),name:a.nbw||('Not before: '+a.name),date:a.nb,acts:[a.id],floors:[],types:[]});delete a.nb;delete a.nbw;});});}
+let MIGNB=false;
+/* Earliest start of a step: the date constraints of its activity (latest date wins), its "not before" in this room
+   (r.nb[stepId]) and an open blocking point that the activity waits for. */
 function msFor(r,id){
-  if(isHP(id))return null;const b=baseOf(id),a=S.settings.acts.find(x=>x.id===b);let best=null;
+  if(isHP(id))return null;const a=libAct(id);let best=null;
   const cand=(v,m)=>{if(!okDate(v))return;const n=dn(v);if(!best||n>best.n)best={n,m};};
-  msList().forEach(m=>{if(!(m.acts||[]).includes(b))return;if((m.floors||[]).length&&!m.floors.includes(r.floor))return;if((m.types||[]).length&&!m.types.includes(r.type))return;cand(m.date,m);});
-  if(a&&a.nb)cand(a.nb,{name:a.nbw||'Not before (activity)'});
+  msOfRoom(r,id).forEach(m=>cand(m.date,m));
+  if(a&&a.nb)cand(a.nb,{name:a.nbw||'Not before (activity)'});   // until migrateActNb has run
   if(r.nb&&r.nb[id])cand(r.nb[id],{name:'Not before (this room)'});
   // open blocking point on this step with a target date, flagged "the activity waits for it": the day after
   Object.values(S.blockers||{}).forEach(x=>{if(x.status==='open'&&x.pw&&x.roomId===r.id&&x.actId===id&&okDate(x.due))cand(addDays(x.due,1),{name:'⚠ '+(x.no||'Blocking point')+' lifted '+fmtD(x.due)});});
@@ -1820,11 +1813,11 @@ function plDates(P){
       <td><details data-dk="msa_${m.id}"><summary>${nA?acts.filter(a=>(m.acts||[]).includes(a.id)).map(a=>`<span class="dot" style="background:${a.color}"></span>${esc(a.name)}`).join(', '):'<span style="color:var(--blk)">choose…</span>'}</summary><div style="display:grid;gap:1px;margin-top:4px">${acts.map(a=>chk((m.acts||[]).includes(a.id),`data-msact="${m.id}|${a.id}"`,a.name,a.color)).join('')}</div></details></td>
       <td><details data-dk="msf_${m.id}"><summary>${nF?s.floors.filter(f=>m.floors.includes(f.id)).map(f=>esc(f.name)).join(', '):'All levels'}${nT?' · '+s.types.filter(t=>m.types.includes(t.id)).map(t=>esc(t.name)).join(', '):''}</summary><div style="margin-top:4px"><small style="color:var(--mute)">Levels (none = all)</small><div class="row" style="gap:2px">${s.floors.map(f=>chk((m.floors||[]).includes(f.id),`data-msfl="${m.id}|${f.id}"`,f.name)).join('')}</div><small style="color:var(--mute)">Room types (none = all)</small><div class="row" style="gap:2px">${s.types.map(t=>chk((m.types||[]).includes(t.id),`data-msty="${m.id}|${t.id}"`,t.name)).join('')}</div></div></details></td>
       <td>${cnt(m)}</td><td>${adm?`<label class="chk"><input type="checkbox" data-msdone="${m.id}" ${m.done?'checked':''}>Received</label>`:(m.done?'✓ Received':'')}</td><td>${adm?`<button class="btn sm red" data-msdel="${m.id}" title="Delete this milestone">✕</button>`:''}</td></tr>`;}).join('');
-  return `<details class="card" data-dk="pldates"><summary><b style="font-size:16px">📅 Start dates & milestones</b> <small style="color:var(--mute)">${ms.length} milestone(s) · ${nSet} room(s) with a start date</small></summary>
-  <h3>◆ Milestones — material deliveries, handovers…</h3>
+  return `<details class="card" data-dk="pldates"><summary><b style="font-size:16px">📅 Start dates & date constraints</b> <small style="color:var(--mute)">${ms.length} date constraint(s) · ${nSet} room(s) with a start date</small></summary>
+  <h3>◆ Date constraints — material deliveries, procurement, handovers…</h3>
   <p style="margin:-4px 0 8px;color:var(--mute);font-size:12px">The chosen activities cannot start before the milestone date in the rooms concerned (levels / room types; nothing ticked = all). Move the date and the planning follows. Shown as ◆ on the Gantt.</p>
-  ${ms.length?`<div class="tbwrap"><table class="tb"><thead><tr><th>Milestone</th><th>Date</th><th>Activities it releases</th><th>Where</th><th>Rooms</th><th>Status</th><th></th></tr></thead><tbody>${msRows}</tbody></table></div>`:'<div class="empty" style="padding:6px 0">No milestone yet.</div>'}
-  ${adm?'<button class="btn sm pri" data-pg="msadd|1" style="margin-top:8px">＋ Add a milestone</button>':''}
+  ${ms.length?`<div class="tbwrap"><table class="tb"><thead><tr><th>Constraint</th><th>Date</th><th>Activities it releases</th><th>Where</th><th>Rooms</th><th>Status</th><th></th></tr></thead><tbody>${msRows}</tbody></table></div>`:'<div class="empty" style="padding:6px 0">No milestone yet.</div>'}
+  ${adm?'<button class="btn sm pri" data-pg="msadd|1" style="margin-top:8px">＋ Add a date constraint</button>':''}
   <h3 style="margin-top:16px">▸ Earliest start per room</h3>
   <p style="margin:-4px 0 8px;color:var(--mute);font-size:12px">The works of a room are not planned before this date (also editable in the room panel). Empty = level start date, or start of works.</p>
   <div class="row" style="margin-bottom:8px"><div class="chips" style="margin:0">${s.floors.map(f=>`<button class="chip ${f.id===fid?'on':''}" data-pg="psfloor|${f.id}">${esc(f.name)}</button>`).join('')}</div>
@@ -1845,8 +1838,8 @@ function plParams(){
     <div style="font-size:12px;color:var(--mute);font-weight:600">Working days<div class="row" style="gap:4px;margin-top:4px">${[1,2,3,4,5,6,0].map(d=>`<label class="chk" style="padding:0 4px"><input type="checkbox" data-pcwd="${d}" ${c.wd.map(Number).includes(d)?'checked':''} ${dis}>${wdn[d]}</label>`).join('')}</div></div></div>
   <label style="display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600">Holidays / site closed (dates, one per line or separated by commas)<textarea data-pc="hol" rows="2" style="width:100%" placeholder="2026-12-25, 2027-01-01" ${dis}>${esc(c.hol.join(', '))}</textarea></label>
   <h3>Durations per room and crews</h3><p style="margin:0 0 8px;color:var(--mute);font-size:12px">Days per room = working days one crew needs for one room (0.5 = half a day). If m²/day is set, rooms with an area (${nA}/${Object.keys(S.rooms).length} rooms have one, read from the plans) use area ÷ m²/day instead.</p>
-  <div class="tbwrap"><table class="tb"><thead><tr><th>Activity</th><th>Days per room</th><th>or m² / day</th><th>Crews max</th><th title="The activity cannot start before this date in any room (procurement, delivery…). One room can have its own date in the room window.">Not before</th><th>Why</th><th>Subcontractor</th></tr></thead><tbody>
-  ${[...s.acts].sort(byNm).map(a=>`<tr><td><span class="dot" style="background:${a.color};margin-right:6px"></span>${esc(a.name)}</td><td><input type="number" min="0" step="0.25" style="width:80px" data-pact="dur|${a.id}" value="${+a.dur>0?+a.dur:''}" placeholder="1" ${dis}></td><td><input type="number" min="0" step="1" style="width:80px" data-pact="rate|${a.id}" value="${+a.rate>0?+a.rate:''}" placeholder="—" ${dis}></td><td><input type="number" min="0" step="1" style="width:70px" data-pact="crews|${a.id}" value="${+a.crews>0?+a.crews:''}" placeholder="∞" ${dis}></td><td><input type="date" data-hold data-pactnb="${a.id}" value="${esc(a.nb||'')}" ${dis}></td><td><input data-hold data-pactnbw="${a.id}" value="${esc(a.nbw||'')}" placeholder="e.g. tiles delivery" style="width:150px" ${dis}></td><td>${esc(subName(a.sub)||'—')}</td></tr>`).join('')}</tbody></table></div>
+  <div class="tbwrap"><table class="tb"><thead><tr><th>Activity</th><th>Days per room</th><th>or m² / day</th><th>Crews max</th><th>Subcontractor</th></tr></thead><tbody>
+  ${[...s.acts].sort(byNm).map(a=>`<tr><td><span class="dot" style="background:${a.color};margin-right:6px"></span>${esc(a.name)}</td><td><input type="number" min="0" step="0.25" style="width:80px" data-pact="dur|${a.id}" value="${+a.dur>0?+a.dur:''}" placeholder="1" ${dis}></td><td><input type="number" min="0" step="1" style="width:80px" data-pact="rate|${a.id}" value="${+a.rate>0?+a.rate:''}" placeholder="—" ${dis}></td><td><input type="number" min="0" step="1" style="width:70px" data-pact="crews|${a.id}" value="${+a.crews>0?+a.crews:''}" placeholder="∞" ${dis}></td><td>${esc(subName(a.sub)||'—')}</td></tr>`).join('')}</tbody></table></div>
   <h3>Floor start dates</h3><div class="row">${s.floors.map(f=>`<label style="display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600">${esc(f.name)}<input type="date" data-hold data-pfstart="${f.id}" value="${esc(f.start||'')}" ${dis}></label>`).join('')}</div>
   <h3>Baseline</h3><div class="row">${B&&B.t?`Saved ${fmtLong(ymd(new Date(B.at)))} by ${esc(B.by||'')} (${B.mode==='lev'?'leveled':'as soon as possible'} plan, finish ${fmtN(B.end)})`:'No baseline: save the plan once it is agreed, to see the drift (late rooms, late steps) afterwards.'}
     ${adm?`<button class="btn sm pri" data-pg="basesave|1">📌 Save the ${plMode()==='lev'?'leveled':'ASAP'} plan as baseline</button>${B&&B.t?'<button class="btn sm red" data-pg="basedel|1">Remove baseline</button>':''}`:''}</div>
@@ -1905,8 +1898,6 @@ document.addEventListener('change',e=>{
   if(d.plrange!==undefined){F.pldate=+t.value;render();return;}
   if(d.pgsel){F[d.pgsel]=d.pldn!==undefined?(t.value?dn(t.value):''):t.value;render();return;}
   if(d.pact){const [k,id]=d.pact.split('|'),v=parseFloat(t.value);planSetActs(a=>{if(a.id!==id)return;if(v>0)a[k]=v;else delete a[k];});return;}
-  if(d.pactnb!==undefined){saveS(s=>{const a=s.acts.find(x=>x.id===d.pactnb);if(!a)return;if(okDate(t.value))a.nb=t.value;else delete a.nb;});return;}
-  if(d.pactnbw!==undefined){saveS(s=>{const a=s.acts.find(x=>x.id===d.pactnbw);if(!a)return;const v=t.value.trim();if(v)a.nbw=v;else delete a.nbw;});return;}
   if(d.pfstart){saveS(s=>{const f=s.floors.find(x=>x.id===d.pfstart);if(f){if(t.value)f.start=t.value;else delete f.start;}});return;}
   if(d.pcwd!==undefined){const l=[...document.querySelectorAll('[data-pcwd]')].filter(x=>x.checked).map(x=>+x.dataset.pcwd);if(!l.length){alert('Keep at least one working day.');t.checked=true;return;}saveS(s=>{s.planCfg={...(s.planCfg||{}),wd:l};});return;}
   if(d.pc){let v=t.value.trim();if(d.pc==='hol'){const bad=[];v=v.split(/[\s,;]+/).filter(Boolean).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)||(bad.push(x),false));if(bad.length)alert('Ignored (use YYYY-MM-DD): '+bad.join(', '));}
@@ -2014,7 +2005,7 @@ function vWeekly(){
    them quickly in coordination meetings. r.docs / zone.docs = [{id, kind:'ref'|'file', title, no (plan number / rev),
    url (link of a reference), act (activity of the room, optional), name, type, size, chunks, at, by}].
    File contents: base64 in 900 kB parts in ft_planchunks/doc_<id>_<i> (same collection and rules as the floor plans). */
-const DOCMAX=15*1024*1024,DOCMEM={};
+const DOCMAX=15*1024*1024;
 const zoneDocs=r=>{const z=r&&r.zone&&zoneById(r.zone);return z&&Array.isArray(z.docs)?z.docs.filter(isObj).map(d=>({...d,zid:z.id})):[];};
 const roomDocs=r=>(r&&Array.isArray(r.docs)?r.docs:[]).filter(isObj);
 const docsOf=r=>[...roomDocs(r),...zoneDocs(r)];
@@ -2109,41 +2100,30 @@ function renderDrawer0(){
   const BX=new Set(hpBreach(r).map(x=>x.id)),PLR=(planOf(plMode()).byRoom[r.id])||{},BLR=S.baseline&&S.baseline.t?S.baseline.t[r.id]:null,pend=Object.values(PLR).length?Math.max(...Object.values(PLR).map(x=>x.e)):null;
   let h=`${zoneBanner(r)}<div class="dh"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800">${esc(r.code)} <span style="font-weight:500">${esc(r.name)}</span></div><div style="color:var(--mute);font-size:12px">${esc(f?f.name:'')} · ${esc(t?t.name:'—')}${r.area?' · '+esc(r.area):''}${r.zone&&zoneById(r.zone)&&ZONE!==r.zone?` · <a href="#" class="lnk" data-zopen="${r.zone}" title="Open the zone: plan all its rooms at once">🧩 ${esc(zoneById(r.zone).name)}</a>`:''}${(()=>{const o=[...new Set(pinSheets(r).filter(m=>m.floor!==r.floor).map(m=>floorById(m.floor)?.name).filter(Boolean))];return o.length?` · <span class="tag" style="background:#e8f0fe;color:var(--hp)">⇕ double height, also on ${esc(o.join(', '))}</span>`:'';})()}${pinSheets(r).length?` · <a href="#" class="lnk" data-showpin="${r.id}">📐 Show on plan</a>`:''}</div></div><button class="btn" data-act="close">✕ Close</button></div>
     <div class="row" style="margin-top:8px"><div class="bar" style="max-width:none"><i style="width:${pc(p)}%"></i></div><b>${pc(p)}%</b></div>
-    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actName(n))}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db ${F.rlv==='lean'?'leanmode':''}"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><div class="vswitch sm" title="How the sequence is shown">${[['list','☰ List'],['lean','▦ Post-its']].map(([k,l])=>`<button class="${(F.rlv==='lean'?'lean':'list')===k?'on':''}" data-rlv="${k}">${l}</button>`).join('')}</div>${F.rlv==='lean'?`<div class="vswitch sm" title="Post-its layout">${[['cal','📅 Calendar'],['steps','▥ Steps']].map(([k,l])=>`<button class="${(F.lcal==='steps'?'steps':'cal')===k?'on':''}" data-lcal="${k}">${l}</button>`).join('')}</div>${F.lcal!=='steps'&&!isRO()?`<button class="btn sm" data-leanadd="${cleanSeq(r.acts).length}|0|-9" title="Add a post-it at the end of the sequence">＋ Add a post-it</button>`:''}`:''}<span class="sp"></span>${F.rlv==='lean'?`<select id="lpfmt" title="Paper size (landscape)">${['A3','A1','A4'].map(x=>`<option ${(F.lpfmt||'A3')===x?'selected':''}>${x}</option>`).join('')}</select><button class="btn sm" data-act="leanprint" title="Print the post-its board of this room (the layout shown: Calendar or Steps)">🖨 Print</button>`:''}${isRO()||F.rlv==='lean'?'':`<button class="btn sm ${SEQED?'pri':''}" data-act="seqed" title="Re-order, add, remove activities, set parallel steps and hold points — here, in this list">${SEQED?'✓ Done editing':'✎ Edit sequence'}</button>`}</div>`;
-  if(!acts.length)h+=`<div class="empty">No activity in this room yet.${isRO()?'':' Click “✎ Edit sequence” to add some.'}</div>`;
-  const SQ=cleanSeq(r.acts),LEAN=F.rlv==='lean',ED=SEQED&&!isRO()&&!LEAN;let gn=0;
+    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actName(n))}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db ${F.rlv==='lean'?'leanmode':''}"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><div class="vswitch sm" title="How the sequence is shown">${[['list','☰ List'],['lean','▦ Post-its']].map(([k,l])=>`<button class="${(F.rlv==='lean'?'lean':'list')===k?'on':''}" data-rlv="${k}">${l}</button>`).join('')}</div>${F.rlv==='lean'?`<div class="vswitch sm" title="Post-its layout">${[['cal','📅 Calendar'],['steps','▥ Steps']].map(([k,l])=>`<button class="${(F.lcal==='steps'?'steps':'cal')===k?'on':''}" data-lcal="${k}">${l}</button>`).join('')}</div>${F.lcal!=='steps'&&!isRO()?`<button class="btn sm" data-leanadd="${cleanSeq(r.acts).length}|0|-9" title="Add a post-it at the end of the sequence">＋ Add a post-it</button>`:''}`:''}<span class="sp"></span>${F.rlv==='lean'?`<select id="lpfmt" title="Paper size (landscape)">${['A3','A1','A4'].map(x=>`<option ${(F.lpfmt||'A3')===x?'selected':''}>${x}</option>`).join('')}</select><button class="btn sm" data-act="leanprint" title="Print the post-its board of this room (the layout shown: Calendar or Steps)">🖨 Print</button>`:''}${isRO()||F.rlv==='lean'?'':`<small style="color:var(--mute)">Site checklist — plan durations, links and order in <a href="#" class="lnk" data-rlv="lean">▦ Post-its</a></small>`}</div>`;
+  if(!acts.length)h+=`<div class="empty">No activity in this room yet.${isRO()?'':' Open “▦ Post-its” to add some.'}</div>`;
+  const LEAN=F.rlv==='lean';
   if(LEAN&&acts.length)h+=leanBoard(r,PLR,bl);
   (LEAN?[]:acts).forEach(id=>{
     const a=actById(id),hp=!!a.isHp,o=(r.st||{})[id]||{},sv=o.s||0,b=bl.filter(x=>x.actId===id);
     const dIn=k=>`<input type="date" class="dt" data-hold data-sdate="${r.id}|${id}|${k}" value="${o[k]||o.d||''}" title="Change date if the work was done on another day">`;
     const meta=sv===2?`${hp?'Released':'Done'} ${dIn('dd')}${o.by?' · '+esc(o.by):''}`:sv===1?`${hp?'Requested':'Started'} ${dIn('ds')}${o.by?' · '+esc(o.by):''}`:'';
     const words=hp?['Pending','Req.','Released']:['To do','WIP','Done'],pt=PLR[id],bt=BLR&&BLR[id],tcs=tcOf(r,id),tl=tcs[tcs.length-1];
-    const pdIn=!hp&&sv!==2&&!isRO()?` <input type="number" class="dt pdur" data-hold min="0" step="0.25" data-pdur="${r.id}|${id}" value="${+(r.pdur||{})[id]>0?+(r.pdur||{})[id]:''}" placeholder="${stepDur(r,id,true)} d" title="Duration in this room, in working days (empty = ${stepDur(r,id,true)} d from the activity library${roomArea(r)&&+a.rate>0?' and the room area':''})">`:'';
-    const lnb=(S.settings.acts.find(x=>x.id===baseOf(id))||{}).nb,rnb=(r.nb||{})[id]||'';
-    const rfs=(r.fs||{})[id]||'',fsIn=!hp&&sv===0&&(rfs||SEQED)&&!isRO()?` <span class="nbin" title="Force the start of this activity on this date in this room (e.g. hypothesis that a blocking point is lifted): the planning starts it that day, whatever the steps before, the not-before dates and crew limits">⚑ start on <input type="date" class="dt" data-hold data-rfs="${r.id}|${id}" value="${esc(rfs)}"></span>`:'';
-    const nbIn=!hp&&sv===0&&(rnb||SEQED)&&!isRO()?` <span class="nbin" title="This activity cannot start before this date in this room (procurement, delivery…)${lnb?' — activity date for all rooms: '+fmtD(lnb):''}">⏳ not before <input type="date" class="dt" data-hold data-rnb="${r.id}|${id}" value="${esc(rnb)}"></span>`:'';
     const ptxt=pt&&sv!==2?` <span class="pdates" title="Planned (${plMode()==='lev'?'leveled':'as soon as possible'})${bt?' — baseline '+fmtN(bt[0])+' → '+fmtN(bt[1]):''}">📅 ${fmtN(pt.s)}${pt.e!==pt.s?'–'+fmtN(pt.e):''}${bt&&pt.e>bt[1]?` <b class="overdue">+${pt.e-bt[1]}d</b>`:''}</span>${pt.fs!=null&&!pt.sv?' <span class="fstag" title="Start forced on this date">⚑ forced</span>':pt.ms&&!pt.sv?` <span class="mstag" title="Cannot start before ${fmtN(pt.ms)}">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</span>`:''}`:'';
-    // sequence editing, in the same row: drag / number, then || ↑ ↓ ✕ (and the HP switch) at the end of the row
-    const qi=hp?-1:SQ.indexOf(id),par=!hp&&isParStep(r,id);if(!hp&&!par)gn++;
-    const edL=ED&&!hp?`<span class="sqn">${par?'||':gn}</span><span class="grip" draggable="true" title="Drag to re-order">⋮⋮</span>`:'';
-    const edR=!ED?'':hp?`<div class="sqctl"><button class="btn sm red" data-rhpoff="${r.id}|${mainOf(id)}" title="Remove this hold point from this room">✕</button></div>`
-      :`<div class="sqctl">${a.hp&&(r.hpOff||[]).includes(id)?`<button class="btn sm" data-rhpon="${r.id}|${id}" title="Put the hold point back after this activity">+ ◆ HP</button>`:''}${qi>0?`<button class="btn sm sqpar ${par?'on':''}" data-sqpar="room|${r.id}|${id}" title="${par?'Runs in parallel with the step above (temps masqué) — click to put it after':'Run it in parallel with the step above (temps masqué)'}">||</button>`:''}<button class="btn sm" data-sqmv="room|${r.id}|${qi}|-1" ${qi>0?'':'disabled'} title="Move up">↑</button><button class="btn sm" data-sqmv="room|${r.id}|${qi}|1" ${qi<SQ.length-1?'':'disabled'} title="Move down">↓</button><button class="btn sm red" data-sqrm="room|${r.id}|${qi}" title="Remove from this room's sequence">✕</button></div>`;
-    h+=`<div data-step="${id}" class="arow ${hp?'hp':''} ${b.length?'blk':''} ${ED?'ed':''} ${ED&&par?'par':''}" ${ED&&!hp?`data-sqdrag="room|${r.id}|${qi}"`:''}>${edL}${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(stepName(r,id))}${ownName(r,id)?`<span class="owntag" title="Name for this room only — library name: ${esc(a.name)}">✎ this room</span>`:''}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${r.id}|${id}">✏</button>`}`}<small>${meta}${ptxt}${pdIn}${nbIn}${fsIn}${!hp?brTag(r,id):''}${ED&&!hp?` <button class="btn sm lkadd" data-pred="${r.id}|${id}" title="Choose the activities it starts after (parallel branch)">⛓ starts after…</button>`:''}${ED&&!hp?` <button class="btn sm lkadd" data-lkadd="${r.id}|${id}" title="Add a link with a delay: this activity waits n days after the end of another one (e.g. screed drying)">🔗 + link</button>`:''}${lkTags(r,id,ED)}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
+    h+=`<div data-step="${id}" class="arow ${hp?'hp':''} ${b.length?'blk':''}">${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(stepName(r,id))}${ownName(r,id)?`<span class="owntag" title="Name for this room only — library name: ${esc(a.name)}">✎ this room</span>`:''}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${r.id}|${id}">✏</button>`}`}<small>${meta}${ptxt}${!hp?brTag(r,id):''}${lkTags(r,id,false)}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
       ${zoneStTxt(r,id)}<div class="seg">${[0,1,2].map(k=>`<button class="${sv===k?'on'+k:''} ${hp?'hpb':''}" data-set="${r.id}|${id}|${k}">${words[k]}</button>`).join('')}</div>
       <button class="btn sm tcbtn ${tcs.length?'has':''}" title="Comments on this activity in this room" data-tcopen="${r.id}|${id}">💬${tcs.length?' '+tcs.length:''}</button>
-      <button class="btn sm blkbtn" title="Raise a blocking point on this activity" data-newblk="${r.id}|${id}">⚠ Block</button>${edR}</div>`;
+      <button class="btn sm blkbtn" title="Raise a blocking point on this activity" data-newblk="${r.id}|${id}">⚠ Block</button></div>`;
     if(TCOPEN.has(r.id+'|'+id))h+=`<div class="tcbox"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${isRO()?'':`<textarea data-hold data-tctxt="${r.id}|${id}" rows="2" style="flex:1" placeholder="Comment on ${esc(hp?'this hold point':a.name)} in ${esc(r.code)}… (Ctrl+Enter = add)"></textarea><button class="btn sm pri" data-tcadd="${r.id}|${id}">Add</button>`}</div>
       <div class="cmts">${tcs.length?[...tcs].sort((x,y)=>y.ts-x.ts).map(c=>`<div class="cmt"><small>${new Date(c.ts).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${esc(c.by||'')}</small><div>${esc(c.txt)}</div>${!isRO()&&(isAdmin()||c.by===user())?`<button class="tcx" title="Delete this comment" data-tcdel="${r.id}|${id}|${c.ts}">✕</button>`:''}</div>`).join(''):'<small style="color:var(--mute)">No comment yet.</small>'}</div></div>`;
   });
   const allb=Object.values(S.blockers).filter(b=>b.roomId===r.id).sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1));
-  if(ED){const tp=typeById(r.type),same=tp&&cleanSeq(tp.acts).join('|')===SQ.join('|');
-    h+=`<div class="seqed roomadd">${seqAdder('room',r.id,r.acts)}<div class="row" style="margin-top:8px"><small style="color:var(--mute)">${tp?(same?`✓ Same sequence as the room type “${esc(tp.name)}”.`:`✎ Customized for this room (room type “${esc(tp.name)}”).`):'No room type.'}</small><span class="sp"></span><span class="row" style="gap:6px;flex-wrap:nowrap;white-space:nowrap">Reset from template: <select id="tplsel">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="btn sm" data-act="applytpl">Apply</button></span></div></div>`;}
   h+=`</div><div class="dside"><h3>Blocking points</h3>`;
   h+=allb.length?allb.map(b=>{const a=b.actId&&actById(b.actId);return `<div class="bcard ${b.status}"><div class="row"><b>${esc(b.no)}</b>${b.status==='open'?prioTag(b)+stTag(b):''}<span class="tag">${esc(b.cat)}</span>${a?`<span class="tag">${esc(a.name)}</span>`:''}<span class="sp"></span>${b.status==='open'?`<button class="btn sm" data-closeblk="${b.id}">✓ Resolve</button>`:`<span class="tag green">Resolved ${fmtD(b.closed)}</span>`}<button class="btn sm" data-editblk="${b.id}">Edit</button></div><div style="margin:4px 0">${esc(b.title)}${blkIcons(b)}</div><small>Responsible: ${esc(b.owner||'—')} · raised ${fmtD(b.raised)}${b.due?' · target '+fmtD(b.due):''}</small></div>`;}).join(''):'<div class="empty">None 👍</div>';
   h+=`<button class="btn" data-newblk="${r.id}|">+ Raise blocking point</button>`;
   h+=docsHtml(r);
   h+=`<h3>Notes</h3><textarea data-hold data-rnote="${r.id}" ${isRO()?'readonly':''} rows="3" style="width:100%" placeholder="Site remarks, access, materials…">${esc(r.note||'')}</textarea>`;
-  h+=`<details data-dk="room_det" class="rwonly" style="margin-top:6px"><summary><b>Room details</b></summary><div class="form" style="margin-top:8px"><div class="row"><label>Code<input data-hold id="rd_code" value="${esc(r.code)}"></label><label>Floor<select id="rd_floor">${s.floors.map(x=>`<option value="${x.id}" ${x.id===r.floor?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div><label>Name<input data-hold id="rd_name" value="${esc(r.name)}"></label><label>Type<select id="rd_type">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label>Zone<select id="rd_zone"><option value="">— no zone —</option>${zonesL().map(z=>`<option value="${z.id}" ${z.id===r.zone?'selected':''}>${esc(z.name)}</option>`).join('')}</select></label><div class="row"><label>Area (m²)<input data-hold id="rd_area" value="${esc(r.area||'')}" placeholder="e.g. 24.5 m²"></label></div><div class="row"><button class="btn pri" data-act="saveroom">Save details</button><span class="sp"></span><button class="btn red" data-act="delroom">Delete room</button></div></div></details></div></div>`;
+  h+=`<details data-dk="room_det" class="rwonly" style="margin-top:6px"><summary><b>Room details</b></summary><div class="form" style="margin-top:8px"><div class="row"><label>Code<input data-hold id="rd_code" value="${esc(r.code)}"></label><label>Floor<select id="rd_floor">${s.floors.map(x=>`<option value="${x.id}" ${x.id===r.floor?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div><label>Name<input data-hold id="rd_name" value="${esc(r.name)}"></label><label>Type<select id="rd_type">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label>Zone<select id="rd_zone"><option value="">— no zone —</option>${zonesL().map(z=>`<option value="${z.id}" ${z.id===r.zone?'selected':''}>${esc(z.name)}</option>`).join('')}</select></label><div class="row"><label>Area (m²)<input data-hold id="rd_area" value="${esc(r.area||'')}" placeholder="e.g. 24.5 m²"></label></div><div class="row"><button class="btn pri" data-act="saveroom">Save details</button><span class="sp"></span><button class="btn red" data-act="delroom">Delete room</button></div><div class="row" style="margin-top:8px;gap:6px"><small style="color:var(--mute)">${(()=>{const tp=typeById(r.type);return tp?(cleanSeq(tp.acts).join('|')===cleanSeq(r.acts).join('|')?`✓ Same sequence as the room type “${esc(tp.name)}”.`:`✎ Sequence customized for this room (type “${esc(tp.name)}”).`):'No room type.';})()}</small><span class="sp"></span>Reset sequence from template: <select id="tplsel">${s.types.map(x=>`<option value="${x.id}" ${x.id===r.type?'selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="btn sm" data-act="applytpl">Apply</button></div></div></details></div></div>`;
   const FK=['data-pdur','data-sdate','data-set','data-rnote','data-tctxt','data-rnb','data-rfs','data-tcadd','data-pname'],fk=ae&&D.contains(ae)&&FK.find(k=>ae.hasAttribute(k)),fv=fk&&ae.getAttribute(fk);
   const lsl=(D.querySelector('.lean')||{}).scrollLeft||0;
   D.innerHTML=h;
@@ -2180,19 +2160,19 @@ const piPar=(r,id,hp,big)=>{if(isRO()||LEANPRINT||hp||isBranch(r,id))return '';c
   return big?`<button class="btn sm sqpar ${on?'on':''}" data-sqpar="room|${r.id}|${id}" title="${tt}">|| ${on?'Parallel ✓':'Make parallel'}</button>`:`<button class="pipar ${on?'on':''}" data-sqpar="room|${r.id}|${id}" title="${tt}">||</button>`;};
 /* Subcontractor / responsible of a step for this room (r.asg[stepId]; "Default" = the activity library's) */
 function piAsg(r,id,hp,ro){
-  const m=mainOf(id),o=(r.asg&&r.asg[m])||{},lib=S.settings.acts.find(x=>x.id===baseOf(m))||{},dis=ro?'disabled':'';
+  const m=mainOf(id),o=(r.asg&&r.asg[m])||{},lib=libAct(m)||{},dis=ro?'disabled':'';
   const sub=hp?'':`<label>🏗 Company<select data-pasg="${r.id}|${m}|sub" ${dis}><option value="">Default${lib.sub?': '+esc(subName(lib.sub)):' (none)'}</option>${[...(S.settings.subs||[])].sort((x,y)=>ABC(x.name,y.name)).map(x=>`<option value="${x.id}" ${o.sub===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}${ro?'':'<option value="__new">＋ New subcontractor…</option>'}</select></label>`;
   const resp=`<label>👷 ${hp?'Inspection by':'Responsible'}<select data-pasg="${r.id}|${m}|resp" ${dis}><option value="">Default${lib.resp?': '+esc(lib.resp):' (none)'}</option>${people().map(p=>`<option value="${esc(p.name)}" ${o.resp===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;
   return `<div class="piasg">${sub}${resp}</div>`;
 }
 function leanEdit(r,id,o,sv,hp,a,b){
-  const ro=isRO(),words=hp?['Pending','Req.','Released']:['To do','WIP','Done'],tcs=tcOf(r,id),g=asg(r,id),lnb=(S.settings.acts.find(x=>x.id===baseOf(id))||{}).nb;
+  const ro=isRO(),words=hp?['Pending','Req.','Released']:['To do','WIP','Done'],tcs=tcOf(r,id),g=asg(r,id),lnb=hp?'':msOfRoom(r,id).map(m=>m.date).sort().pop()||'';
   const dIn=k=>`<input type="date" class="dt" data-hold data-sdate="${r.id}|${id}|${k}" value="${o[k]||o.d||''}" ${ro?'disabled':''}>`;
   return `<div class="pied">
     <div class="seg">${[0,1,2].map(k=>`<button class="${sv===k?'on'+k:''} ${hp?'hpb':''}" data-set="${r.id}|${id}|${k}" ${ro?'disabled':''}>${words[k]}</button>`).join('')}</div>
     ${sv===2?`<label>${hp?'Released':'Done'} ${dIn('dd')}</label>`:sv===1?`<label>${hp?'Requested':'Started'} ${dIn('ds')}</label>`:''}
     ${!hp&&sv!==2?`<label>Duration <input type="number" class="dt pdur" data-hold min="0" step="0.25" data-pdur="${r.id}|${id}" value="${+(r.pdur||{})[id]>0?+(r.pdur||{})[id]:''}" placeholder="${stepDur(r,id,true)} d" ${ro?'disabled':''}> d</label>`:''}
-    ${!hp&&sv===0?`<label title="${lnb?'Activity date for all rooms: '+fmtD(lnb):'Procurement, delivery…'}">⏳ Not before <input type="date" class="dt" data-hold data-rnb="${r.id}|${id}" value="${esc((r.nb||{})[id]||'')}" ${ro?'disabled':''}></label>
+    ${!hp&&sv===0?`<label title="${lnb?'Date constraint of the activity: '+fmtD(lnb):'Procurement, delivery…'}">⏳ Not before <input type="date" class="dt" data-hold data-rnb="${r.id}|${id}" value="${esc((r.nb||{})[id]||'')}" ${ro?'disabled':''}></label>
       <label title="Force the start on this date (hypothesis, e.g. blocking point lifted): whatever the steps before, the not-before dates and crew limits">⚑ Start on <input type="date" class="dt" data-hold data-rfs="${r.id}|${id}" value="${esc((r.fs||{})[id]||'')}" ${ro?'disabled':''}></label>`:''}
     ${hp?'':`<div class="pilk">${lkTags(r,id,!ro)}${ro?'':`<button class="btn sm lkadd" data-lkadd="${r.id}|${id}" title="This activity waits n days after the end of another one (e.g. screed drying)">🔗 + link</button>`}</div>`}
     ${piAsg(r,id,hp,ro)}
@@ -2370,7 +2350,7 @@ const brTag=(r,id)=>{const p=predOf(r)[id];return p?`<span class="brtag" title="
 
 /* Rename an activity from a room: for this room only (r.an[stepId], default) or everywhere (library name) */
 function renameModal(rid,sid){
-  const r=S.rooms[rid],a=S.settings.acts.find(x=>x.id===baseOf(sid));if(!r||!a)return;const lib=actName(sid),cur=stepName(r,sid);
+  const r=S.rooms[rid],a=libAct(sid);if(!r||!a)return;const lib=actName(sid),cur=stepName(r,sid);
   const n=Object.values(S.rooms).filter(x=>(x.acts||[]).some(y=>baseOf(y)===a.id)).length;
   modal(`<h2>✏ Rename “${esc(cur)}”</h2><div class="form"><label>New name<input id="rn_v" value="${esc(cur)}"></label>
     <label class="chk"><input type="radio" name="rn_w" value="room" checked>Only in <b>${esc(r.code)}</b> ${esc(r.name)}</label>
@@ -2557,9 +2537,6 @@ const ACT={
   addzone:()=>{if(roBlock())return;const n=$('#nz_name').value.trim();if(!n)return alert('Give the zone a name, e.g. Pool area.');const id=uid('z'),fl=$('#nz_floor').value;
     saveS(s=>{(s.zones=Array.isArray(s.zones)?s.zones:[]).push({id,name:n,floor:fl,sync:false});});setTimeout(()=>zoneRoomsModal(id),300);},
   addtype:()=>{const n=prompt('Room type name (e.g. Spa / Pool area):');if(!n)return;saveS(s=>s.types.push({id:uid('t'),name:n.trim(),acts:[]}));},
-  addroom:()=>{const code=$('#nr_code').value.trim(),name=$('#nr_name').value.trim(),floor=$('#nr_floor').value,type=$('#nr_type').value;if(!code)return alert('Room code is required.');
-    if(Object.values(S.rooms).some(r=>r.floor===floor&&r.code===code))return alert('This code already exists on this floor.');
-    store.setRoom({id:uid('r'),floor,code,name,type,acts:[...(typeById(type)?.acts||[])],st:{},note:''});},
   bulk:()=>{
     const txt=$('#bulk').value.trim();if(!txt)return;const s=JSON.parse(JSON.stringify(S.settings));const nr=[];let skip=0;
     txt.split(/\r?\n/).forEach(line=>{const c=line.split(line.includes('\t')?'\t':line.includes(';')?';':',').map(x=>x.trim());if(c.length<2||!c[1]||/^floor$/i.test(c[0]))return;
@@ -2575,7 +2552,6 @@ const ACT={
   deldemo:()=>{const ids=Object.values(S.rooms).filter(r=>r.demo).map(r=>r.id);if(!confirm(`Delete ${ids.length} demo rooms and their blocking points?`))return;store.delRooms(ids,Object.values(S.blockers).filter(b=>ids.includes(b.roomId)).map(b=>b.id));},
   delall:()=>{if(prompt('This deletes ALL rooms and blocking points. Type DELETE to confirm:')!=='DELETE')return;store.delRooms(Object.keys(S.rooms),Object.keys(S.blockers));},
   leanprint:()=>leanPrint(),
-  seqed:()=>{SEQED=!SEQED;renderDrawer();},
   applytpl:()=>{const r=S.rooms[drawerRoom],t=typeById($('#tplsel').value);if(!t||!confirm(`Replace this room's sequence with the “${t.name}” template? Statuses already entered are kept.`))return;store.patchRoom(r.id,{acts:[...t.acts],type:t.id,par:null});},
   saveroom:()=>{const r=S.rooms[drawerRoom],code=$('#rd_code').value.trim();if(!code)return alert('Code is required.');document.activeElement.blur();const type=$('#rd_type').value,p={code,name:$('#rd_name').value.trim(),floor:$('#rd_floor').value,type,area:$('#rd_area').value.trim(),zone:($('#rd_zone')||{}).value||null};
     const t=type!==r.type?typeById(type):null;if(t&&confirm(`Type changed to “${t.name}”.\n\nAlso replace this room's sequence with the template of this type? (Statuses already entered are kept.)`))p.acts=cleanSeq(t.acts);
@@ -2715,7 +2691,7 @@ document.addEventListener('keydown',e=>{
    where it appears. Positions placed by hand are never overwritten by a later detection. */
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const CHUNK=900000,ZOOMS=[1,1.5,2,3,4,6];
-const PLAN={draw:false,cur:[],lsel:null,tmode:false,ttype:'',multi:false,msel:new Set(),dmode:false,dsel:new Set(),tseq:true,box:null,shown:[],img:{},busy:{},pdf:{},mem:{},edit:false,place:null,sel:null,drag:null,fid:null,pid:null,flash:null,imp:null};
+const PLAN={draw:false,cur:[],lsel:null,tmode:false,ttype:'',multi:false,msel:new Set(),dmode:false,dsel:new Set(),tseq:true,box:null,shown:[],img:{},busy:{},pdf:{},edit:false,place:null,sel:null,drag:null,fid:null,pid:null,flash:null,imp:null};
 let pdfjsP=null;
 function pdfjs(){
   if(!pdfjsP)pdfjsP=new Promise((res,rej)=>{if(window.pdfjsLib)return res(window.pdfjsLib);const sc=document.createElement('script');sc.src=PDFJS+'pdf.min.js';
