@@ -7,7 +7,7 @@ Single file: index.html. Data: Firebase Firestore. Hosting: GitHub Pages.
 blocking points, progress curve, latest updates, activity × floor table; switch to **📈 Weekly report**) ·
 **🏠 Rooms** (switch **Tiles / Matrix / Plans**; search + floor always visible, other filters under **⚙ Filters**) ·
 **⚠ Blocking points** · **⚙ Setup** (admins, one section at a time from its menu: Team & access, Project & floors, Subcontractors,
-Activity library, Room types, Add rooms, Data & backup). Two floating buttons, bottom right, for editors: **✓ Update a room**
+Activity library, Room types, Add rooms (paste from Excel, or one line), Data & backup). Two floating buttons, bottom right, for editors: **✓ Update a room**
 (type a code → room panel) and **＋ Blocking point**. Plan sheet admin actions are under **⚙ Sheet tools**.
 On a plan, **＋ New room** (admin) creates a room missed by the detection: click where it is, give code / name /
 type (Enter = create); several rooms can be added in a row. **Tags S / M / L** sets the size of the room labels (S default). Tags of rooms that don't match the active filters
@@ -43,6 +43,16 @@ longest room sets the pace, the crews of all the rooms are counted against the c
 of the expected shape); if a room still cannot be displayed the window shows the error and, for an admin,
 "🔧 Repair this room".
 
+## Documents (📎)
+In the room window, **📎 Documents**: **＋ Plan reference** (title, plan number / revision, optional link to SharePoint,
+Drive, Aconex…) and **📎 Attach a PDF / image** (max 15 MB, opens in a new tab). Each can be tied to one activity of
+the room (listed in that open post-it, 📎n on the post-it) or, for a room in a zone, to **the whole zone** (shown in all
+its rooms). Tiles show 📎n. **Rooms → 📎 Docs** lists all the documents of the rooms shown (zone documents first, then by
+floor), with the search, floor and zone filters — for coordination meetings.
+Stored in `r.docs` / `settings.zones[].docs` (metadata); file contents in `ft_planchunks/doc_<id>_<i>` (900 kB base64
+parts, same rules as the floor plans: no rules change). Files are not in the JSON backup (their list is). Removing a
+file deletes its parts when done by an admin (editors only remove it from the list).
+
 ## Planning (📅 tab)
 **Parameters** (admin, "⚙ Planning parameters"): start of works, working days, holidays, days for a hold-point
 inspection, start date per floor; per activity **days per room** (decimals allowed, 0.5 = half a day) or **m² / day**
@@ -64,20 +74,20 @@ steps of the group. Stored as a list of step ids: `t.par` on the room type, `r.p
 type's; "use the room type's", "Apply" template and "Reset them to the template" go back to it). A hold point stays
 with its activity: it only holds the steps of the following groups. The planning, the Gantt (parallel bars share the
 row) and the "work past an unreleased hold point" checks follow the groups. "Next step" stays the first step not done.
-**Room panel:** opens as a large window centred on the screen (full screen on a phone): activities and the
-sequence editor on the left, blocking points, notes and room details on the right (one column on narrow screens).
-Close with ✕, Escape, a click outside or Back.
-**One list per room:** the room window's Activities list holds everything for each step: status and dates, duration
-for this room ("d" field), comments (💬), blocking points, and — after **✎ Edit sequence** — the sequence itself:
-drag ⋮⋮ or ↑ ↓ to re-order, **||** parallel, ✕ remove (status / comments are kept if it is added back), hold point
-✕ / "+ ◆ HP", "+ Add an activity" (again = new phase), "+ New activity", "Sort as library" and "Reset from template".
-(The separate "Customize sequence" block is gone.)
-**Not before (procurement, delivery…):** an activity can be given an earliest start date — for all rooms in
-⚙ Planning parameters ("Not before" + "Why" columns, `a.nb` / `a.nbw`, all phases), or for one room in the room window
-("⏳ not before" next to the duration, shown once set or with ✎ Edit sequence; `r.nb[stepId]`). They work like
-milestones: the step is planned at the earliest on the latest of these dates and shows a ◆ tag with the reason.
+**Room panel:** opens full screen: activities on the left, blocking points, documents, notes and room details on the
+right (one column on narrow screens). Close with ✕, Escape, a click outside or Back.
+**Two views, two jobs:** **☰ List** is the site checklist — for each step: status To do / WIP / Done (and the dates it
+was done), planned dates, comments (💬), blocking points, company / responsible. **▦ Post-its** is the one place to
+plan: order, parallel steps, durations, links, predecessors, forced start, hold points, adding / removing steps (the
+List's former "✎ Edit sequence" mode and its planning fields are gone). "Reset sequence from template" is in
+Room details.
+**Date constraints (procurement, delivery, handover…):** one list in ⚙ Planning → "📅 Start dates & date constraints"
+(`settings.milestones`, filtered by activity, level, room type): the step is planned at the earliest on the latest
+matching date and shows a ◆ tag with the reason. The old per-activity "Not before" / "Why" columns are gone: an admin's
+first load converts any `a.nb` / `a.nbw` into a date constraint. A one-room date stays possible in the open post-it
+("⏳ not before", `r.nb[stepId]`).
 **Post-its layout 📅 Calendar / ▥ Steps** (remembered): Calendar = months, ISO weeks and days (M T W T F S S) as columns: each post-it starts on its exact day
-(at least one week wide to stay readable), a coloured bar under it shows its real duration, today highlighted, "＋ Add a post-it" in
+and covers exactly its days up to its end (post-its of 3–4 days are compact, those of 1–2 days are vertical labels; hover or click for the details), a coloured bar under it shows its real duration, today highlighted, "＋ Add a post-it" in
 the toolbar; Steps = one column per step (below). Post-it text is regular weight; the dates above the columns are bold.
 **LEAN post-its view:** the room window's Activities list switches between **☰ List** and **▦ Post-its** (remembered).
 Post-its: one column per step of the sequence, left to right (parallel steps stacked in the same column, hold points
@@ -85,16 +95,19 @@ under them), coloured by activity, with subcontractor / responsible, planned or 
 "not before" tag; done = crossed out with a ✓, WIP tag, red pin + outline for an open blocking point. Editors drag a
 post-it onto another to move it there (mouse). A click opens the post-it for editing in place (status and its date,
 duration, not before, forced start, subcontractor / responsible, comments, blocking points, rename); ✕ or a click on the
-board closes it; the board keeps its scroll position. **Add post-its** (editors): ＋ on an arrow between two columns inserts a new step there,
+board closes it; the board keeps its scroll position. **Lines in the 📅 Calendar:** a post-it is put on the same line as the one it follows (🔗 link, ⛓ predecessor, else the
+step before it in the sequence) when that line is free, so chains read left → right; parallel branches go on other lines.
+**New task pop-up:** "＋ Add a post-it", ＋ on an arrow and "＋ parallel" open a pop-up: name (an activity of the library,
+or a new name = new library activity), company ("＋ New subcontractor…" creates one), duration, and the predecessor(s)
+it starts after (pre-ticked from where it was added). The step just before its place = simply inserted in the
+sequence; other predecessors = a ⛓ parallel branch after them; none = in parallel with the first step.
+**Add post-its** (editors): ＋ on an arrow between two columns inserts a new step there,
 "＋ parallel" under a column adds an activity in parallel with that step, "＋ Add a post-it" adds one at the end. The new
 post-it lists the library activities (search; an activity already in the room is added as a new phase) — or type a new
 name + Enter to create the activity in the library. Escape / ✕ cancels. The latest comment is written on the post-it (author + text, "+n" if more).
 **🖨 Print** (post-its mode, paper A3 / A1 / A4 landscape): prints only the board with the room title, without edit
 controls, scaled to the sheet; the columns wrap onto as many rows as give the biggest post-its.
-**🗺 Room plan** (checkbox next to Print, remembered; only for a room placed on a floor plan): an extract of the uploaded
-floor plan around the room is printed on the left of the post-its — the first sheet where the room is pinned, a window
-centred on its tag (sized from the distance to the neighbouring room tags), with the drawn limits and a red ring on the
-room. Prints the layout shown (📅 Calendar or ▥ Steps). **Parallel from a post-it:** "|| Make parallel" in the open post-it (or the small || on hover)
+Prints the layout shown (📅 Calendar or ▥ Steps) on one full page — the Calendar is cut into bands of whole weeks, one under the other (a post-it crossing the end of a band continues on the next, dashed edge): after the scale is chosen, the post-its are made taller (and their text bigger) until the board fills the sheet. **Parallel from a post-it:** "|| Make parallel" in the open post-it (or the small || on hover)
 puts the activity in the column of the step before (temps masqué); click again to give it its own step. **Correct a name in the post-it:** in the open post-it the name is editable — Enter (or
 click elsewhere) saves it for this room only (`r.an`), Escape cancels; typing the library name back removes the room
 name; ✏ Rename still offers "everywhere". **Assign from a post-it:** the open post-it has 🏗 Company and 👷 Responsible lists (this room
@@ -102,17 +115,17 @@ only, `r.asg[stepId]`; "Default" = the activity library's; "＋ New subcontracto
 👷 Inspection by. The post-it shows the company and responsible. **Remove a post-it:** 🗑 (on hover, or "🗑 Remove" in the open
 post-it, editors) removes that activity from the room's sequence, or that hold point, after a confirmation; status and
 comments are kept if the activity is added back.
-**Forced start:** "⚑ start on" (room window list with ✎ Edit sequence, or the post-it) — `r.fs[stepId]`: the planning
+**Forced start:** "⚑ start on" (open post-it) — `r.fs[stepId]`: the planning
 starts the step that day (not before today) whatever its predecessors, not-before dates and crew limits (hypothesis,
 decision); shown "⚑ forced". **Blocking point → planning:** "📅 Planning: the activity waits for the target date" in the
 blocking point form (`b.pw`, ticked by default for new points): while open, its activity starts at the earliest the day
 after the target date (◆ "B-012 lifted …" tag); untick it to plan as if there was no blocking point.
-**Parallel branch (one room):** "⛓ Starts after…" (open post-it, or list with ✎ Edit sequence) — tick the activities
+**Parallel branch (one room):** "⛓ Starts after…" (open post-it) — tick the activities
 it waits for (`r.pred[stepId]`). It is then no longer chained to the step before it: it starts after the ticked ones
 (and their hold points), is shown in the column after the last of them (dashed blue outline, "⛓ after …" tag), and the
 following steps of the sequence do not wait for it — add a 🔗 link where one must (e.g. tiling 21 days after the
 screed). "↺ Back in the sequence" removes it. Useful for a second critical path in the same room.
-**Links with a delay (one room):** "🔗 + link" on an activity (open post-it, or list with ✎ Edit sequence): it starts
+**Links with a delay (one room):** "🔗 + link" on an activity (open post-it): it starts
 at the earliest n calendar or working days after the end of another activity of the room (e.g. screed drying).
 `r.lk = [{f, t, d, w}]`. Shown as 🔗 tags (✕ removes), as a hatched band in the Gantt; a forced start overrides it.
 Only links to an activity planned earlier in the sequence are taken into account.
