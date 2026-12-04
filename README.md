@@ -29,6 +29,9 @@ row to filter); the Cockpit list is sorted overdue first, then priority, then ag
 **⚙ Setup → 🧩 Zones** (admin): create a zone (name, optional floor), **＋/− Rooms** ticks its rooms (a room is in one
 zone only), rename, delete (rooms are kept). Stored in `settings.zones = [{id, name, floor, sync}]` and `r.zone` on each
 room (also editable in Room details). The Rooms tab shows the zones above the tiles and has a zone filter (⚙ Filters).
+**🏷 By type / 🧩 By zone** (Tiles and Matrix, shown once a zone exists, remembered): groups the rooms of each floor by
+room type (default) or by zone ("No zone" last; in Tiles each zone header has "open ›"; in the Matrix's select mode the
+group checkbox selects the rooms of that zone).
 **Open the zone** (zone chip, Setup, or the 🧩 link in a room's header): the room window shows the first room of the zone
 with a blue zone banner. Everything changed there — sequence, statuses (To do / WIP / Done, logged per room), durations,
 not before, forced start, links, parallel steps, companies / responsibles, names — is applied to **all the rooms of the
