@@ -76,6 +76,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .mx th.mxon{background:var(--acc2);box-shadow:inset 0 -3px 0 var(--acc)}
 .mx tr.tg td{background:#f7f8fa;font-size:12px;font-weight:600;color:var(--mute);padding:3px 10px 3px 22px}
 .mx tr.tg td.rh .sq{vertical-align:middle}
+.tgrp{font-size:13px;color:var(--mute);margin:10px 0 4px;padding-bottom:3px;border-bottom:1px solid var(--line)}.tgrp b{color:var(--ink)}
 .mx tr.fl td{background:var(--acc2);font-weight:700;padding:6px 10px}
 .mx .hl{box-shadow:inset 0 0 0 2px var(--acc)}
 .mx th.cmt{vertical-align:bottom;text-align:left;font-weight:600;padding:6px 8px;min-width:220px}
@@ -534,7 +535,7 @@ function roBlock(){if(isRO()){alert('Your account is read only.\n\nYou can view,
 /* ===================== STATE ===================== */
 let S={settings:null,rooms:{},blockers:{},log:[],snaps:[],pins:{},pinset:{},sess:null,plans:{},baseline:null};
 let DATA_OK=!USE_FB;   // shared mode: rooms / blockers / snapshots received (they are only readable once signed in)
-let F={zone:'all',view:'cockpit',ss:'team',rv:'overview',ck:'live',more:false,mx:'act',sub:'all',resp:'all',floor:'all',next:'all',type:'all',q:'',blk:'all',colorBy:'next',quick:false,bStatus:'open',bFloor:'all',bCat:'all',bOwner:'all',bGroup:'none',bq:''};
+let F={zone:'all',view:'cockpit',ss:'team',rv:'overview',ck:'live',more:false,mx:'act',grp:'type',sub:'all',resp:'all',floor:'all',next:'all',type:'all',q:'',blk:'all',colorBy:'next',quick:false,bStatus:'open',bFloor:'all',bCat:'all',bOwner:'all',bGroup:'none',bq:''};
 try{Object.assign(F,JSON.parse(lsGet(LSF,'{}')));}catch(e){}
 let drawerRoom=null;
 
@@ -1065,6 +1066,7 @@ function filterBar(mode){
     <button class="btn ${F.more||nf?'on':''}" data-act="morefilters">⚙ Filters${nf?` (${nf})`:''} ${F.more?'▴':'▾'}</button>
     ${nf||F.q||(mode!=='plan'&&F.floor!=='all')||F.next!=='all'?`<button class="clr" data-act="clearfilters">Clear filters</button>`:''}
     ${mode==='matrix'?`<div class="seg" title="Matrix layout"><button class="${F.mx!=='seq'?'on0':''}" data-f="mx" data-v="act">▦ By activity</button><button class="${F.mx==='seq'?'on0':''}" data-f="mx" data-v="seq">➜ By sequence</button></div>`:''}
+    ${(mode==='matrix'||mode==='tiles')&&zonesL().length?`<div class="seg" title="Group the rooms of each floor by"><button class="${!byZone()?'on0':''}" data-f="grp" data-v="type">🏷 By type</button><button class="${byZone()?'on0':''}" data-f="grp" data-v="zone">🧩 By zone</button></div>`:''}
     <span class="sp"></span><button class="btn sm" data-act="print">🖨 Print</button>
   </div>${F.more?`<div class="morefilters noprint filters">
     <select data-fs="type">${opt('all','All room types',F.type)}${s.types.map(t=>opt(t.id,t.name,F.type)).join('')}</select>
@@ -1087,7 +1089,7 @@ function vOverview(){
     const all=Object.values(S.rooms).filter(r=>r.floor===f.id),rs=list.filter(r=>r.floor===f.id),p=avg(all.map(progress));
     if(!rs.length&&F.next!=='all')return;
     h+=`<section class="floor"><div class="floor-h"><h2>${esc(f.name)}</h2><div class="bar"><i style="width:${pc(p)}%"></i></div><span class="pct">${pc(p)}% · showing ${rs.length}/${all.length} rooms</span></div>`;
-    h+=rs.length?`<div class="tiles">${rs.map(tile).join('')}</div>`:`<div class="empty">${all.length?'No room matches the filters.':'No rooms on this floor yet.'}</div>`;
+    h+=rs.length?(byZone()?[...new Set(mxSort(rs).map(gKey))].map(k=>{const g=rs.filter(r=>gKey(r)===k);return `<div class="tgrp"><b>${esc(gName(k))}</b> <small>(${g.length})</small>${k?` <a href="#" class="lnk" data-zopen="${k}" title="Open the zone: plan its rooms at once">open ›</a>`:''}</div><div class="tiles">${mxSort(g).map(tile).join('')}</div>`;}).join(''):`<div class="tiles">${rs.map(tile).join('')}</div>`):`<div class="empty">${all.length?'No room matches the filters.':'No rooms on this floor yet.'}</div>`;
     h+='</section>';
   });
   if(!list.length)h+=`<div class="empty">No room matches the current filters.</div>`;
@@ -1121,7 +1123,11 @@ function mxColumns(list){
 const MX={tmode:false,sel:new Set(),last:null,act:'',date:''};
 const seqMode=()=>F.mx==='seq';
 /* inside a floor: rooms grouped by room type (order of the templates in Setup), then by code */
-const mxSort=rs=>{const ti=id=>{const i=S.settings.types.findIndex(t=>t.id===id);return i<0?1e6:i;};return [...rs].sort((a,b)=>ti(a.type)-ti(b.type)||byCode(a,b));};
+const byZone=()=>F.grp==='zone'&&zonesL().length>0;   // rooms grouped by zone instead of room type
+const gKey=r=>(byZone()?r.zone:r.type)||'';
+const gName=k=>byZone()?(zoneById(k)?'🧩 '+zoneById(k).name:'No zone'):((typeById(k)||{}).name||'No type');
+const gIdx=k=>{const i=(byZone()?zonesL():S.settings.types).findIndex(t=>t.id===k);return i<0?1e6:i;};
+const mxSort=rs=>[...rs].sort((a,b)=>gIdx(gKey(a))-gIdx(gKey(b))||byCode(a,b));
 const mxShown=()=>{const l=filtered();return S.settings.floors.flatMap(f=>mxSort(l.filter(r=>r.floor===f.id)));};
 function mxTypeBar(list,tm){
   const s=S.settings,adm=isAdmin();
@@ -1164,7 +1170,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('click',e=>{
   const c=e.target.closest&&e.target.closest('[data-mxsel],[data-mxfl]');if(!c)return;
   const shown=mxShown();
-  if(c.dataset.mxfl){const [fl,ty]=c.dataset.mxfl.split('|'),rs=shown.filter(r=>r.floor===fl&&(ty===undefined||(r.type||'')===ty));rs.forEach(r=>c.checked?MX.sel.add(r.id):MX.sel.delete(r.id));render();return;}
+  if(c.dataset.mxfl){const [fl,ty]=c.dataset.mxfl.split('|'),rs=shown.filter(r=>r.floor===fl&&(ty===undefined||gKey(r)===ty));rs.forEach(r=>c.checked?MX.sel.add(r.id):MX.sel.delete(r.id));render();return;}
   const id=c.dataset.mxsel,ids=shown.map(r=>r.id),i=ids.indexOf(id),j=ids.indexOf(MX.last);
   if(e.shiftKey&&j>=0&&i>=0)ids.slice(Math.min(i,j),Math.max(i,j)+1).forEach(x=>c.checked?MX.sel.add(x):MX.sel.delete(x));
   else c.checked?MX.sel.add(id):MX.sel.delete(id);
@@ -1188,8 +1194,8 @@ function vMatrix(){
     const rs=mxSort(list.filter(r=>r.floor===f.id));if(!rs.length)return;
     h+=`<tr class="fl"><td class="rh">${tm?`<input type="checkbox" class="mxck" data-mxfl="${f.id}" ${rs.every(r=>MX.sel.has(r.id))?'checked':''} title="Select all the rooms of this floor shown">`:''}${esc(f.name)}</td><td colspan="${nCols+2}"></td></tr>`;
     rs.forEach((r,ri)=>{
-      if(!ri||rs[ri-1].type!==r.type){const g=rs.filter(x=>x.type===r.type),tn=(typeById(r.type)||{}).name||'No type';
-        h+=`<tr class="tg"><td class="rh">${tm?`<input type="checkbox" class="mxck" data-mxfl="${f.id}|${r.type||''}" ${g.every(x=>MX.sel.has(x.id))?'checked':''} title="Select the rooms of this type on this floor">`:''}<i class="sq" style="background:${typeCol(r.type)};border:0"></i> ${esc(tn)} <small>(${g.length})</small></td><td colspan="${nCols+2}"></td></tr>`;}
+      if(!ri||gKey(rs[ri-1])!==gKey(r)){const gk=gKey(r),g=rs.filter(x=>gKey(x)===gk),tn=gName(gk);
+        h+=`<tr class="tg"><td class="rh">${tm?`<input type="checkbox" class="mxck" data-mxfl="${f.id}|${gk}" ${g.every(x=>MX.sel.has(x.id))?'checked':''} title="Select the rooms of this ${byZone()?'zone':'type'} on this floor">`:''}${byZone()?'':`<i class="sq" style="background:${typeCol(r.type)};border:0"></i> `}${esc(tn)} <small>(${g.length})</small></td><td colspan="${nCols+2}"></td></tr>`;}
       const bl=openBlk(r),ra=roomActs(r),q=cleanSeq(r.acts),bx=new Set(hpBreach(r).map(x=>x.id));
       h+=`<tr class="${tm&&MX.sel.has(r.id)?'msel':''}"><td class="rh">${tm?`<input type="checkbox" class="mxck" data-mxsel="${r.id}" ${MX.sel.has(r.id)?'checked':''}>`:''}<a href="#" tabindex="-1" data-room="${r.id}"><b>${esc(r.code)}</b></a> <span style="color:var(--mute)">${esc(r.name)}</span>${tm?` <span class="tytag" style="background:${typeCol(r.type)}">${esc((typeById(r.type)||{}).name||'No type')}</span>`:''}${bl.length?` <span class="badge red">⚠${bl.length}</span>`:''}</td><td class="cmt"><input data-hold data-rnote="${r.id}" value="${esc((r.note||'').replace(/\n/g,' · '))}" placeholder="${isRO()?'':'Add a comment…'}" title="${esc(r.note||'')}" ${isRO()?'readonly':''}></td>`;
       const cell=(a,extra,inner,tipStep)=>{const sv=st(r,a.id),b=bl.some(x=>x.actId===a.id),g=asg(r,a.id);
