@@ -728,7 +728,7 @@ function zoneSyncGroups(){const o={lead:{},of:{}};
     const s0=seqSig(rs[0]),mem=rs.filter(r=>seqSig(r)===s0).map(r=>r.id);if(mem.length<2)return;o.lead[mem[0]]=mem;mem.forEach(id=>o.of[id]=mem[0]);});
   return o;}
 function openZone(zid){const rs=zoneRooms(zid);if(!rs.length)return alert('This zone has no room yet: add rooms to it first (Setup → Zones).');
-  const lead=rs.find(r=>roomActs(r).length)||rs[0];ZONE=zid;openRoom(lead.id,true);}
+  const lead=rs.find(r=>roomActs(r).length)||rs[0];ZONE=zid;F.rlv='lean';openRoom(lead.id,true);}   // opens on the post-its: plan the whole zone
 function zoneBanner(r){
   if(!ZONE||r.zone!==ZONE)return '';const z=zoneById(ZONE);if(!z)return '';const rs=zoneRooms(ZONE),n=rs.length;
   const s0=seqSig(r),diff=rs.filter(x=>x.id!==r.id&&seqSig(x)!==s0);
@@ -1089,7 +1089,7 @@ function vOverview(){
     const all=Object.values(S.rooms).filter(r=>r.floor===f.id),rs=list.filter(r=>r.floor===f.id),p=avg(all.map(progress));
     if(!rs.length&&F.next!=='all')return;
     h+=`<section class="floor"><div class="floor-h"><h2>${esc(f.name)}</h2><div class="bar"><i style="width:${pc(p)}%"></i></div><span class="pct">${pc(p)}% · showing ${rs.length}/${all.length} rooms</span></div>`;
-    h+=rs.length?(byZone()?[...new Set(mxSort(rs).map(gKey))].map(k=>{const g=rs.filter(r=>gKey(r)===k);return `<div class="tgrp"><b>${esc(gName(k))}</b> <small>(${g.length})</small>${k?` <a href="#" class="lnk" data-zopen="${k}" title="Open the zone: plan its rooms at once">open ›</a>`:''}</div><div class="tiles">${mxSort(g).map(tile).join('')}</div>`;}).join(''):`<div class="tiles">${rs.map(tile).join('')}</div>`):`<div class="empty">${all.length?'No room matches the filters.':'No rooms on this floor yet.'}</div>`;
+    h+=rs.length?(byZone()?[...new Set(mxSort(rs).map(gKey))].map(k=>{const g=rs.filter(r=>gKey(r)===k);return `<div class="tgrp">${k?`<a href="#" class="lnk" data-zopen="${k}" title="Plan this zone: open it on the post-its, every change applies to all its rooms"><b>${esc(gName(k))}</b> ›</a>`:`<b>${esc(gName(k))}</b>`} <small>(${g.length})</small></div><div class="tiles">${mxSort(g).map(tile).join('')}</div>`;}).join(''):`<div class="tiles">${rs.map(tile).join('')}</div>`):`<div class="empty">${all.length?'No room matches the filters.':'No rooms on this floor yet.'}</div>`;
     h+='</section>';
   });
   if(!list.length)h+=`<div class="empty">No room matches the current filters.</div>`;
@@ -1195,7 +1195,7 @@ function vMatrix(){
     h+=`<tr class="fl"><td class="rh">${tm?`<input type="checkbox" class="mxck" data-mxfl="${f.id}" ${rs.every(r=>MX.sel.has(r.id))?'checked':''} title="Select all the rooms of this floor shown">`:''}${esc(f.name)}</td><td colspan="${nCols+2}"></td></tr>`;
     rs.forEach((r,ri)=>{
       if(!ri||gKey(rs[ri-1])!==gKey(r)){const gk=gKey(r),g=rs.filter(x=>gKey(x)===gk),tn=gName(gk);
-        h+=`<tr class="tg"><td class="rh">${tm?`<input type="checkbox" class="mxck" data-mxfl="${f.id}|${gk}" ${g.every(x=>MX.sel.has(x.id))?'checked':''} title="Select the rooms of this ${byZone()?'zone':'type'} on this floor">`:''}${byZone()?'':`<i class="sq" style="background:${typeCol(r.type)};border:0"></i> `}${esc(tn)} <small>(${g.length})</small></td><td colspan="${nCols+2}"></td></tr>`;}
+        h+=`<tr class="tg"><td class="rh">${tm?`<input type="checkbox" class="mxck" data-mxfl="${f.id}|${gk}" ${g.every(x=>MX.sel.has(x.id))?'checked':''} title="Select the rooms of this ${byZone()?'zone':'type'} on this floor">`:''}${byZone()?'':`<i class="sq" style="background:${typeCol(r.type)};border:0"></i> `}${byZone()&&gk?`<a href="#" class="lnk" data-zopen="${gk}" title="Plan this zone: open it on the post-its">${esc(tn)} ›</a>`:esc(tn)} <small>(${g.length})</small></td><td colspan="${nCols+2}"></td></tr>`;}
       const bl=openBlk(r),ra=roomActs(r),q=cleanSeq(r.acts),bx=new Set(hpBreach(r).map(x=>x.id));
       h+=`<tr class="${tm&&MX.sel.has(r.id)?'msel':''}"><td class="rh">${tm?`<input type="checkbox" class="mxck" data-mxsel="${r.id}" ${MX.sel.has(r.id)?'checked':''}>`:''}<a href="#" tabindex="-1" data-room="${r.id}"><b>${esc(r.code)}</b></a> <span style="color:var(--mute)">${esc(r.name)}</span>${tm?` <span class="tytag" style="background:${typeCol(r.type)}">${esc((typeById(r.type)||{}).name||'No type')}</span>`:''}${bl.length?` <span class="badge red">⚠${bl.length}</span>`:''}</td><td class="cmt"><input data-hold data-rnote="${r.id}" value="${esc((r.note||'').replace(/\n/g,' · '))}" placeholder="${isRO()?'':'Add a comment…'}" title="${esc(r.note||'')}" ${isRO()?'readonly':''}></td>`;
       const cell=(a,extra,inner,tipStep)=>{const sv=st(r,a.id),b=bl.some(x=>x.actId===a.id),g=asg(r,a.id);
@@ -1733,14 +1733,14 @@ function plGantt(P,B){
   const lvls=[...S.settings.floors.map(f=>({id:f.id,name:f.name})),...(rows.some(r=>!floorById(r.floor))?[{id:'__none',name:'⚠ Unknown level'}]:[])];
   const inLvl=(r,f)=>f.id==='__none'?!floorById(r.floor):r.floor===f.id;
   const zoOrd=id=>{const i=zonesL().findIndex(z=>z.id===id);return i<0?1e6:i;};
-  const byZone=l=>{const o=[];[...new Set(l.map(r=>r.zone||''))].sort((a,b)=>zoOrd(a)-zoOrd(b)).forEach(z=>o.push({name:zoneById(z)?'🧩 '+zoneById(z).name:'No zone',rs:l.filter(r=>(r.zone||'')===z)}));return o;};
+  const byZone=l=>{const o=[];[...new Set(l.map(r=>r.zone||''))].sort((a,b)=>zoOrd(a)-zoOrd(b)).forEach(z=>o.push({zid:zoneById(z)?z:'',name:zoneById(z)?'🧩 '+zoneById(z).name:'No zone',rs:l.filter(r=>(r.zone||'')===z)}));return o;};
   const byType=l=>{const o=[];[...new Set(l.map(r=>r.type||''))].sort((a,b)=>tyOrd(a)-tyOrd(b)).forEach(t=>o.push({name:tyName(t),rs:l.filter(r=>(r.type||'')===t)}));return o;};
   const groups=[];
   if(g==='type'||g==='zone')(g==='zone'?byZone:byType)(rows).forEach(x=>groups.push({...x,lvl:1}));
   else lvls.forEach(f=>{const rs=rows.filter(r=>inLvl(r,f));if(!rs.length)return;groups.push({name:f.name,rs,lvl:1});if(g==='floortype'||g==='floorzone')(g==='floorzone'?byZone:byType)(rs).forEach(x=>groups.push({...x,lvl:2}));});
   groups.forEach(G=>{
     const rs=G.rs,ft=rs.flatMap(r=>Object.values(P.byRoom[r.id]||{})),fs=ft.length?Math.min(...ft.map(t=>t.s)):null,fe=ft.length?Math.max(...ft.map(t=>t.e)):null;
-    body+=`<div class="grow gfl ${G.lvl===2?'gfl2':''}"><div class="glab">${G.lvl===2?'└ ':''}${esc(G.name)} <small>${rs.length} rooms${fs!=null?` · ${fmtN(fs)} → ${fmtN(fe)}`:' · nothing to plan'}</small></div><div class="gtr">${fs!=null?`<b class="gsum" style="left:${X(fs)}px;width:${(fe-fs+1)*px}px"></b>`:''}</div></div>`;
+    body+=`<div class="grow gfl ${G.lvl===2?'gfl2':''}"><div class="glab">${G.lvl===2?'└ ':''}${G.zid?`<a href="#" class="lnk" data-zopen="${G.zid}" title="Plan this zone: open it on the post-its, every change applies to all its rooms">${esc(G.name)}</a>`:esc(G.name)} <small>${rs.length} rooms${fs!=null?` · ${fmtN(fs)} → ${fmtN(fe)}`:' · nothing to plan'}</small></div><div class="gtr">${fs!=null?`<b class="gsum" style="left:${X(fs)}px;width:${(fe-fs+1)*px}px"></b>`:''}</div></div>`;
     if((g==='floortype'||g==='floorzone')&&G.lvl===1)return;
     rs.forEach(r=>{const bt=B&&B.t[r.id],rt=Object.values(P.byRoom[r.id]||{});
       if(!rt.length){body+=`<div class="grow"><div class="glab"><a href="#" data-room="${r.id}"><b>${esc(r.code)}</b></a> <span>${esc(r.name)}</span></div><div class="gtr"><small style="position:sticky;left:${LW+6}px;z-index:1;background:#fff;padding:0 6px;color:var(--mute);font-style:italic;line-height:22px">${why(r)}</small></div></div>`;return;}
