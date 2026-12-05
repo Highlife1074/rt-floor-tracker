@@ -80,23 +80,25 @@ row) and the "work past an unreleased hold point" checks follow the groups. "Nex
 **Room panel:** opens full screen: activities on the left, blocking points, documents, notes and room details on the
 right (one column on narrow screens). Close with ✕, Escape, a click outside or Back.
 **Two views, two jobs:** **☰ List** is the site checklist — for each step: status To do / WIP / Done (and the dates it
-was done), planned dates, comments (💬), blocking points, company / responsible. **▦ Post-its** is the one place to
-plan: order, parallel steps, durations, links, predecessors, forced start, hold points, adding / removing steps (the
-List's former "✎ Edit sequence" mode and its planning fields are gone). "Reset sequence from template" is in
-Room details.
+was done), planned dates, duration (editors), comments (💬), blocking points, company / responsible. **✎ Edit sequence**
+(editors, List view) edits the sequence in the list itself: drag ⋮⋮ or ↑ ↓ to re-order, ✕ remove, || parallel, + ◆ HP,
+"⏳ not before", "⚑ start on", "⛓ starts after…", "🔗 + link", and the "Add an activity" picker under the list.
+**▦ Post-its** offers the same planning on the board. "Reset sequence from template" is in Room details.
 **Date constraints (procurement, delivery, handover…):** one list in ⚙ Planning → "📅 Start dates & date constraints"
 (`settings.milestones`, filtered by activity, level, room type): the step is planned at the earliest on the latest
 matching date and shows a ◆ tag with the reason. The old per-activity "Not before" / "Why" columns are gone: an admin's
 first load converts any `a.nb` / `a.nbw` into a date constraint. A one-room date stays possible in the open post-it
 ("⏳ not before", `r.nb[stepId]`).
-**Post-its layout 📅 Calendar / ▥ Steps** (remembered): Calendar = months, ISO weeks and days (M T W T F S S) as columns: each post-it starts on its exact day
+**Post-its layout 📅 Calendar / ▥ Steps** (remembered): Calendar = months, ISO weeks and days (M T W T F S — **Sundays are not shown**: a step starting on a Sunday is drawn from the Monday) as columns: each post-it starts on its exact day
 and covers exactly its days up to its end (post-its of 3–4 days are compact, those of 1–2 days are vertical labels; hover or click for the details), a coloured bar under it shows its real duration, today highlighted, "＋ Add a post-it" in
 the toolbar; Steps = one column per step (below). Post-it text is regular weight; the dates above the columns are bold.
 **LEAN post-its view:** the room window's Activities list switches between **☰ List** and **▦ Post-its** (remembered).
 Post-its: one column per step of the sequence, left to right (parallel steps stacked in the same column, hold points
 under them), coloured by activity, with subcontractor / responsible, planned or real dates, duration, comments count,
 "not before" tag; done = crossed out with a ✓, WIP tag, red pin + outline for an open blocking point. Editors drag a
-post-it onto another to move it there (mouse). A click opens the post-it for editing in place (status and its date,
+post-it (mouse, or on a tablet hold it ~0.35 s then drag): in ▥ Steps, onto another post-it = move it there in the
+sequence; in 📅 Calendar, to another day = move it in time (To do → "⚑ start on" `r.fs`, WIP → start date, Done → start
+and done dates shifted), the target date is shown while dragging. A click opens the post-it for editing in place (status and its date,
 duration, not before, forced start, subcontractor / responsible, comments, blocking points, rename); ✕ or a click on the
 board closes it; the board keeps its scroll position. **Lines in the 📅 Calendar:** a post-it is put on the same line as the one it follows (🔗 link, ⛓ predecessor, else the
 step before it in the sequence) when that line is free, so chains read left → right; parallel branches go on other lines.

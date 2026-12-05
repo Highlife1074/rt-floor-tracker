@@ -151,7 +151,7 @@ button.larr{cursor:pointer;border-radius:50%;width:28px;height:28px}button.larr 
 .pi{position:relative;min-height:108px;padding:10px 10px 8px;background:color-mix(in srgb,var(--c) 26%,#fff8cf);border-top:8px solid color-mix(in srgb,var(--c) 70%,#fff);box-shadow:0 3px 7px rgba(0,0,0,.16),0 1px 1px rgba(0,0,0,.08);transform:rotate(-1deg);cursor:pointer;font-size:12px;display:flex;flex-direction:column;gap:3px;border-radius:2px 2px 3px 14px/2px 2px 3px 6px;transition:transform .12s,box-shadow .12s}
 .lcol:nth-child(4n+3) .pi{transform:rotate(1deg)}.lcol .pi:nth-of-type(even){transform:rotate(.6deg)}
 .pi:hover{transform:rotate(0) scale(1.03);box-shadow:0 8px 16px rgba(0,0,0,.2);z-index:2}
-.pi[draggable=true]{cursor:grab}.pi.over{outline:3px dashed var(--acc);outline-offset:3px}
+.pi[data-pidrag]{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.pidrag{z-index:50;opacity:.85;pointer-events:none;transition:none!important}.pidrag .pi{box-shadow:0 10px 24px rgba(0,0,0,.3)}#pdtip{position:fixed;z-index:9999;background:#1f2937;color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:6px;pointer-events:none;white-space:nowrap}.pi.over{outline:3px dashed var(--acc);outline-offset:3px}
 .pi,.pi b,.pi .pift,.pi .picmt b,.pi .lktag,.pi .brtag,.pi .owntag,.pi .mstag,.pi .fstag,.pi .piwip{font-weight:400!important}.pi b{font-size:13.5px;line-height:1.2}.pi small{color:#4a4f5a;font-size:11px}.pi .mstag{font-size:10px}
 .pift{margin-top:auto;display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:14px;font-weight:800;color:#2a2f3a}
 .picmt{font-size:11.5px;line-height:1.3;color:#2a2f3a;background:rgba(255,255,255,.55);border-left:3px solid rgba(0,0,0,.25);padding:3px 5px;border-radius:2px;font-style:italic;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}.picmt b{font-style:normal}.picmt i{color:var(--mute)}
@@ -1304,7 +1304,7 @@ const blkIcons=b=>{const n=(b.cmts||[]).filter(c=>!c.sys).length,p=(b.photos||[]
 const tcOf=(r,id)=>((r&&r.tc)||{})[id]||[];
 // LEANSEL = "roomId|stepId" of the post-it open for editing
 let ZONE=null;   // id of the zone open in the room window (zone mode: changes apply to all its rooms)
-let LEANSEL=null,LEANADD=null,LEANPRINT=false,LEANBANDS=1;   // LEANADD = {rid, pos, par, k}: new post-it being added
+let SEQED=false,LEANSEL=null,LEANADD=null,LEANPRINT=false,LEANBANDS=1;   // LEANADD = {rid, pos, par, k}: new post-it being added
    // room window: sequence editing controls shown in the activity rows
 const TCOPEN=new Set();   // "roomId|stepId" whose comment box is unfolded in the room panel
 function tcAdd(rid,id){
@@ -2108,23 +2108,33 @@ function renderDrawer0(){
   const BX=new Set(hpBreach(r).map(x=>x.id)),PLR=(planOf(plMode()).byRoom[r.id])||{},BLR=S.baseline&&S.baseline.t?S.baseline.t[r.id]:null,pend=Object.values(PLR).length?Math.max(...Object.values(PLR).map(x=>x.e)):null;
   let h=`${zoneBanner(r)}<div class="dh"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800">${esc(r.code)} <span style="font-weight:500">${esc(r.name)}</span></div><div style="color:var(--mute);font-size:12px">${esc(f?f.name:'')} · ${esc(t?t.name:'—')}${r.area?' · '+esc(r.area):''}${r.zone&&zoneById(r.zone)&&ZONE!==r.zone?` · <a href="#" class="lnk" data-zopen="${r.zone}" title="Open the zone: plan all its rooms at once">🧩 ${esc(zoneById(r.zone).name)}</a>`:''}${(()=>{const o=[...new Set(pinSheets(r).filter(m=>m.floor!==r.floor).map(m=>floorById(m.floor)?.name).filter(Boolean))];return o.length?` · <span class="tag" style="background:#e8f0fe;color:var(--hp)">⇕ double height, also on ${esc(o.join(', '))}</span>`:'';})()}${pinSheets(r).length?` · <a href="#" class="lnk" data-showpin="${r.id}">📐 Show on plan</a>`:''}</div></div><button class="btn" data-act="close">✕ Close</button></div>
     <div class="row" style="margin-top:8px"><div class="bar" style="max-width:none"><i style="width:${pc(p)}%"></i></div><b>${pc(p)}%</b></div>
-    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actName(n))}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db ${F.rlv==='lean'?'leanmode':''}"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><div class="vswitch sm" title="How the sequence is shown">${[['list','☰ List'],['lean','▦ Post-its']].map(([k,l])=>`<button class="${(F.rlv==='lean'?'lean':'list')===k?'on':''}" data-rlv="${k}">${l}</button>`).join('')}</div>${F.rlv==='lean'?`<div class="vswitch sm" title="Post-its layout">${[['cal','📅 Calendar'],['steps','▥ Steps']].map(([k,l])=>`<button class="${(F.lcal==='steps'?'steps':'cal')===k?'on':''}" data-lcal="${k}">${l}</button>`).join('')}</div>${F.lcal!=='steps'&&!isRO()?`<button class="btn sm" data-leanadd="${cleanSeq(r.acts).length}|0|-9" title="Add a post-it at the end of the sequence">＋ Add a post-it</button>`:''}`:''}<span class="sp"></span>${F.rlv==='lean'?`<select id="lpfmt" title="Paper size (landscape)">${['A3','A1','A4'].map(x=>`<option ${(F.lpfmt||'A3')===x?'selected':''}>${x}</option>`).join('')}</select><button class="btn sm" data-act="leanprint" title="Print the post-its board of this room (the layout shown: Calendar or Steps)">🖨 Print</button>`:''}${isRO()||F.rlv==='lean'?'':`<small style="color:var(--mute)">Site checklist — plan durations, links and order in <a href="#" class="lnk" data-rlv="lean">▦ Post-its</a></small>`}</div>`;
-  if(!acts.length)h+=`<div class="empty">No activity in this room yet.${isRO()?'':' Open “▦ Post-its” to add some.'}</div>`;
-  const LEAN=F.rlv==='lean';
+    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actName(n))}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db ${F.rlv==='lean'?'leanmode':''}"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><div class="vswitch sm" title="How the sequence is shown">${[['list','☰ List'],['lean','▦ Post-its']].map(([k,l])=>`<button class="${(F.rlv==='lean'?'lean':'list')===k?'on':''}" data-rlv="${k}">${l}</button>`).join('')}</div>${F.rlv==='lean'?`<div class="vswitch sm" title="Post-its layout">${[['cal','📅 Calendar'],['steps','▥ Steps']].map(([k,l])=>`<button class="${(F.lcal==='steps'?'steps':'cal')===k?'on':''}" data-lcal="${k}">${l}</button>`).join('')}</div>${F.lcal!=='steps'&&!isRO()?`<button class="btn sm" data-leanadd="${cleanSeq(r.acts).length}|0|-9" title="Add a post-it at the end of the sequence">＋ Add a post-it</button>`:''}`:''}<span class="sp"></span>${F.rlv==='lean'?`<select id="lpfmt" title="Paper size (landscape)">${['A3','A1','A4'].map(x=>`<option ${(F.lpfmt||'A3')===x?'selected':''}>${x}</option>`).join('')}</select><button class="btn sm" data-act="leanprint" title="Print the post-its board of this room (the layout shown: Calendar or Steps)">🖨 Print</button>`:''}${isRO()||F.rlv==='lean'?'':`<button class="btn sm ${SEQED?'pri':''}" data-act="seqed" title="Re-order, add, remove activities, durations, not before / forced start, links, parallel steps and hold points — here, in this list">${SEQED?'✓ Done editing':'✎ Edit sequence'}</button>`}</div>`;
+  if(!acts.length)h+=`<div class="empty">No activity in this room yet.${isRO()?'':' Click “✎ Edit sequence” (☰ List) or open “▦ Post-its” to add some.'}</div>`;
+  const SQ=cleanSeq(r.acts),LEAN=F.rlv==='lean',ED=SEQED&&!isRO()&&!LEAN;let gn=0;
   if(LEAN&&acts.length)h+=leanBoard(r,PLR,bl);
   (LEAN?[]:acts).forEach(id=>{
     const a=actById(id),hp=!!a.isHp,o=(r.st||{})[id]||{},sv=o.s||0,b=bl.filter(x=>x.actId===id);
     const dIn=k=>`<input type="date" class="dt" data-hold data-sdate="${r.id}|${id}|${k}" value="${o[k]||o.d||''}" title="Change date if the work was done on another day">`;
     const meta=sv===2?`${hp?'Released':'Done'} ${dIn('dd')}${o.by?' · '+esc(o.by):''}`:sv===1?`${hp?'Requested':'Started'} ${dIn('ds')}${o.by?' · '+esc(o.by):''}`:'';
     const words=hp?['Pending','Req.','Released']:['To do','WIP','Done'],pt=PLR[id],bt=BLR&&BLR[id],tcs=tcOf(r,id),tl=tcs[tcs.length-1];
+    const pdIn=!hp&&sv!==2&&!isRO()?` <input type="number" class="dt pdur" data-hold min="0" step="0.25" data-pdur="${r.id}|${id}" value="${+(r.pdur||{})[id]>0?+(r.pdur||{})[id]:''}" placeholder="${stepDur(r,id,true)} d" title="Duration in this room, in working days (empty = ${stepDur(r,id,true)} d from the activity library${roomArea(r)&&+a.rate>0?' and the room area':''})">`:'';
+    const lnb=(S.settings.acts.find(x=>x.id===baseOf(id))||{}).nb,rnb=(r.nb||{})[id]||'';
+    const rfs=(r.fs||{})[id]||'',fsIn=!hp&&sv===0&&(rfs||SEQED)&&!isRO()?` <span class="nbin" title="Force the start of this activity on this date in this room (e.g. hypothesis that a blocking point is lifted): the planning starts it that day, whatever the steps before, the not-before dates and crew limits">⚑ start on <input type="date" class="dt" data-hold data-rfs="${r.id}|${id}" value="${esc(rfs)}"></span>`:'';
+    const nbIn=!hp&&sv===0&&(rnb||SEQED)&&!isRO()?` <span class="nbin" title="This activity cannot start before this date in this room (procurement, delivery…)${lnb?' — activity date for all rooms: '+fmtD(lnb):''}">⏳ not before <input type="date" class="dt" data-hold data-rnb="${r.id}|${id}" value="${esc(rnb)}"></span>`:'';
     const ptxt=pt&&sv!==2?` <span class="pdates" title="Planned (${plMode()==='lev'?'leveled':'as soon as possible'})${bt?' — baseline '+fmtN(bt[0])+' → '+fmtN(bt[1]):''}">📅 ${fmtN(pt.s)}${pt.e!==pt.s?'–'+fmtN(pt.e):''}${bt&&pt.e>bt[1]?` <b class="overdue">+${pt.e-bt[1]}d</b>`:''}</span>${pt.fs!=null&&!pt.sv?' <span class="fstag" title="Start forced on this date">⚑ forced</span>':pt.ms&&!pt.sv?` <span class="mstag" title="Cannot start before ${fmtN(pt.ms)}">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</span>`:''}`:'';
-    h+=`<div data-step="${id}" class="arow ${hp?'hp':''} ${b.length?'blk':''}">${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(stepName(r,id))}${ownName(r,id)?`<span class="owntag" title="Name for this room only — library name: ${esc(a.name)}">✎ this room</span>`:''}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${r.id}|${id}">✏</button>`}`}<small>${meta}${ptxt}${!hp?brTag(r,id):''}${lkTags(r,id,false)}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
+    // sequence editing, in the same row: drag / number, then || ↑ ↓ ✕ (and the HP switch) at the end of the row
+    const qi=hp?-1:SQ.indexOf(id),par=!hp&&isParStep(r,id);if(!hp&&!par)gn++;
+    const edL=ED&&!hp?`<span class="sqn">${par?'||':gn}</span><span class="grip" draggable="true" title="Drag to re-order">⋮⋮</span>`:'';
+    const edR=!ED?'':hp?`<div class="sqctl"><button class="btn sm red" data-rhpoff="${r.id}|${mainOf(id)}" title="Remove this hold point from this room">✕</button></div>`
+      :`<div class="sqctl">${a.hp&&(r.hpOff||[]).includes(id)?`<button class="btn sm" data-rhpon="${r.id}|${id}" title="Put the hold point back after this activity">+ ◆ HP</button>`:''}${qi>0?`<button class="btn sm sqpar ${par?'on':''}" data-sqpar="room|${r.id}|${id}" title="${par?'Runs in parallel with the step above (temps masqué) — click to put it after':'Run it in parallel with the step above (temps masqué)'}">||</button>`:''}<button class="btn sm" data-sqmv="room|${r.id}|${qi}|-1" ${qi>0?'':'disabled'} title="Move up">↑</button><button class="btn sm" data-sqmv="room|${r.id}|${qi}|1" ${qi<SQ.length-1?'':'disabled'} title="Move down">↓</button><button class="btn sm red" data-sqrm="room|${r.id}|${qi}" title="Remove from this room's sequence">✕</button></div>`;
+    h+=`<div data-step="${id}" class="arow ${hp?'hp':''} ${b.length?'blk':''} ${ED?'ed':''} ${ED&&par?'par':''}" ${ED&&!hp?`data-sqdrag="room|${r.id}|${qi}"`:''}>${edL}${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(stepName(r,id))}${ownName(r,id)?`<span class="owntag" title="Name for this room only — library name: ${esc(a.name)}">✎ this room</span>`:''}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${r.id}|${id}">✏</button>`}`}<small>${meta}${ptxt}${pdIn}${nbIn}${fsIn}${!hp?brTag(r,id):''}${ED&&!hp?` <button class="btn sm lkadd" data-pred="${r.id}|${id}" title="Choose the activities it starts after (parallel branch)">⛓ starts after…</button>`:''}${ED&&!hp?` <button class="btn sm lkadd" data-lkadd="${r.id}|${id}" title="Add a link with a delay: this activity waits n days after the end of another one (e.g. screed drying)">🔗 + link</button>`:''}${lkTags(r,id,ED)}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
       ${zoneStTxt(r,id)}<div class="seg">${[0,1,2].map(k=>`<button class="${sv===k?'on'+k:''} ${hp?'hpb':''}" data-set="${r.id}|${id}|${k}">${words[k]}</button>`).join('')}</div>
       <button class="btn sm tcbtn ${tcs.length?'has':''}" title="Comments on this activity in this room" data-tcopen="${r.id}|${id}">💬${tcs.length?' '+tcs.length:''}</button>
-      <button class="btn sm blkbtn" title="Raise a blocking point on this activity" data-newblk="${r.id}|${id}">⚠ Block</button></div>`;
+      <button class="btn sm blkbtn" title="Raise a blocking point on this activity" data-newblk="${r.id}|${id}">⚠ Block</button>${edR}</div>`;
     if(TCOPEN.has(r.id+'|'+id))h+=`<div class="tcbox"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${isRO()?'':`<textarea data-hold data-tctxt="${r.id}|${id}" rows="2" style="flex:1" placeholder="Comment on ${esc(hp?'this hold point':a.name)} in ${esc(r.code)}… (Ctrl+Enter = add)"></textarea><button class="btn sm pri" data-tcadd="${r.id}|${id}">Add</button>`}</div>
       <div class="cmts">${tcs.length?[...tcs].sort((x,y)=>y.ts-x.ts).map(c=>`<div class="cmt"><small>${new Date(c.ts).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${esc(c.by||'')}</small><div>${esc(c.txt)}</div>${!isRO()&&(isAdmin()||c.by===user())?`<button class="tcx" title="Delete this comment" data-tcdel="${r.id}|${id}|${c.ts}">✕</button>`:''}</div>`).join(''):'<small style="color:var(--mute)">No comment yet.</small>'}</div></div>`;
   });
+  if(ED)h+=`<div class="seqed roomadd">${seqAdder('room',r.id,r.acts)}<small style="color:var(--mute)">Reset the sequence from a room type template: Room details.</small></div>`;
   const allb=Object.values(S.blockers).filter(b=>b.roomId===r.id).sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1));
   h+=`</div><div class="dside"><h3>Blocking points</h3>`;
   h+=allb.length?allb.map(b=>{const a=b.actId&&actById(b.actId);return `<div class="bcard ${b.status}"><div class="row"><b>${esc(b.no)}</b>${b.status==='open'?prioTag(b)+stTag(b):''}<span class="tag">${esc(b.cat)}</span>${a?`<span class="tag">${esc(a.name)}</span>`:''}<span class="sp"></span>${b.status==='open'?`<button class="btn sm" data-closeblk="${b.id}">✓ Resolve</button>`:`<span class="tag green">Resolved ${fmtD(b.closed)}</span>`}<button class="btn sm" data-editblk="${b.id}">Edit</button></div><div style="margin:4px 0">${esc(b.title)}${blkIcons(b)}</div><small>Responsible: ${esc(b.owner||'—')} · raised ${fmtD(b.raised)}${b.due?' · target '+fmtD(b.due):''}</small></div>`;}).join(''):'<div class="empty">None 👍</div>';
@@ -2195,8 +2205,8 @@ function leanBoard(r,PLR,bl){
   acts.forEach(id=>(cols[G[id]]=cols[G[id]]||[]).push(id));cols.forEach(c=>c.sort((x,y)=>isHP(x)-isHP(y)));
   const note=id=>{const a=actById(id),hp=!!a.isHp,sv=st(r,id),o=(r.st||{})[id]||{},pt=PLR[id],b=bl.filter(x=>x.actId===id),g=asg(r,id),n=tcOf(r,id).length,qi=SQ.indexOf(id);
     const dates=sv===2?`✓ ${fmtD(o.dd||o.d)}`:sv===1?`▶ ${fmtD(o.ds||o.d)}${pt&&pt.e!==pt.s?' → '+fmtN(pt.e):''}`:pt?`📅 ${fmtN(pt.s)}${pt.e!==pt.s?' → '+fmtN(pt.e):''}`:'';
-    const sel=LEANSEL===r.id+'|'+id,drag=!ro&&!hp&&qi>=0&&!sel?`draggable="true" data-sqdrag="room|${r.id}|${qi}"`:'';
-    return `<div class="pi s${sv} ${hp?'pihp':''} ${b.length?'pib':''} ${sel?'sel':''} ${!hp&&isBranch(r,id)?'pibr':''}" style="--c:${hp?'var(--hp)':a.color}" ${drag} ${sel?'':`data-leango="${id}"`} title="${sel?'':esc(a.name+' — '+lbl(id,sv)+(b.length?' — ⚠ '+b[0].title:''))+'\nClick to edit'}${drag?' · drag onto another post-it to move it there':''}">${sel?'<button class="pix" data-leanx="1" title="Close">✕</button>':piDel(r,id,hp,0)+piPar(r,id,hp,0)}
+    const sel=LEANSEL===r.id+'|'+id,drag=!ro&&!hp&&qi>=0&&!sel?`data-pidrag="${r.id}|${id}|${qi}"`:'';
+    return `<div class="pi s${sv} ${hp?'pihp':''} ${b.length?'pib':''} ${sel?'sel':''} ${!hp&&isBranch(r,id)?'pibr':''}" style="--c:${hp?'var(--hp)':a.color}" ${drag} ${sel?'':`data-leango="${id}"`} title="${sel?'':esc(a.name+' — '+lbl(id,sv)+(b.length?' — ⚠ '+b[0].title:''))+'\nClick to edit'}${drag?(F.lcal!=='steps'?' · drag it to another day to move it':' · drag onto another post-it to move it there'):''}">${sel?'<button class="pix" data-leanx="1" title="Close">✕</button>':piDel(r,id,hp,0)+piPar(r,id,hp,0)}
       ${b.length?'<span class="pipin" title="Blocking point">⚠</span>':''}${sv===2?'<span class="pistamp">✓</span>':sv===1?'<span class="piwip">WIP</span>':''}
       ${sel&&!hp&&!ro?`<input class="pinm" data-hold data-pname="${r.id}|${id}" value="${esc(stepName(r,id))}" title="Name of this activity in this room — Enter to save (✏ Rename to change it everywhere)">`:`<b>${hp?'◆ Hold point':esc(stepName(r,id))}</b>`}${hp?`<small>${esc(stepName(r,mainOf(id)))}</small>`:ownName(r,id)?`<small class="owntag" title="Library name: ${esc(a.name)}">✎ this room · ${esc(a.name)}</small>`:''}
       <small>${hp?'👷 '+esc(g.resp||'—'):`🏗 ${esc(subName(g.sub)||'—')}${g.resp?' · 👷 '+esc(g.resp):''}`}</small>
@@ -2214,7 +2224,7 @@ function leanBoard(r,PLR,bl){
   cols.forEach((c,k)=>{h+=colH(c,k)+newCol(k)+(k<cols.length-1?arr(k):'');});
   if(!ro&&!(LA&&!LA.par&&LA.k===cols.length-1))h+=`<button class="lcol lend" data-leanadd="${SQ.length}|0|${cols.length-1}" title="Add a post-it at the end"><span>＋</span>Add a post-it</button>`;
   return h+`</div>
-    <small style="color:var(--mute)">One column per step, left to right; post-its in the same column run in parallel. Click a post-it to edit it here${ro?'':' · drag a post-it onto another to move it there · ＋ on an arrow inserts a step, “＋ parallel” adds one to a column'}.</small>`;
+    <small style="color:var(--mute)">One column per step, left to right; post-its in the same column run in parallel. Click a post-it to edit it here${ro?'':' · drag a post-it onto another to move it there (on a tablet: hold it a moment, then drag) · ＋ on an arrow inserts a step, “＋ parallel” adds one to a column'}.</small>`;
 }
 /* Print the post-its board of a room on A3 / A1 / A4 landscape: a print-only copy of the board (no edit controls),
    scaled to the paper width; columns wrap onto several rows when there are too many to stay readable. */
@@ -2231,7 +2241,7 @@ function leanPrint(){
   box.innerHTML=head();
   // 0) calendar: cut the timeline into the number of bands of weeks that gives the biggest post-its on the sheet
   if(F.lcal!=='steps'&&box.querySelector('.lcal')){box.style.cssText='display:block;position:absolute;left:-99999px;top:0;width:max-content';
-    const hd0=(box.querySelector('.lph')||{}).offsetHeight||30,cw=box.querySelector('.lcal').scrollWidth,ch=box.querySelector('.lcal').scrollHeight,nW=Math.round(cw/(7*34));
+    const hd0=(box.querySelector('.lph')||{}).offsetHeight||30,cw=box.querySelector('.lcal').scrollWidth,ch=box.querySelector('.lcal').scrollHeight,nW=Math.round(cw/(6*34));
     let kb=1,zb=0;for(let i=1;i<=Math.max(1,nW);i++){const zi=Math.min(avail/(cw/i+10),availH/(hd0+ch*i+22*(i-1)+30));if(zi>zb+1e-6){zb=zi;kb=i;}}
     if(kb>1){LEANPRINT=true;LEANSEL=LEANADD=null;try{board=mk(kb);}finally{LEANPRINT=false;LEANSEL=sv;LEANADD=sa;}box.innerHTML=head();}}
   // 1) natural size, then the number of rows that gives the biggest post-its on the sheet (step columns wrap onto k rows)
@@ -2259,37 +2269,43 @@ function leanPrint(){
    weeks it lasts (planned / real dates); several post-its in the same weeks are stacked. Current week highlighted. */
 const isoWeek=n=>{const t=new Date(n*864e5),day=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-day+3);const y=new Date(Date.UTC(t.getUTCFullYear(),0,4));return 1+Math.round(((t-y)/864e5-3+((y.getUTCDay()+6)%7))/7);};
 const monOf=n=>n-((dowN(n)+6)%7);
+// post-it calendar without Sundays: column of day n (a0 = a Monday); a Sunday → the next Monday, or the Saturday (end)
+const calCol=(a0,n,end)=>{const d=n-a0,w=Math.floor(d/7),k=d-7*w;return w*6+(k===6&&end?5:k);};
+const calDay=(a0,c)=>a0+Math.floor(c/6)*7+(c-6*Math.floor(c/6));
 function leanCal(r,PLR,acts,note,addNote,ro){
   // one grid column per day: a post-it covers exactly its days, from its start to its end (short ones are shown in a
   // compact form, the full text is in the tooltip and when it is opened); the bar under it repeats its duration.
   // Printing can cut the timeline into LEANBANDS bands of whole weeks, one under the other (a post-it that crosses the
   // end of a band is cut and continues at the start of the next one).
+  // Sundays are not shown: 6 columns per week (Mon → Sat); a step starting on a Sunday is shown from the Monday,
+  // one ending on a Sunday up to the Saturday.
   const DW=34,T=dn(today()),it=acts.map((id,i)=>({id,i,t:PLR[id]})),ok=it.filter(x=>x.t);
   if(!ok.length)return `<div class="lean">${acts.map(note).join('')}</div>`;
-  const a0=monOf(Math.min(...ok.map(x=>x.t.s)));let nD=monOf(Math.max(...ok.map(x=>x.t.e)))+7-a0;
-  const pos=ok.map(x=>{const c=x.t.s-a0,len=Math.max(1,x.t.e-x.t.s+1);nD=Math.max(nD,c+len);return {...x,c,len};}).sort((x,y)=>x.t.s-y.t.s||x.i-y.i);
-  nD=Math.ceil(nD/7)*7;const nW=nD/7,nb=Math.max(1,Math.min(nW,LEANBANDS||1)),wpb=Math.ceil(nW/nb);
+  const a0=monOf(Math.min(...ok.map(x=>x.t.s))),cS=n=>calCol(a0,n),cE=n=>calCol(a0,n,1),dOf=c=>calDay(a0,c);
+  let nD=(monOf(Math.max(...ok.map(x=>x.t.e)))+7-a0)/7*6;
+  const pos=ok.map(x=>{const c=cS(x.t.s),len=Math.max(1,cE(x.t.e)-c+1);nD=Math.max(nD,c+len);return {...x,c,len};}).sort((x,y)=>x.t.s-y.t.s||x.i-y.i);
+  nD=Math.ceil(nD/6)*6;const nW=nD/6,nb=Math.max(1,Math.min(nW,LEANBANDS||1)),wpb=Math.ceil(nW/nb);
   // what a post-it follows: its 🔗 links, its ⛓ predecessors, else the steps of the group before it (its activity for a
   // hold point) — it is put on the same line as the one it follows when that line is free, so chains read left → right
   const G=stepGroups(r),BR=predOf(r),LK=lkOf(r),L=acts,prevOf=id=>{if(isHP(id))return [mainOf(id)];
     const o=LK.filter(l=>l.t===id).map(l=>l.f);if(BR[id])o.push(...BR[id].flatMap(x=>L.includes(x+HP)?[x+HP,x]:[x]));
     else o.push(...L.filter(x=>G[x]===G[id]-1&&!BR[mainOf(x)]).sort((a,b)=>isHP(b)-isHP(a)));return o;};
   const band=(d0,d1)=>{const nd=d1-d0;let mh='',wh='';const laneEnd=[],laneOf={};
-    for(let d=d0;d<d1;){const dt=new Date((a0+d)*864e5),m=dt.getUTCMonth(),y=dt.getUTCFullYear();let k=1;while(d+k<d1){const d2=new Date((a0+d+k)*864e5);if(d2.getUTCMonth()!==m||d2.getUTCFullYear()!==y)break;k++;}
+    for(let d=d0;d<d1;){const dt=new Date(dOf(d)*864e5),m=dt.getUTCMonth(),y=dt.getUTCFullYear();let k=1;while(d+k<d1){const d2=new Date(dOf(d+k)*864e5);if(d2.getUTCMonth()!==m||d2.getUTCFullYear()!==y)break;k++;}
       mh+=`<div class="lcm" style="grid-column:${d-d0+1} / span ${k}"><span>${dt.toLocaleDateString('en-GB',k>=5?{month:'long',year:'numeric',timeZone:'UTC'}:{month:'short',timeZone:'UTC'})}</span></div>`;d+=k;}
-    for(let w=d0/7;w<d1/7;w++){const n=a0+7*w;wh+=`<div class="lcw ${monOf(T)===n?'now':''}" style="grid-column:${7*w-d0+1} / span 7">W${isoWeek(n)} <span>${fmtN(n)}</span><i>${['M','T','W','T','F','S','S'].map((l,k)=>`<b class="${n+k===T?'tday':''}">${l}</b>`).join('')}</i></div>`;}
+    for(let w=d0/6;w<d1/6;w++){const n=a0+7*w;wh+=`<div class="lcw ${monOf(T)===n?'now':''}" style="grid-column:${6*w-d0+1} / span 6">W${isoWeek(n)} <span>${fmtN(n)}</span><i>${['M','T','W','T','F','S'].map((l,k)=>`<b class="${n+k===T?'tday':''}">${l}</b>`).join('')}</i></div>`;}
     const notes=pos.filter(x=>x.c<d1&&x.c+x.len>d0).map(x=>{const c=Math.max(x.c,d0),e=Math.min(x.c+x.len,d1),len=e-c,cut=(x.c<d0?' cutl':'')+(x.c+x.len>d1?' cutr':'');
       const pv=prevOf(x.id).filter(p=>laneOf[p]!=null).sort((a,b)=>((PLR[b]||{}).e||0)-((PLR[a]||{}).e||0));let ln=-1;
       for(const p of pv)if(laneEnd[laneOf[p]]<=c){ln=laneOf[p];break;}
       if(ln<0){ln=laneEnd.findIndex(v=>v<=c);if(ln<0)ln=laneEnd.length;}laneEnd[ln]=e;laneOf[x.id]=ln;
-      return `<div class="lci ${len<=2?'mini':len<=4?'cmp':''} ${len===1?'one':''}${cut}" style="grid-column:${c-d0+1} / span ${len};grid-row:${ln+3}">${note(x.id)}<i class="lcdur" style="width:${len*DW-4}px;background:${isHP(x.id)?'var(--hp)':(actById(x.id)||{}).color||'#999'}" title="${fmtN(x.t.s)}${x.len>1?' → '+fmtN(x.t.e):''} · ${x.len} day(s)"></i></div>`;}).join('');
-    const td=T-a0-d0,bg=[`repeating-linear-gradient(90deg,transparent 0 ${7*DW-1}px,#cfc6ad ${7*DW-1}px ${7*DW}px)`,`repeating-linear-gradient(90deg,transparent 0 ${DW-1}px,#ebe5d6 ${DW-1}px ${DW}px)`];
+      return `<div class="lci ${len<=2?'mini':len<=4?'cmp':''} ${len===1?'one':''}${cut}" data-ps="${x.t.s}" style="grid-column:${c-d0+1} / span ${len};grid-row:${ln+3}">${note(x.id)}<i class="lcdur" style="width:${len*DW-4}px;background:${isHP(x.id)?'var(--hp)':(actById(x.id)||{}).color||'#999'}" title="${fmtN(x.t.s)}${x.len>1?' → '+fmtN(x.t.e):''} · ${x.t.e-x.t.s+1} day(s)"></i></div>`;}).join('');
+    const td=dowN(T)===0?-1:cS(T)-d0,bg=[`repeating-linear-gradient(90deg,transparent 0 ${6*DW-1}px,#cfc6ad ${6*DW-1}px ${6*DW}px)`,`repeating-linear-gradient(90deg,transparent 0 ${DW-1}px,#ebe5d6 ${DW-1}px ${DW}px)`];
     if(td>=0&&td<nd)bg.push(`linear-gradient(#ffe48a,#ffe48a) ${td*DW}px 0/${DW}px 100% no-repeat`);
-    return `<div class="lcal" style="grid-template-columns:repeat(${nd},${DW}px);background:${bg.join(',')}">${mh}${wh}${notes}</div>`;};
-  let cal='';for(let b=0;b<nb;b++){const d0=b*wpb*7,d1=Math.min(nD,(b+1)*wpb*7);if(d0<d1)cal+=band(d0,d1);}
+    return `<div class="lcal" data-a0="${a0}" data-c0="${d0}" style="grid-template-columns:repeat(${nd},${DW}px);background:${bg.join(',')}">${mh}${wh}${notes}</div>`;};
+  let cal='';for(let b=0;b<nb;b++){const d0=b*wpb*6,d1=Math.min(nD,(b+1)*wpb*6);if(d0<d1)cal+=band(d0,d1);}
   return `${addNote?`<div class="lcadd">${addNote}</div>`:''}<div class="lean lcalw ${nb>1?'lbands':''}">${cal}</div>
     ${it.length>ok.length?`<small style="color:var(--mute)">${it.length-ok.length} post-it(s) without dates are not shown here (see ▥ Steps).</small><br>`:''}
-    <small style="color:var(--mute)">Each post-it covers its days exactly, from its start to its end (M T W T F S S under the week); the bar under it shows how long it lasts. Short post-its are compact: hover or click for the details. Today is highlighted. Click a post-it to edit it here${ro?'':' · ＋ Add a post-it in the toolbar · drag a post-it onto another to move it in the sequence'}.</small>`;
+    <small style="color:var(--mute)">Each post-it covers its days exactly, from its start to its end (M T W T F S under the week; Sundays are not shown); the bar under it shows how long it lasts. Short post-its are compact: hover or click for the details. Today is highlighted. Click a post-it to edit it here${ro?'':' · ＋ Add a post-it in the toolbar · drag a post-it to another day to move it (To do → ⚑ forced start, WIP → start date, Done → its dates); on a tablet, hold it a moment, then drag'}.</small>`;
 }
 /* the search box of the "Add an activity" picker alone (used by the new post-it) */
 function seqAdderBox(kind,id,list){
@@ -2560,6 +2576,7 @@ const ACT={
   deldemo:()=>{const ids=Object.values(S.rooms).filter(r=>r.demo).map(r=>r.id);if(!confirm(`Delete ${ids.length} demo rooms and their blocking points?`))return;store.delRooms(ids,Object.values(S.blockers).filter(b=>ids.includes(b.roomId)).map(b=>b.id));},
   delall:()=>{if(prompt('This deletes ALL rooms and blocking points. Type DELETE to confirm:')!=='DELETE')return;store.delRooms(Object.keys(S.rooms),Object.keys(S.blockers));},
   leanprint:()=>leanPrint(),
+  seqed:()=>{SEQED=!SEQED;renderDrawer();},
   applytpl:()=>{const r=S.rooms[drawerRoom],t=typeById($('#tplsel').value);if(!t||!confirm(`Replace this room's sequence with the “${t.name}” template? Statuses already entered are kept.`))return;store.patchRoom(r.id,{acts:[...t.acts],type:t.id,par:null});},
   saveroom:()=>{const r=S.rooms[drawerRoom],code=$('#rd_code').value.trim();if(!code)return alert('Code is required.');document.activeElement.blur();const type=$('#rd_type').value,p={code,name:$('#rd_name').value.trim(),floor:$('#rd_floor').value,type,area:$('#rd_area').value.trim(),zone:($('#rd_zone')||{}).value||null};
     const t=type!==r.type?typeById(type):null;if(t&&confirm(`Type changed to “${t.name}”.\n\nAlso replace this room's sequence with the template of this type? (Statuses already entered are kept.)`))p.acts=cleanSeq(t.acts);
@@ -2643,6 +2660,37 @@ document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset
 document.addEventListener('click',e=>{if(!(LEANSEL||LEANADD)||!e.target.closest)return;const b=e.target.closest('.lean');if(b&&!e.target.closest('.pi,[data-leanadd]'))
   {LEANSEL=null;LEANADD=null;renderDrawer();}});
 let DRAG=null;
+/* Post-its: drag with the mouse, or on a tablet hold ~0.35 s then drag. Calendar: drop on another day = move the step
+   (To do → forced start r.fs, WIP → start date, Done → start / done dates shifted). Steps: drop on another post-it =
+   move it there in the sequence. */
+let PD=null,PDCLICK=0;
+function pdTip(t,x,y){let e=$('#pdtip');if(!t){if(e)e.remove();return;}if(!e){e=document.createElement('div');e.id='pdtip';document.body.appendChild(e);}e.textContent=t;e.style.left=(x+14)+'px';e.style.top=(y-34)+'px';}
+function pdStart(){if(!PD)return;PD.on=true;PD.box=PD.cal?PD.el.closest('.lci')||PD.el:PD.el;PD.box.classList.add('pidrag');if(navigator.vibrate&&PD.touch)try{navigator.vibrate(15);}catch(_){}}
+function pdEnd(){if(!PD)return;clearTimeout(PD.tm);if(PD.box){PD.box.classList.remove('pidrag');PD.box.style.transform='';}document.querySelectorAll('[data-pidrag].over').forEach(x=>x.classList.remove('over'));pdTip(null);PD=null;}
+function pdDays(){const L=PD.el.closest('.lcal'),bx=PD.el.closest('.lci');if(!L||!bx)return null;const a0=+L.dataset.a0,s=+bx.dataset.ps,dc=Math.round(PD.dx/34),n=calDay(a0,calCol(a0,s)+dc);return {s,n};}
+function pdMove(rid,id,n){const r=S.rooms[rid];if(!r||roBlock())return;const pt=((planOf(plMode()).byRoom[rid])||{})[id];if(!pt)return;const dl=n-pt.s;if(!dl)return;
+  const sv=st(r,id),o=(r.st||{})[id]||{};
+  if(sv===0)store.patchRoom(rid,{['fs.'+id]:dstr(n)});
+  else if(sv===1)store.patchRoom(rid,{[`st.${id}.ds`]:dstr(n)});
+  else{const p={};['ds','dd'].forEach(k=>{const v=o[k]||o.d;if(v&&okDate(v))p[`st.${id}.${k}`]=dstr(dn(v)+dl);});if(Object.keys(p).length)store.patchRoom(rid,p);}}
+document.addEventListener('pointerdown',e=>{if(e.button>0||!e.target.closest)return;const el=e.target.closest('[data-pidrag]');if(!el||e.target.closest('button,input,select,textarea,a,label'))return;
+  pdEnd();PD={el,x:e.clientX,y:e.clientY,dx:0,dy:0,on:false,touch:e.pointerType!=='mouse',cal:!!el.closest('.lcal')};
+  if(PD.touch)PD.tm=setTimeout(pdStart,350);});
+document.addEventListener('pointermove',e=>{if(!PD)return;const dx=e.clientX-PD.x,dy=e.clientY-PD.y;
+  if(!PD.on){if(Math.hypot(dx,dy)<6)return;if(PD.touch){pdEnd();return;}pdStart();}
+  e.preventDefault();PD.dx=dx;PD.dy=dy;
+  if(PD.cal){const k=Math.round(dx/34);PD.box.style.transform=`translate(${k*34}px,${dy}px)`;const D=pdDays();if(D)pdTip(D.n===D.s?'same day':'→ '+fmtLong(dstr(D.n)),e.clientX,e.clientY);}
+  else{PD.box.style.transform=`translate(${dx}px,${dy}px)`;const u=document.elementFromPoint(e.clientX,e.clientY),t=u&&u.closest&&u.closest('[data-pidrag]');
+    document.querySelectorAll('[data-pidrag].over').forEach(x=>x!==t&&x.classList.remove('over'));if(t&&t!==PD.el&&t.dataset.pidrag.split('|')[0]===PD.el.dataset.pidrag.split('|')[0])t.classList.add('over');}},{passive:false});
+document.addEventListener('touchmove',e=>{if(PD&&PD.on)e.preventDefault();},{passive:false});
+document.addEventListener('pointerup',e=>{if(!PD)return;if(!PD.on){pdEnd();return;}
+  const [rid,id,qi]=PD.el.dataset.pidrag.split('|');PDCLICK=Date.now();
+  if(PD.cal){const D=pdDays();pdEnd();if(D&&D.n!==D.s)pdMove(rid,id,D.n);return;}
+  const tg=document.querySelector('[data-pidrag].over');pdEnd();if(!tg)return;const o=tg.dataset.pidrag.split('|');if(o[0]!==rid)return;
+  const from=+qi,to=+o[2];if(from===to||from<0||to<0)return;setSeq('room',rid,l=>{const [x]=l.splice(from,1);l.splice(to,0,x);return l;});});
+document.addEventListener('pointercancel',()=>pdEnd());
+document.addEventListener('click',e=>{if(Date.now()-PDCLICK<400){e.stopPropagation();e.preventDefault();}},true);
+document.addEventListener('contextmenu',e=>{if(PD&&e.target.closest&&e.target.closest('[data-pidrag]'))e.preventDefault();});
 document.addEventListener('dragstart',e=>{const r=e.target.closest&&e.target.closest('[data-sqdrag]');if(!r)return;DRAG=r.dataset.sqdrag.split('|');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','x');}catch(_){}});
 document.addEventListener('dragover',e=>{const r=e.target.closest&&e.target.closest('[data-sqdrag]');if(!r||!DRAG)return;const o=r.dataset.sqdrag.split('|');if(o[0]!==DRAG[0]||o[1]!==DRAG[1])return;e.preventDefault();document.querySelectorAll('[data-sqdrag].over').forEach(x=>x!==r&&x.classList.remove('over'));r.classList.add('over');});
 document.addEventListener('drop',e=>{const r=e.target.closest&&e.target.closest('[data-sqdrag]');document.querySelectorAll('[data-sqdrag].over').forEach(x=>x.classList.remove('over'));if(!r||!DRAG)return;e.preventDefault();const o=r.dataset.sqdrag.split('|');if(o[0]!==DRAG[0]||o[1]!==DRAG[1])return;const from=+DRAG[2],to=+o[2];DRAG=null;if(from===to)return;setSeq(o[0],o[1],l=>{const [x]=l.splice(from,1);l.splice(to,0,x);return l;});});
