@@ -1728,23 +1728,25 @@ function plGantt(P,B){
     return `<b class="gbar ${cl} ${hp?'ghp':''}" style="left:${X(t.s)}px;width:${Math.max(hp?6:3,(t.e-t.s+1)*px-1)}px;--c:${hp?'var(--hp)':a.color||'#999'}${lst}" title="${esc(tip)}" data-room="${r.id}">${z==='d'&&(t.e-t.s+1)*px>34&&(!bh||bh>=8)?esc(a.short||''):''}</b>`;};
   let body='';
   const why=r=>{const ra=roomActs(r);if(!ra.length)return 'no activity in its sequence';if(ra.every(id=>(((r.st||{})[id]||{}).s||0)===2))return 'all steps done';return 'nothing to plan';};
-  const g=['type','floortype'].includes(F.plGroup)?F.plGroup:'floor';
+  const g=['type','floortype',...(zonesL().length?['zone','floorzone']:[])].includes(F.plGroup)?F.plGroup:'floor';
   const tyOrd=id=>{const i=S.settings.types.findIndex(t=>t.id===id);return i<0?1e6:i;},tyName=id=>(typeById(id)||{}).name||'No type';
   const lvls=[...S.settings.floors.map(f=>({id:f.id,name:f.name})),...(rows.some(r=>!floorById(r.floor))?[{id:'__none',name:'⚠ Unknown level'}]:[])];
   const inLvl=(r,f)=>f.id==='__none'?!floorById(r.floor):r.floor===f.id;
+  const zoOrd=id=>{const i=zonesL().findIndex(z=>z.id===id);return i<0?1e6:i;};
+  const byZone=l=>{const o=[];[...new Set(l.map(r=>r.zone||''))].sort((a,b)=>zoOrd(a)-zoOrd(b)).forEach(z=>o.push({name:zoneById(z)?'🧩 '+zoneById(z).name:'No zone',rs:l.filter(r=>(r.zone||'')===z)}));return o;};
   const byType=l=>{const o=[];[...new Set(l.map(r=>r.type||''))].sort((a,b)=>tyOrd(a)-tyOrd(b)).forEach(t=>o.push({name:tyName(t),rs:l.filter(r=>(r.type||'')===t)}));return o;};
   const groups=[];
-  if(g==='type')byType(rows).forEach(x=>groups.push({...x,lvl:1}));
-  else lvls.forEach(f=>{const rs=rows.filter(r=>inLvl(r,f));if(!rs.length)return;groups.push({name:f.name,rs,lvl:1});if(g==='floortype')byType(rs).forEach(x=>groups.push({...x,lvl:2}));});
+  if(g==='type'||g==='zone')(g==='zone'?byZone:byType)(rows).forEach(x=>groups.push({...x,lvl:1}));
+  else lvls.forEach(f=>{const rs=rows.filter(r=>inLvl(r,f));if(!rs.length)return;groups.push({name:f.name,rs,lvl:1});if(g==='floortype'||g==='floorzone')(g==='floorzone'?byZone:byType)(rs).forEach(x=>groups.push({...x,lvl:2}));});
   groups.forEach(G=>{
     const rs=G.rs,ft=rs.flatMap(r=>Object.values(P.byRoom[r.id]||{})),fs=ft.length?Math.min(...ft.map(t=>t.s)):null,fe=ft.length?Math.max(...ft.map(t=>t.e)):null;
     body+=`<div class="grow gfl ${G.lvl===2?'gfl2':''}"><div class="glab">${G.lvl===2?'└ ':''}${esc(G.name)} <small>${rs.length} rooms${fs!=null?` · ${fmtN(fs)} → ${fmtN(fe)}`:' · nothing to plan'}</small></div><div class="gtr">${fs!=null?`<b class="gsum" style="left:${X(fs)}px;width:${(fe-fs+1)*px}px"></b>`:''}</div></div>`;
-    if(g==='floortype'&&G.lvl===1)return;
+    if((g==='floortype'||g==='floorzone')&&G.lvl===1)return;
     rs.forEach(r=>{const bt=B&&B.t[r.id],rt=Object.values(P.byRoom[r.id]||{});
       if(!rt.length){body+=`<div class="grow"><div class="glab"><a href="#" data-room="${r.id}"><b>${esc(r.code)}</b></a> <span>${esc(r.name)}</span></div><div class="gtr"><small style="position:sticky;left:${LW+6}px;z-index:1;background:#fff;padding:0 6px;color:var(--mute);font-style:italic;line-height:22px">${why(r)}</small></div></div>`;return;}
       const ps=okDate(r.pstart)?dn(r.pstart):null,psM=ps!=null?`<i class="gps" style="left:${X(ps)}px" title="Earliest start of ${esc(r.code)}: ${fmtN(ps)}"></i>`:'';
       const re=Math.max(...rt.map(t=>t.e)),be=bt?Math.max(...Object.values(bt).map(x=>x[1])):null;
-      body+=`<div class="grow"><div class="glab"><a href="#" data-room="${r.id}"><b>${esc(r.code)}</b></a> <span>${esc(r.name)}</span>${g==='type'?` <span>· ${esc((floorById(r.floor)||{}).name||'')}</span>`:''}${be!=null&&re>be?` <small class="overdue" title="Forecast finish ${fmtN(re)}, baseline ${fmtN(be)}">+${P.C.count(be,re)-1}d</small>`:''}</div><div class="gtr">${psM}${bt?Object.entries(bt).map(([id,x])=>`<i class="gbl" style="left:${X(x[0])}px;width:${(x[1]-x[0]+1)*px}px"></i>`).join(''):''}${lkOf(r).map(l=>{const P0=P.byRoom[r.id]||{},a=P0[l.f],b=P0[l.t];if(!a||!b||!(+l.d>0)||b.s<=a.e+1)return '';return `<i class="glag" style="left:${X(a.e+1)}px;width:${(b.s-a.e-1)*px}px" title="${esc(r.code)} · ${esc(actName(l.t))} waits ${esc(lkTxt(l))} after ${esc(actName(l.f))}"></i>`;}).join('')}${(L=>rt.map(t=>bar(t,r,L)).join(''))(lanesOf(rt))}</div></div>`;});
+      body+=`<div class="grow"><div class="glab"><a href="#" data-room="${r.id}"><b>${esc(r.code)}</b></a> <span>${esc(r.name)}</span>${g==='type'||g==='zone'?` <span>· ${esc((floorById(r.floor)||{}).name||'')}</span>`:''}${be!=null&&re>be?` <small class="overdue" title="Forecast finish ${fmtN(re)}, baseline ${fmtN(be)}">+${P.C.count(be,re)-1}d</small>`:''}</div><div class="gtr">${psM}${bt?Object.entries(bt).map(([id,x])=>`<i class="gbl" style="left:${X(x[0])}px;width:${(x[1]-x[0]+1)*px}px"></i>`).join(''):''}${lkOf(r).map(l=>{const P0=P.byRoom[r.id]||{},a=P0[l.f],b=P0[l.t];if(!a||!b||!(+l.d>0)||b.s<=a.e+1)return '';return `<i class="glag" style="left:${X(a.e+1)}px;width:${(b.s-a.e-1)*px}px" title="${esc(r.code)} · ${esc(actName(l.t))} waits ${esc(lkTxt(l))} after ${esc(actName(l.f))}"></i>`;}).join('')}${(L=>rt.map(t=>bar(t,r,L)).join(''))(lanesOf(rt))}</div></div>`;});
   });
   // milestone labels: a band under the dates, one lane per row so the labels never overlap
   // only the milestones that concern at least one displayed room (level / room type filters)
@@ -1756,7 +1758,7 @@ function plGantt(P,B){
   const hid=roomsList().filter(r=>(F.floor==='all'||r.floor===F.floor)&&(F.type==='all'||r.type===F.type)&&(!F.q||`${r.code} ${r.name}`.toLowerCase().includes(F.q.toLowerCase()))).length-rows.length;
   const hidBar=hid>0?`<div class="pdraw noprint row"><span>🔍 <b>${hid}</b> room(s) hidden by filters set in the Rooms tab (next step, subcontractor, blocking points…).</span><button class="btn sm pri" data-act="ganttall">Show all rooms</button></div>`:'';
   return hidBar+`<div class="card noprint" style="padding:10px"><div class="row"><b>Zoom</b><div class="seg">${[['w','Weeks'],['d','Days']].map(([k,l])=>`<button class="${z===k?'on0':''}" data-pg="plZoom|${k}">${l}</button>`).join('')}</div>
-    <b>Group</b><div class="seg">${[['floor','Level'],['type','Room type'],['floortype','Level › type']].map(([k,l])=>`<button class="${g===k?'on0':''}" data-pg="plGroup|${k}">${l}</button>`).join('')}</div>
+    <b>Group</b><div class="seg">${[['floor','Level'],['type','Room type'],['floortype','Level › type'],...(zonesL().length?[['zone','🧩 Zone'],['floorzone','Level › zone']]:[])].map(([k,l])=>`<button class="${g===k?'on0':''}" data-pg="plGroup|${k}">${l}</button>`).join('')}</div>
     <select data-pgsel="type" title="Show one room type only"><option value="all">All room types</option>${S.settings.types.map(t=>`<option value="${t.id}" ${F.type===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
     <input data-fs="q" id="q" placeholder="🔍 Room…" value="${esc(F.q)}" style="width:140px">
     <span class="legend" style="margin:0"><span><i class="sq" style="background:#7a8699;border:0"></i>Done</span><span><i class="sq" style="background:repeating-linear-gradient(45deg,#7a8699,#7a8699 3px,#b9c1cd 3px,#b9c1cd 6px);border:0"></i>In progress</span><span><i class="sq" style="background:#d4d9e1;border:0"></i>Planned</span>${B?'<span><i class="sq" style="background:#a9b2bf;height:4px;border:0"></i>Baseline</span>':''}<span style="color:var(--blk)">│ today</span>${msV.length?'<span style="color:#8a5a00">◆ milestone</span>':''}<span style="color:var(--hp)">▸ room start date</span></span></div></div>
