@@ -39,6 +39,8 @@ zone** (keys `acts par pred lk pdur nb fs an asg hpOff pstart` and `st`). Commen
 details stay on the room shown. A step whose status differs between the rooms shows "🧩 2/5 done". If some rooms have
 another sequence, "⇄ Give all rooms the sequence of …" copies it (statuses and comments kept). Clicking a room chip in
 the banner opens that room alone.
+**Zone window title:** in zone mode the window (and its 🖨 print) is titled **🧩 Zone <name>** with its rooms; the room
+whose sequence is shown is named under it ("Sequence shown (applied to all the rooms): A101 …").
 **Back from a zone:** the zone banner has **← Back** (previous screen); a room opened alone from the zone chips shows
 **🧩 Back to zone …** (zone mode again) and **← Back** next to ✕ Close. Any room window has ← Back when there is a
 previous screen.
