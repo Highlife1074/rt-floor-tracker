@@ -97,15 +97,26 @@ Post-its: one column per step of the sequence, left to right (parallel steps sta
 under them), coloured by activity, with subcontractor / responsible, planned or real dates, duration, comments count,
 "not before" tag; done = crossed out with a ✓, WIP tag, red pin + outline for an open blocking point. Editors drag a
 post-it (mouse, or on a tablet hold it ~0.35 s then drag): in ▥ Steps, onto another post-it = move it there in the
-sequence; in 📅 Calendar, to another day = move it in time (To do → "⚑ start on" `r.fs`, WIP → start date, Done → start
-and done dates shifted), the target date is shown while dragging. A click opens the post-it for editing in place (status and its date,
+sequence; in 📅 Calendar, to another day = move it in time (To do → "⏳ not before" that day `r.nb` — the planning still
+follows the tasks before it, date constraints and crews, and a message says so when it cannot start that early;
+**Shift + drag**, or a step already forced, = "⚑ start on" `r.fs`; WIP → start date, Done → start and done dates shifted), the target date is shown while dragging. A click opens the post-it for editing in place (status and its date,
 duration, not before, forced start, subcontractor / responsible, comments, blocking points, rename); ✕ or a click on the
 board closes it; the board keeps its scroll position. **Lines in the 📅 Calendar:** a post-it is put on the same line as the one it follows (🔗 link, ⛓ predecessor, else the
 step before it in the sequence) when that line is free, so chains read left → right; parallel branches go on other lines.
-**New task pop-up:** "＋ Add a post-it", ＋ on an arrow and "＋ parallel" open a pop-up: name (an activity of the library,
-or a new name = new library activity), company ("＋ New subcontractor…" creates one), duration, and the predecessor(s)
-it starts after (pre-ticked from where it was added). The step just before its place = simply inserted in the
-sequence; other predecessors = a ⛓ parallel branch after them; none = in parallel with the first step.
+**New task pop-up (quick):** three fields — **Task** (an activity of the library, or a new name = new library
+activity), **Duration** (pre-filled with the library value; only a different value is saved for the room) and
+**Predecessor** (one list, pre-set to the task just before where it was added; "Several…" ticks more than one, "None" =
+it can start first). A line under it says when it will start. Company is under "More". **Enter** creates it; the new
+post-it flashes on the board instead of opening. The predecessor = the step that ends its group in the sequence →
+simply inserted in the chain (the next steps wait for it); any other choice = a ⛓ parallel branch after it.
+**Where it lands (📅 Calendar):** a **＋** on the right edge of each post-it (on hover; always shown on a tablet) creates a
+task right after that one, on the same line; a dashed **＋ New task** slot sits right after the last task of the chain
+(same as "＋ Add a post-it" in the toolbar). Hidden when printing.
+**Click an empty day (📅 Calendar, editors):** a ＋ and the date follow the mouse over the empty days; a click opens the
+same pop-up with **⏳ Not before** = that day (`r.nb`) and the predecessor = the task that ends just before that day.
+"**The next tasks wait for it**" (shown when it can be put in the chain; unticked by default for a day click, ticked
+for a ＋ on a post-it): ticked = inserted in the chain, the following steps move later; unticked = a ⛓ parallel branch
+after its predecessor, nothing else moves.
 **Add post-its** (editors): ＋ on an arrow between two columns inserts a new step there,
 "＋ parallel" under a column adds an activity in parallel with that step, "＋ Add a post-it" adds one at the end. The new
 post-it lists the library activities (search; an activity already in the room is added as a new phase) — or type a new
@@ -122,7 +133,8 @@ post-it, editors) removes that activity from the room's sequence, or that hold p
 comments are kept if the activity is added back.
 **Forced start:** "⚑ start on" (open post-it) — `r.fs[stepId]`: the planning
 starts the step that day (not before today) whatever its predecessors, not-before dates and crew limits (hypothesis,
-decision); shown "⚑ forced". **Blocking point → planning:** "📅 Planning: the activity waits for the target date" in the
+decision); shown "⚑ forced". The post-its toolbar shows **⚑ n forced ✕** when steps of the room (to do) are forced: a
+click lists them and removes them all after a confirmation. **Blocking point → planning:** "📅 Planning: the activity waits for the target date" in the
 blocking point form (`b.pw`, ticked by default for new points): while open, its activity starts at the earliest the day
 after the target date (◆ "B-012 lifted …" tag); untick it to plan as if there was no blocking point.
 **Parallel branch (one room):** "⛓ Starts after…" (open post-it) — tick the activities
