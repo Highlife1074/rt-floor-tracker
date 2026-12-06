@@ -140,6 +140,9 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .lcw{grid-row:2;font-weight:800;font-size:12px;color:var(--ink);padding:2px 8px 6px;border-left:1px solid #ddd6c3;border-bottom:1px solid #ddd6c3;white-space:nowrap}.lcw span{color:var(--mute);font-weight:700;margin-left:4px}.lcw.now{background:#ffe9a3}
 .lcw i{display:flex;font-style:normal;margin:3px -8px 0;padding:0}.lcw i b{flex:1;text-align:center;font-size:10px;font-weight:700;color:#8a826b}.lcw i b.tday{color:#fff;background:#c2410c;border-radius:3px}
 .lci{padding:8px 3px 6px 2px;min-width:0}.lcdur{display:block;height:6px;margin:3px 0 0;border-radius:3px;opacity:.75}.lci .pi{min-height:96px}.lci{position:relative}
+.btn.fsclr{color:#9a3412;border-color:#fdba74;background:#fff7ed}
+#pdtoast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);max-width:min(560px,92vw);background:#1f2937;color:#fff;font-size:13px;padding:10px 14px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:10000;opacity:0;pointer-events:none;transition:.2s}#pdtoast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
+.lcal{position:relative}.lcal[data-rid]{cursor:cell}#lchov{position:absolute;width:34px;background:rgba(201,168,76,.18);border-left:1px dashed var(--acc);border-right:1px dashed var(--acc);pointer-events:none;z-index:1}#lchov span{position:absolute;left:5px;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font:800 15px/24px system-ui,sans-serif;text-align:center}#lchov i{position:absolute;bottom:2px;left:0;right:0;font:600 9px system-ui,sans-serif;font-style:normal;text-align:center;color:var(--acc)}
 @keyframes pinew{0%,60%{box-shadow:0 0 0 4px var(--acc),0 6px 18px rgba(0,0,0,.25)}100%{box-shadow:none}}.pi.pinew{animation:pinew 2.2s ease-out}
 .lcnext{position:absolute;right:-9px;top:50%;margin-top:-13px;width:22px;height:22px;border-radius:50%;border:1px solid #cfc8b2;background:#fff;color:var(--acc);font:800 14px/1 system-ui,sans-serif;padding:0;cursor:pointer;z-index:4;opacity:0;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:opacity .12s}
 .lci:hover .lcnext,.lcnext:focus{opacity:1}.lcnext:hover{background:var(--acc);color:#fff;border-color:var(--acc)}.lci:has(.pi.sel) .lcnext,.pidrag .lcnext{display:none}
@@ -2115,7 +2118,7 @@ function renderDrawer0(){
   const BX=new Set(hpBreach(r).map(x=>x.id)),PLR=(planOf(plMode()).byRoom[r.id])||{},BLR=S.baseline&&S.baseline.t?S.baseline.t[r.id]:null,pend=Object.values(PLR).length?Math.max(...Object.values(PLR).map(x=>x.e)):null;
   let h=`${zoneBanner(r)}<div class="dh"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800">${esc(r.code)} <span style="font-weight:500">${esc(r.name)}</span></div><div style="color:var(--mute);font-size:12px">${esc(f?f.name:'')} · ${esc(t?t.name:'—')}${r.area?' · '+esc(r.area):''}${r.zone&&zoneById(r.zone)&&ZONE!==r.zone?` · <a href="#" class="lnk" data-zopen="${r.zone}" title="Open the zone: plan all its rooms at once">🧩 ${esc(zoneById(r.zone).name)}</a>`:''}${(()=>{const o=[...new Set(pinSheets(r).filter(m=>m.floor!==r.floor).map(m=>floorById(m.floor)?.name).filter(Boolean))];return o.length?` · <span class="tag" style="background:#e8f0fe;color:var(--hp)">⇕ double height, also on ${esc(o.join(', '))}</span>`:'';})()}${pinSheets(r).length?` · <a href="#" class="lnk" data-showpin="${r.id}">📐 Show on plan</a>`:''}</div></div><button class="btn" data-act="close">✕ Close</button></div>
     <div class="row" style="margin-top:8px"><div class="bar" style="max-width:none"><i style="width:${pc(p)}%"></i></div><b>${pc(p)}%</b></div>
-    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actName(n))}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db ${F.rlv==='lean'?'leanmode':''}"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><div class="vswitch sm" title="How the sequence is shown">${[['list','☰ List'],['lean','▦ Post-its']].map(([k,l])=>`<button class="${(F.rlv==='lean'?'lean':'list')===k?'on':''}" data-rlv="${k}">${l}</button>`).join('')}</div>${F.rlv==='lean'?`<div class="vswitch sm" title="Post-its layout">${[['cal','📅 Calendar'],['steps','▥ Steps']].map(([k,l])=>`<button class="${(F.lcal==='steps'?'steps':'cal')===k?'on':''}" data-lcal="${k}">${l}</button>`).join('')}</div>${F.lcal!=='steps'&&!isRO()?`<button class="btn sm" data-leanadd="${cleanSeq(r.acts).length}|0|-9" title="Add a post-it at the end of the sequence">＋ Add a post-it</button>`:''}`:''}<span class="sp"></span>${F.rlv==='lean'?`<select id="lpfmt" title="Paper size (landscape)">${['A3','A1','A4'].map(x=>`<option ${(F.lpfmt||'A3')===x?'selected':''}>${x}</option>`).join('')}</select><button class="btn sm" data-act="leanprint" title="Print the post-its board of this room (the layout shown: Calendar or Steps)">🖨 Print</button>`:''}${isRO()||F.rlv==='lean'?'':`<button class="btn sm ${SEQED?'pri':''}" data-act="seqed" title="Re-order, add, remove activities, durations, not before / forced start, links, parallel steps and hold points — here, in this list">${SEQED?'✓ Done editing':'✎ Edit sequence'}</button>`}</div>`;
+    <div style="margin-top:6px;font-size:13px">${n?`Next step: <b>${esc(actName(n))}</b>`:'<b style="color:var(--done)">✓ All activities complete</b>'}${bl.length?` · <span style="color:var(--blk);font-weight:700">⚠ ${bl.length} open blocking point(s)</span>`:''}${n&&pend!=null?` · 📅 forecast finish <b>${fmtN(pend)}</b>`:''}</div></div><div class="db ${F.rlv==='lean'?'leanmode':''}"><div class="dmain"><div class="row pstartrow"><span>▸ <b>Earliest start</b> of this room</span><input type="date" class="dt" data-hold data-rps="${r.id}" value="${esc(r.pstart||'')}" ${isRO()?'disabled':''}>${!r.pstart&&f&&f.start?`<small style="color:var(--mute)">level starts ${fmtD(f.start)}</small>`:''}${r.pstart?'':'<small style="color:var(--mute)">empty = as soon as possible</small>'}</div><div class="row acthead"><h3>Activities</h3><div class="vswitch sm" title="How the sequence is shown">${[['list','☰ List'],['lean','▦ Post-its']].map(([k,l])=>`<button class="${(F.rlv==='lean'?'lean':'list')===k?'on':''}" data-rlv="${k}">${l}</button>`).join('')}</div>${F.rlv==='lean'?`<div class="vswitch sm" title="Post-its layout">${[['cal','📅 Calendar'],['steps','▥ Steps']].map(([k,l])=>`<button class="${(F.lcal==='steps'?'steps':'cal')===k?'on':''}" data-lcal="${k}">${l}</button>`).join('')}</div>${F.lcal!=='steps'&&!isRO()?`<button class="btn sm" data-leanadd="${cleanSeq(r.acts).length}|0|-9" title="Add a post-it at the end of the sequence">＋ Add a post-it</button>`:''}${(()=>{const n=Object.entries(r.fs||{}).filter(([k,v])=>okDate(v)&&st(r,k)===0).length;return n?`<button class="btn sm fsclr" ${isRO()?'disabled':`data-fsclr="${r.id}"`} title="Steps whose start is forced (⚑ Start on): they ignore the tasks before them, the date constraints and the crews. Click to remove all the forced starts of this room">⚑ ${n} forced ✕</button>`:'';})()}`:''}<span class="sp"></span>${F.rlv==='lean'?`<select id="lpfmt" title="Paper size (landscape)">${['A3','A1','A4'].map(x=>`<option ${(F.lpfmt||'A3')===x?'selected':''}>${x}</option>`).join('')}</select><button class="btn sm" data-act="leanprint" title="Print the post-its board of this room (the layout shown: Calendar or Steps)">🖨 Print</button>`:''}${isRO()||F.rlv==='lean'?'':`<button class="btn sm ${SEQED?'pri':''}" data-act="seqed" title="Re-order, add, remove activities, durations, not before / forced start, links, parallel steps and hold points — here, in this list">${SEQED?'✓ Done editing':'✎ Edit sequence'}</button>`}</div>`;
   if(!acts.length)h+=`<div class="empty">No activity in this room yet.${isRO()?'':' Click “✎ Edit sequence” (☰ List) or open “▦ Post-its” to add some.'}</div>`;
   const SQ=cleanSeq(r.acts),LEAN=F.rlv==='lean',ED=SEQED&&!isRO()&&!LEAN;let gn=0;
   if(LEAN&&acts.length)h+=leanBoard(r,PLR,bl);
@@ -2313,11 +2316,11 @@ function leanCal(r,PLR,acts,note,addNote,ro){
       ghost=`<button class="lcghost" data-leanafter="${r.id}|${lastId}" style="grid-column:${gc-d0+1} / span ${Math.min(3,d1-gc)};grid-row:${ln+3}" title="New task after “${esc(stepName(r,lastId))}”"><span>＋</span>New task</button>`;}}
     const td=dowN(T)===0?-1:cS(T)-d0,bg=[`repeating-linear-gradient(90deg,transparent 0 ${6*DW-1}px,#cfc6ad ${6*DW-1}px ${6*DW}px)`,`repeating-linear-gradient(90deg,transparent 0 ${DW-1}px,#ebe5d6 ${DW-1}px ${DW}px)`];
     if(td>=0&&td<nd)bg.push(`linear-gradient(#ffe48a,#ffe48a) ${td*DW}px 0/${DW}px 100% no-repeat`);
-    return `<div class="lcal" data-a0="${a0}" data-c0="${d0}" style="grid-template-columns:repeat(${nd},${DW}px);background:${bg.join(',')}">${mh}${wh}${notes}${ghost}</div>`;};
+    return `<div class="lcal" data-a0="${a0}" data-c0="${d0}" ${ro?'':`data-rid="${r.id}"`} style="grid-template-columns:repeat(${nd},${DW}px);background:${bg.join(',')}">${mh}${wh}${notes}${ghost}</div>`;};
   let cal='';for(let b=0;b<nb;b++){const d0=b*wpb*6,d1=Math.min(nD,(b+1)*wpb*6);if(d0<d1)cal+=band(d0,d1);}
   return `${addNote?`<div class="lcadd">${addNote}</div>`:''}<div class="lean lcalw ${nb>1?'lbands':''}">${cal}</div>
     ${it.length>ok.length?`<small style="color:var(--mute)">${it.length-ok.length} post-it(s) without dates are not shown here (see ▥ Steps).</small><br>`:''}
-    <small style="color:var(--mute)">Each post-it covers its days exactly, from its start to its end (M T W T F S under the week; Sundays are not shown); the bar under it shows how long it lasts. Short post-its are compact: hover or click for the details. Today is highlighted. Click a post-it to edit it here${ro?'':' · ＋ on the right of a post-it = new task right after it (＋ New task at the end of the chain) · drag a post-it to another day to move it (To do → ⚑ forced start, WIP → start date, Done → its dates); on a tablet, hold it a moment, then drag'}.</small>`;
+    <small style="color:var(--mute)">Each post-it covers its days exactly, from its start to its end (M T W T F S under the week; Sundays are not shown); the bar under it shows how long it lasts. Short post-its are compact: hover or click for the details. Today is highlighted. Click a post-it to edit it here${ro?'':' · ＋ on the right of a post-it = new task right after it (＋ New task at the end of the chain) · click an empty day = new task that day · drag a post-it to another day to move it (To do → ⏳ not before that day, Shift + drag = ⚑ forced start; WIP → start date; Done → its dates); on a tablet, hold it a moment, then drag'}.</small>`;
 }
 /* the search box of the "Add an activity" picker alone (used by the new post-it) */
 function seqAdderBox(kind,id,list){
@@ -2326,17 +2329,22 @@ function seqAdderBox(kind,id,list){
 }
 /* New task (post-it), quick pop-up: Task, Duration, Predecessor (one list, pre-set to the task just before where it
    was added) — Enter creates it. "Several…" in the list ticks more than one predecessor; the company is under
-   "More". Predecessor = the step just before its place (end of its group, not a branch) → simply inserted in the
-   sequence (the next steps wait for it); otherwise it becomes a parallel branch that starts after the chosen step(s)
-   (r.pred), placed right after the last of them; none = in parallel with the first step.
-   after = step id: "＋" on the right of that post-it → the new task comes right after it. */
-function newTaskModal(rid,pos,par,k,after){
-  const r=S.rooms[rid];if(!r||roBlock())return;const l=cleanSeq(r.acts),G=stepGroups(r),BR=predOf(r);
-  const steps=roomActs(r).filter(x=>!isHP(x));let pre=[];
-  if(after&&l.includes(after)){pos=l.indexOf(after)+1;pre=[after];par=false;}
+   "More". One predecessor that ends a group of the main sequence (not a branch, the next step not in parallel with
+   it) → inserted in the sequence right after it, and "the next tasks wait for it" (ticked) makes the following steps
+   move later; unticked, or any other choice → a parallel branch that starts after the chosen step(s) (r.pred), placed
+   right after the last of them; none = in parallel with the first step.
+   after = step id: "＋" on the right of that post-it → the new task comes right after it.
+   day = day number: a click on an empty day of the calendar → the task starts that day at the earliest (⏳ not before
+   r.nb), after the task that ends just before it; it does not push the next tasks unless ticked. */
+function newTaskModal(rid,pos,par,k,after,day){
+  const r=S.rooms[rid];if(!r||roBlock())return;const l=cleanSeq(r.acts),G=stepGroups(r),BR=predOf(r),P=parOf(r);
+  const steps=roomActs(r).filter(x=>!isHP(x)),PLR=(planOf(plMode()).byRoom[rid])||{};let pre=[];
+  if(day!=null){let best=null;roomActs(r).forEach(x=>{const t=PLR[x];if(t&&t.e<day&&(!best||t.e>PLR[best].e))best=x;});
+    if(best){best=mainOf(best);pre=[best];pos=l.indexOf(best)+1;}else pos=l.length?1:0;par=false;}
+  else if(after&&l.includes(after)){pos=l.indexOf(after)+1;pre=[after];par=false;}
   else{pos=Math.max(0,Math.min(l.length,isNaN(pos)?l.length:pos));
     if(par){const ref=l[pos-1];pre=ref?(BR[ref]||steps.filter(x=>G[x]===G[ref]-1)):[];}else if(pos>0)pre=[l[pos-1]];}
-  const subs=S.settings.subs||[],PLR=(planOf(plMode()).byRoom[rid])||{},many=pre.length>1;
+  const subs=S.settings.subs||[],many=pre.length>1;
   const opt=x=>{const t=PLR[x];return `<option value="${x}" ${!many&&pre[0]===x?'selected':''}>${esc(stepName(r,x))}${t?' — ends '+fmtN(t.e):''}</option>`;};
   modal(`<h2>＋ New task <small style="color:var(--mute);font-weight:400">${esc(r.code)}</small></h2><div class="form ntq">
     <label>Task<input id="nt_name" list="nt_acts" placeholder="Activity of the library, or a new name" autocomplete="off"><datalist id="nt_acts">${[...S.settings.acts].sort((a,b)=>a.name.localeCompare(b.name)).map(a=>`<option value="${esc(a.name)}">`).join('')}</datalist></label>
@@ -2344,22 +2352,29 @@ function newTaskModal(rid,pos,par,k,after){
     <div class="row" style="flex-wrap:nowrap;align-items:flex-end"><label style="flex:none">Duration (days)<input id="nt_dur" type="number" min="0.25" step="0.25" style="width:96px" value="1"></label>
       <label style="min-width:0">Predecessor<select id="nt_pre"><option value="">— None: it can start first</option>${steps.map(opt).join('')}<option value="__many" ${many?'selected':''}>Several…</option></select></label></div>
     <div id="nt_many" class="qrlist" style="max-height:30vh;display:${many?'grid':'none'};gap:2px;padding:4px;margin-top:-4px">${steps.map(x=>`<label class="chk"><input type="checkbox" class="nt_p" value="${x}" ${pre.includes(x)?'checked':''}><span class="dot" style="background:${(actById(x)||{}).color||'#999'}"></span>${esc(stepName(r,x))}</label>`).join('')}</div>
+    ${day!=null?`<label style="flex-direction:row;display:flex;align-items:center;gap:8px">⏳ Not before<input id="nt_nb" type="date" value="${dstr(day)}" style="width:auto"></label>`:''}
+    <label class="chk" id="nt_waitl"><input type="checkbox" id="nt_wait" ${day!=null?'':'checked'}><span>The next tasks wait for it <small style="color:var(--mute)">(they move later)</small></span></label>
     <small id="nt_where" style="color:var(--mute)"></small>
     <details><summary style="cursor:pointer;font-size:12px;color:var(--mute)">More: company</summary><div class="form" style="margin-top:6px">
       <label>Company<select id="nt_sub"><option value="">Default of the activity</option>${subs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}<option value="__new">＋ New subcontractor…</option></select></label>
       <input id="nt_newsub" placeholder="Name of the new subcontractor" hidden></div></details>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" id="nt_ok">Create (Enter)</button></div></div>`);
-  const nm=$('#nt_name'),du=$('#nt_dur'),ps=$('#nt_pre');let durTyped=false;
+  const nm=$('#nt_name'),du=$('#nt_dur'),ps=$('#nt_pre'),nbI=$('#nt_nb');let durTyped=false;
   const libA=()=>S.settings.acts.find(x=>normTxt(x.name)===normTxt(nm.value.trim()));
   const libDur=a=>a?stepDur(r,a.id,true):1;
   const preds=()=>ps.value==='__many'?[...document.querySelectorAll('.nt_p:checked')].map(x=>x.value):ps.value?[ps.value]:[];
-  const where=()=>{const p=preds(),t=p.map(x=>PLR[x]).filter(Boolean);
-    $('#nt_where').textContent=!p.length?'Starts first, in parallel with the first step.':`Starts after ${p.map(x=>stepName(r,x)).join(' + ')}${t.length?' — from about '+fmtN(Math.max(...t.map(x=>x.e))+1):''}.`;};
+  // where it goes in the sequence: right after its one predecessor, else where it was added
+  const placeOf=pr=>{const at=pr.length===1?l.indexOf(pr[0])+1:pos,canChain=pr.length===1?!BR[pr[0]]&&!P.includes(l[at]):!pr.length&&at===0;
+    return {at,canChain,hasNext:at<l.length};};
+  const where=()=>{const pr=preds(),t=pr.map(x=>PLR[x]).filter(Boolean),pl=placeOf(pr),nb=nbI&&okDate(nbI.value)?dn(nbI.value):null;
+    $('#nt_waitl').style.display=pl.canChain&&pl.hasNext&&!(par&&pos>0)?'':'none';
+    const from=Math.max(t.length?Math.max(...t.map(x=>x.e))+1:-Infinity,nb??-Infinity);
+    $('#nt_where').textContent=(!pr.length?'No predecessor':`Starts after ${pr.map(x=>stepName(r,x)).join(' + ')}`)+(isFinite(from)?' — from about '+fmtN(from):'')+'.';};
   const hint=()=>{const v=nm.value.trim(),a=libA();$('#nt_hint').textContent=!v?'':a?'Activity of the library'+(l.some(x=>baseOf(x)===a.id)?' — already in this room: added as a new phase':''):'New activity: it will be added to the library';
     if(!durTyped)du.value=libDur(a);};
   nm.oninput=hint;du.oninput=()=>{durTyped=true;};setTimeout(()=>nm.focus(),50);where();
   ps.onchange=()=>{$('#nt_many').style.display=ps.value==='__many'?'grid':'none';where();};
-  $('#nt_many').onchange=where;
+  $('#nt_many').onchange=where;if(nbI)nbI.onchange=where;
   $('#nt_sub').onchange=()=>{$('#nt_newsub').hidden=$('#nt_sub').value!=='__new';if(!$('#nt_newsub').hidden)$('#nt_newsub').focus();};
   $('#modal').querySelectorAll('input:not([type=checkbox]),select').forEach(i=>i.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();$('#nt_ok').click();}});
   $('#nt_ok').onclick=()=>{
@@ -2368,16 +2383,14 @@ function newTaskModal(rid,pos,par,k,after){
     if(sub==='__new'){if(!ns)return alert('Give the new subcontractor a name.');const ex=subs.find(x=>x.name.toLowerCase()===ns.toLowerCase());sub=ex?ex.id:uid('s');}
     const newA=!a?{id:uid('a'),name,short:name.split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,4),color:PALETTE[S.settings.acts.length%PALETTE.length]}:null;
     if(newA||(sub&&!subs.some(x=>x.id===sub)))saveS(s=>{if(newA)s.acts.push(newA);if(sub&&!(s.subs||[]).some(x=>x.id===sub))(s.subs=s.subs||[]).push({id:sub,name:ns});});
-    const aid=(a||newA).id,nid=nextPhase(l,aid),pr=preds(),q=[...l],P=parOf(r);
+    const aid=(a||newA).id,nid=nextPhase(l,aid),pr=preds(),q=[...l],pl=placeOf(pr),wait=$('#nt_wait').checked;
     const same=(x,y)=>x.length===y.length&&x.every(v=>y.includes(v)),p={};
-    // simply inserted in the sequence only when its one predecessor ends a group of the main sequence (not a branch,
-    // and the next step is not running in parallel with it); otherwise a parallel branch after the predecessor(s)
-    const chain=pr.length===1&&pr[0]===q[pos-1]&&!BR[pr[0]]&&!P.includes(q[pos]);
     if(par&&pos>0&&same(pr,pre)){q.splice(pos,0,nid);p.par=[...P.filter(x=>x!==nid),nid];}
-    else if((!pr.length&&pos===0)||chain){q.splice(pos,0,nid);if(Array.isArray(r.par))p.par=P.filter(x=>x!==nid);}
-    else if(!pr.length){q.splice(1,0,nid);p.par=[...P.filter(x=>x!==nid),nid];}   // no predecessor: in parallel with the first step
-    else{const kk=Math.max(...pr.map(x=>q.indexOf(x)));q.splice(kk+1,0,nid);p['pred.'+nid]=pr;}
+    else if(pl.canChain&&(!pl.hasNext||wait)){q.splice(pl.at,0,nid);if(Array.isArray(r.par))p.par=P.filter(x=>x!==nid);}
+    else if(!pr.length){if(q.length){q.splice(1,0,nid);p.par=[...P.filter(x=>x!==nid),nid];}else q.push(nid);}   // no predecessor: in parallel with the first step
+    else{const kk=Math.max(...pr.map(x=>q.indexOf(x)));q.splice(kk+1,0,nid);p['pred.'+nid]=pr;}   // parallel branch after its predecessor(s)
     p.acts=q;if(sub)p['asg.'+nid]={sub,resp:''};const d=parseFloat(du.value);if(d>0&&d!==libDur(a))p['pdur.'+nid]=d;
+    if(nbI&&okDate(nbI.value))p['nb.'+nid]=nbI.value;
     closeModal();LEANADD=null;SQF=null;LEANSEL=null;LEANNEW=rid+'|'+nid;setTimeout(()=>{LEANNEW=null;},2500);store.patchRoom(rid,p);
     setTimeout(()=>{const e=$('#drawer .pi.pinew');if(e)e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});},80);};
 }
@@ -2620,7 +2633,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='modal'&&!$('#modal').dataset.lock){closeModal();return;}
   const inPop=!!e.target.closest('#pop');if(!inPop)closePop();
   if(planClick(e))return;
-  const t=e.target.closest('[data-docopen],[data-docdel],[data-docadd],[data-roomfix],[data-zopen],[data-zrooms],[data-zroomsok],[data-zdel],[data-zren],[data-zalign],[data-lcal],[data-pred],[data-leanadd],[data-leanafter],[data-leanaddx],[data-lkadd],[data-lkdel],[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
+  const t=e.target.closest('[data-docopen],[data-docdel],[data-docadd],[data-roomfix],[data-zopen],[data-zrooms],[data-zroomsok],[data-zdel],[data-zren],[data-zalign],[data-lcal],[data-pred],[data-leanadd],[data-leanafter],[data-fsclr],[data-leanaddx],[data-lkadd],[data-lkdel],[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
   if(!t)return;const d=t.dataset;if(inPop&&d.keep===undefined)setTimeout(closePop,0);
   if(d.preset){if(confirm(`Reset the PIN of ${d.preset}?\n\nThey will choose a new PIN at their next login.`))store.resetPin(d.preset);return;}
   if(d.pdel){if(!confirm(`Remove ${d.pdel} from the team?\n\nThey will no longer be able to log in. Their past updates stay in the history.`))return;const n=d.pdel;editPeople(l=>{const i=l.findIndex(p=>p.name===n);if(i>=0)l.splice(i,1);});if(hasPin(n))store.resetPin(n);return;}
@@ -2646,6 +2659,9 @@ document.addEventListener('click',e=>{
   if(d.lcal){F.lcal=d.lcal;LEANADD=null;render();renderDrawer();return;}
   if(d.pred){if(roBlock())return;const [rid,id]=d.pred.split('|');predModal(rid,id);return;}
   if(d.leanaddx){LEANADD=null;SQF=null;renderDrawer();return;}
+  if(d.fsclr){const r=S.rooms[d.fsclr];if(!r||roBlock())return;const ks=Object.keys(r.fs||{}).filter(k=>okDate(r.fs[k])&&st(r,k)===0);
+    if(!ks.length||!confirm(`Remove the ${ks.length} forced start(s) of ${r.code}?\n\n${ks.map(k=>'⚑ '+stepName(r,k)+' — '+fmtD(r.fs[k])).join('\n')}\n\nThese steps will follow the planning again (tasks before them, date constraints, crews).`))return;
+    const p={};ks.forEach(k=>p['fs.'+k]='');store.patchRoom(r.id,p);return;}
   if(d.leanafter){const [rid,id]=d.leanafter.split('|');newTaskModal(rid,NaN,false,0,id);return;}
   if(d.leanadd){if(roBlock())return;const [pos,par,k]=d.leanadd.split('|');{newTaskModal(drawerRoom,+pos,par==='1',+k);return;}LEANADD={rid:drawerRoom,pos:+pos,par:par==='1',k:+k};LEANSEL=null;SQF={key:'lean|'+drawerRoom,q:''};
     renderDrawer();const inp=$('#drawer .piadd [data-sqq]');if(inp){inp.focus({preventScroll:true});inp.closest('.pi').scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});}return;}
@@ -2689,21 +2705,39 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-tcadd]'))e.preventDefault();});
 document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset.pname){if(e.key==='Enter'){e.preventDefault();t.blur();}else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();const [rid,id]=t.dataset.pname.split('|');t.value=stepName(S.rooms[rid],id);t.blur();}return;}if(t.dataset&&t.dataset.tctxt&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();const [rid,id]=t.dataset.tctxt.split('|');tcAdd(rid,id);}});
+/* 📅 Calendar: a click on an empty day (editors) = new task that starts that day at the earliest, after the task that
+   ends just before it; a ＋ follows the mouse over the empty days. */
+const calDayAt=(L,e)=>{const R=L.getBoundingClientRect(),col=Math.floor((e.clientX-R.left)/34);if(col<0)return null;return calDay(+L.dataset.a0,+L.dataset.c0+col);};
+const calFree=e=>{const L=e.target.closest&&e.target.closest('.lcal[data-rid]');if(!L||e.target.closest('.lci,.lcm,.lcw,.lcghost,button'))return null;
+  const R=L.getBoundingClientRect(),hd=L.querySelector('.lcw'),top=hd?hd.getBoundingClientRect().bottom:R.top;return e.clientY>top?L:null;};
+document.addEventListener('click',e=>{if(LEANSEL||LEANADD||PD||Date.now()-PDCLICK<400)return;const L=calFree(e);if(!L)return;const n=calDayAt(L,e);if(n==null)return;
+  if(roBlock())return;newTaskModal(L.dataset.rid,NaN,false,0,null,n);});
+document.addEventListener('mousemove',e=>{const L=calFree(e);let h=$('#lchov');
+  if(!L||LEANSEL||PD){if(h)h.remove();return;}const n=calDayAt(L,e);if(n==null){if(h)h.remove();return;}
+  if(!h||h.parentNode!==L){if(h)h.remove();h=document.createElement('div');h.id='lchov';L.appendChild(h);}
+  const R=L.getBoundingClientRect(),hd=L.querySelector('.lcw'),top=(hd?hd.getBoundingClientRect().bottom:R.top)-R.top,col=Math.floor((e.clientX-R.left)/34);
+  h.style.cssText=`left:${col*34}px;top:${top}px;height:${R.height-top}px`;h.innerHTML=`<span style="top:${Math.max(0,e.clientY-R.top-top-12)}px">＋</span><i>${fmtN(n)}</i>`;h.title='New task on '+fmtLong(dstr(n));});
 // a click on the post-it board, outside the post-it being edited, closes it
 document.addEventListener('click',e=>{if(!(LEANSEL||LEANADD)||!e.target.closest)return;const b=e.target.closest('.lean');if(b&&!e.target.closest('.pi,[data-leanadd],[data-leanafter]'))
   {LEANSEL=null;LEANADD=null;renderDrawer();}});
 let DRAG=null;
 /* Post-its: drag with the mouse, or on a tablet hold ~0.35 s then drag. Calendar: drop on another day = move the step
-   (To do → forced start r.fs, WIP → start date, Done → start / done dates shifted). Steps: drop on another post-it =
+   (To do → not before r.nb, Shift → forced start r.fs, WIP → start date, Done → start / done dates shifted). Steps: drop on another post-it =
    move it there in the sequence. */
 let PD=null,PDCLICK=0;
+function pdToast(t){let e=$('#pdtoast');if(!e){e=document.createElement('div');e.id='pdtoast';document.body.appendChild(e);}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),6000);e.onclick=()=>e.classList.remove('on');}
 function pdTip(t,x,y){let e=$('#pdtip');if(!t){if(e)e.remove();return;}if(!e){e=document.createElement('div');e.id='pdtip';document.body.appendChild(e);}e.textContent=t;e.style.left=(x+14)+'px';e.style.top=(y-34)+'px';}
 function pdStart(){if(!PD)return;PD.on=true;PD.box=PD.cal?PD.el.closest('.lci')||PD.el:PD.el;PD.box.classList.add('pidrag');if(navigator.vibrate&&PD.touch)try{navigator.vibrate(15);}catch(_){}}
 function pdEnd(){if(!PD)return;clearTimeout(PD.tm);if(PD.box){PD.box.classList.remove('pidrag');PD.box.style.transform='';}document.querySelectorAll('[data-pidrag].over').forEach(x=>x.classList.remove('over'));pdTip(null);PD=null;}
 function pdDays(){const L=PD.el.closest('.lcal'),bx=PD.el.closest('.lci');if(!L||!bx)return null;const a0=+L.dataset.a0,s=+bx.dataset.ps,dc=Math.round(PD.dx/34),n=calDay(a0,calCol(a0,s)+dc);return {s,n};}
-function pdMove(rid,id,n){const r=S.rooms[rid];if(!r||roBlock())return;const pt=((planOf(plMode()).byRoom[rid])||{})[id];if(!pt)return;const dl=n-pt.s;if(!dl)return;
+function pdMove(rid,id,n,force){const r=S.rooms[rid];if(!r||roBlock())return;const pt=((planOf(plMode()).byRoom[rid])||{})[id];if(!pt)return;const dl=n-pt.s;if(!dl)return;
   const sv=st(r,id),o=(r.st||{})[id]||{};
-  if(sv===0)store.patchRoom(rid,{['fs.'+id]:dstr(n)});
+  // To do: "⏳ not before" that day (the planning still follows the predecessors, constraints and crews); Shift held,
+  // or a step already forced = "⚑ start on" (forced start, whatever the rest)
+  if(sv===0){const fsd=okDate((r.fs||{})[id]);
+    if(force||fsd){store.patchRoom(rid,{['fs.'+id]:dstr(n)});return;}
+    store.patchRoom(rid,{['nb.'+id]:dstr(n)});
+    setTimeout(()=>{const t=((planOf(plMode()).byRoom[rid])||{})[id];if(t&&t.s>n)pdToast(`“${stepName(S.rooms[rid],id)}” can't start before ${fmtLong(dstr(t.s))}${t.ms!=null&&t.ms>n?': '+(t.msn||'date constraint'):': it waits for the tasks before it (or the crews)'}. Shift + drag (or ⚑ Start on in the post-it) forces the date.`);},350);return;}
   else if(sv===1)store.patchRoom(rid,{[`st.${id}.ds`]:dstr(n)});
   else{const p={};['ds','dd'].forEach(k=>{const v=o[k]||o.d;if(v&&okDate(v))p[`st.${id}.${k}`]=dstr(dn(v)+dl);});if(Object.keys(p).length)store.patchRoom(rid,p);}}
 document.addEventListener('pointerdown',e=>{if(e.button>0||!e.target.closest)return;const el=e.target.closest('[data-pidrag]');if(!el||e.target.closest('button,input,select,textarea,a,label'))return;
@@ -2712,13 +2746,14 @@ document.addEventListener('pointerdown',e=>{if(e.button>0||!e.target.closest)ret
 document.addEventListener('pointermove',e=>{if(!PD)return;const dx=e.clientX-PD.x,dy=e.clientY-PD.y;
   if(!PD.on){if(Math.hypot(dx,dy)<6)return;if(PD.touch){pdEnd();return;}pdStart();}
   e.preventDefault();PD.dx=dx;PD.dy=dy;
-  if(PD.cal){const k=Math.round(dx/34);PD.box.style.transform=`translate(${k*34}px,${dy}px)`;const D=pdDays();if(D)pdTip(D.n===D.s?'same day':'→ '+fmtLong(dstr(D.n)),e.clientX,e.clientY);}
+  if(PD.cal){const k=Math.round(dx/34);PD.box.style.transform=`translate(${k*34}px,${dy}px)`;const D=pdDays();if(D){const r=S.rooms[PD.el.dataset.pidrag.split('|')[0]],sid=PD.el.dataset.pidrag.split('|')[1],todo=r&&st(r,sid)===0,frc=todo&&(e.shiftKey||okDate((r.fs||{})[sid]));
+    pdTip(D.n===D.s?'same day':(todo?(frc?'⚑ forced start ':'⏳ not before '):'→ ')+fmtLong(dstr(D.n))+(todo&&!frc?'  (Shift = force)':''),e.clientX,e.clientY);}}
   else{PD.box.style.transform=`translate(${dx}px,${dy}px)`;const u=document.elementFromPoint(e.clientX,e.clientY),t=u&&u.closest&&u.closest('[data-pidrag]');
     document.querySelectorAll('[data-pidrag].over').forEach(x=>x!==t&&x.classList.remove('over'));if(t&&t!==PD.el&&t.dataset.pidrag.split('|')[0]===PD.el.dataset.pidrag.split('|')[0])t.classList.add('over');}},{passive:false});
 document.addEventListener('touchmove',e=>{if(PD&&PD.on)e.preventDefault();},{passive:false});
 document.addEventListener('pointerup',e=>{if(!PD)return;if(!PD.on){pdEnd();return;}
   const [rid,id,qi]=PD.el.dataset.pidrag.split('|');PDCLICK=Date.now();
-  if(PD.cal){const D=pdDays();pdEnd();if(D&&D.n!==D.s)pdMove(rid,id,D.n);return;}
+  if(PD.cal){const D=pdDays();pdEnd();if(D&&D.n!==D.s)pdMove(rid,id,D.n,e.shiftKey);return;}
   const tg=document.querySelector('[data-pidrag].over');pdEnd();if(!tg)return;const o=tg.dataset.pidrag.split('|');if(o[0]!==rid)return;
   const from=+qi,to=+o[2];if(from===to||from<0||to<0)return;setSeq('room',rid,l=>{const [x]=l.splice(from,1);l.splice(to,0,x);return l;});});
 document.addEventListener('pointercancel',()=>pdEnd());
