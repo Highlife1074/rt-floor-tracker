@@ -102,10 +102,15 @@ and done dates shifted), the target date is shown while dragging. A click opens 
 duration, not before, forced start, subcontractor / responsible, comments, blocking points, rename); ✕ or a click on the
 board closes it; the board keeps its scroll position. **Lines in the 📅 Calendar:** a post-it is put on the same line as the one it follows (🔗 link, ⛓ predecessor, else the
 step before it in the sequence) when that line is free, so chains read left → right; parallel branches go on other lines.
-**New task pop-up:** "＋ Add a post-it", ＋ on an arrow and "＋ parallel" open a pop-up: name (an activity of the library,
-or a new name = new library activity), company ("＋ New subcontractor…" creates one), duration, and the predecessor(s)
-it starts after (pre-ticked from where it was added). The step just before its place = simply inserted in the
-sequence; other predecessors = a ⛓ parallel branch after them; none = in parallel with the first step.
+**New task pop-up (quick):** three fields — **Task** (an activity of the library, or a new name = new library
+activity), **Duration** (pre-filled with the library value; only a different value is saved for the room) and
+**Predecessor** (one list, pre-set to the task just before where it was added; "Several…" ticks more than one, "None" =
+it can start first). A line under it says when it will start. Company is under "More". **Enter** creates it; the new
+post-it flashes on the board instead of opening. The predecessor = the step that ends its group in the sequence →
+simply inserted in the chain (the next steps wait for it); any other choice = a ⛓ parallel branch after it.
+**Where it lands (📅 Calendar):** a **＋** on the right edge of each post-it (on hover; always shown on a tablet) creates a
+task right after that one, on the same line; a dashed **＋ New task** slot sits right after the last task of the chain
+(same as "＋ Add a post-it" in the toolbar). Hidden when printing.
 **Add post-its** (editors): ＋ on an arrow between two columns inserts a new step there,
 "＋ parallel" under a column adds an activity in parallel with that step, "＋ Add a post-it" adds one at the end. The new
 post-it lists the library activities (search; an activity already in the room is added as a new phase) — or type a new
