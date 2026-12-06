@@ -39,6 +39,9 @@ zone** (keys `acts par pred lk pdur nb fs an asg hpOff pstart` and `st`). Commen
 details stay on the room shown. A step whose status differs between the rooms shows "🧩 2/5 done". If some rooms have
 another sequence, "⇄ Give all rooms the sequence of …" copies it (statuses and comments kept). Clicking a room chip in
 the banner opens that room alone.
+**Back from a zone:** the zone banner has **← Back** (previous screen); a room opened alone from the zone chips shows
+**🧩 Back to zone …** (zone mode again) and **← Back** next to ✕ Close. Any room window has ← Back when there is a
+previous screen.
 **📅 Move together** (checkbox per zone): in the planning the rooms of the zone that share the same sequence are planned
 as one work area — each step starts the same day in all of them, once the step before is finished in every room (the
 longest room sets the pace, the crews of all the rooms are counted against the crews max).
