@@ -41,6 +41,12 @@ another sequence, "⇄ Give all rooms the sequence of …" copies it (statuses a
 the banner opens that room alone.
 **Zone window title:** in zone mode the window (and its 🖨 print) is titled **🧩 Zone <name>** with its rooms; the room
 whose sequence is shown is named under it ("Sequence shown (applied to all the rooms): A101 …").
+**⧉ Copy the planning of a zone to another zone** (zone banner, editors): pick the target zone and the start of its works;
+the sequence shown (activities and order, parallel steps, predecessors and delays, durations, companies / responsibles,
+names, hold points on / off) is given to every room of the target zone, its earliest start (`pstart`) is set, and the
+"⏳ not before" / "⚑ start on" dates move by the same number of days. Statuses, comments, blocking points, documents and
+notes of the target rooms are kept. Optional: also link the milestones linked to the source zone's tasks from the
+post-its. "📅 Move together" is a setting of each zone (not copied).
 **Back from a zone:** the zone banner has **← Back** (previous screen); a room opened alone from the zone chips shows
 **🧩 Back to zone …** (zone mode again) and **← Back** next to ✕ Close. Any room window has ← Back when there is a
 previous screen.
@@ -62,7 +68,7 @@ parts, same rules as the floor plans: no rules change). Files are not in the JSO
 file deletes its parts when done by an admin (editors only remove it from the list).
 
 ## Planning (📅 tab)
-**Parameters** (admin, "⚙ Planning parameters"): start of works, working days, holidays, days for a hold-point
+**Parameters** (admin, "⚙ Planning parameters"): start of works, working days (Mon–Fri by default), holidays ("＋ Greek public holidays" adds the national holidays of this year and the next two — fixed dates + Orthodox Easter based: Clean Monday, Good Friday, Easter Monday, Whit Monday; local holidays and a moved May 1st are added by hand), days for a hold-point
 inspection, start date per floor; per activity **days per room** (decimals allowed, 0.5 = half a day) or **m² / day**
 (used for rooms that have an area, read from the plans or typed in Room details), and **crews max** (how many crews
 can work on that activity at the same time). Room details also take an **earliest start** per room.

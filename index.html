@@ -750,11 +750,42 @@ function zoneBanner(r){
   const s0=seqSig(r),diff=rs.filter(x=>x.id!==r.id&&seqSig(x)!==s0);
   return `<div class="zban"><div class="row"><button class="btn sm zback" data-act="drawback" title="Back to the previous screen">← Back</button><b style="font-size:16px">🧩 Zone ${esc(z.name)}</b><span class="tag">${n} rooms · ${pc(avg(rs.map(progress)))}%</span>${z.sync?'<span class="tag" title="In the planning the rooms of the zone start each step on the same day">📅 move together</span>':''}</div>
     <div class="row zchips">${rs.map(x=>`<button class="chip ${x.id===r.id?'on':''}" data-room="${x.id}" title="Open ${esc(x.code)} alone (changes then apply to this room only)"><b>${esc(x.code)}</b> ${esc(x.name)} <span class="n">${pc(progress(x))}%</span></button>`).join('')}</div>
+    ${isRO()?'':`<div><button class="btn sm" data-zcopy="${ZONE}" title="Give the sequence of this zone to all the rooms of another zone, with its own start date">⧉ Copy this planning to another zone…</button></div>`}
     <small>Zone mode — what you change here (sequence, statuses, durations, dates, links, companies, names) is applied to <b>all ${n} rooms</b>. Shown below: ${esc(r.code)}. Comments, notes and blocking points stay on ${esc(r.code)}. Click a room above to open it alone.</small>
     ${diff.length?`<div class="zwarn">⚠ ${diff.length} room(s) have a different sequence (${diff.map(x=>esc(x.code)).join(', ')})${isRO()?'':` — <button class="btn sm" data-zalign="${ZONE}">⇄ Give all rooms the sequence of ${esc(r.code)}</button>`}</div>`:''}</div>`;}
 function zoneStTxt(r,id){if(!ZONE||r.zone!==ZONE)return '';const rs=zoneRooms(ZONE).filter(x=>roomActs(x).includes(id));if(rs.length<2)return '';
   const c=[0,0,0];rs.forEach(x=>c[st(x,id)]++);if(c[0]===rs.length||c[1]===rs.length||c[2]===rs.length)return '';
   return `<small class="zst" title="Status of this step in the rooms of the zone">🧩 ${c[2]}/${rs.length} ${isHP(id)?'released':'done'}${c[1]?` · ${c[1]} ${isHP(id)?'req.':'WIP'}`:''}</small>`;}
+/* ⧉ Copy the planning of a zone to another zone: the sequence of the room shown in zone mode (activities, order,
+   parallel steps, predecessors and delays, durations, companies, names, hold points) is given to every room of the
+   target zone, with its own earliest start date. "Not before" / forced start dates move with the start date (same
+   offset). Statuses, comments, blocking points and documents of the target rooms are kept. Optionally the milestones
+   linked to this zone's tasks (from the post-its) are linked to the target zone too. */
+function zoneCopyModal(zid){
+  const src=S.rooms[drawerRoom],z=zoneById(zid);if(!src||!z||src.zone!==zid||roBlock())return;
+  const others=zonesL().filter(x=>x.id!==zid&&zoneRooms(x.id).length);if(!others.length)return alert('There is no other zone with rooms. Create one in Setup → Zones first.');
+  const P=(planOf(plMode()).byRoom[src.id])||{},todo=Object.values(P).filter(t=>!t.sv),s0=okDate(src.pstart)?dn(src.pstart):todo.length?Math.min(...todo.map(t=>t.s)):null;
+  const msN=(S.settings.milestones||[]).filter(m=>(m.only||[]).some(k=>k.startsWith(src.id+'|'))).length;
+  modal(`<h2>⧉ Copy the planning of zone “${esc(z.name)}”</h2><div class="form">
+    <label>To the zone<select id="zc_to">${others.map(x=>`<option value="${x.id}">${esc(x.name)} — ${zoneRooms(x.id).length} room(s)</option>`).join('')}</select></label>
+    <small id="zc_rooms" style="color:var(--mute);margin-top:-6px"></small>
+    <label>Start of the works in that zone<input id="zc_start" type="date"></label>
+    <small style="color:var(--mute);margin-top:-6px">${s0!=null?`“${esc(z.name)}” starts ${fmtLong(dstr(s0))}. `:''}The “⏳ not before” and “⚑ start on” dates of the steps move by the same number of days. Empty = keep the start date of the target rooms.</small>
+    ${msN?`<label class="chk"><input type="checkbox" id="zc_ms"><span>Also link the ${msN} milestone(s) linked to the tasks of “${esc(z.name)}” (from the post-its)</span></label>`:''}
+    <div style="font-size:12px;color:var(--mute);background:#f7f7f2;border-radius:6px;padding:8px">Copied to <b>every room</b> of the target zone: activities and order, parallel steps, predecessors and delays, durations, companies / responsibles, names in the room, hold points on / off.<br>Kept in the target rooms: statuses and their dates, comments, blocking points, documents, notes. Its sequence is <b>replaced</b>.</div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" id="zc_ok">Copy the planning</button></div></div>`);
+  const sel=$('#zc_to'),upd=()=>{const rs=zoneRooms(sel.value);$('#zc_rooms').textContent=rs.map(x=>x.code).join(', ');const ps=rs.map(x=>x.pstart).filter(okDate).sort()[0];$('#zc_start').value=ps||'';};
+  sel.onchange=upd;upd();
+  $('#zc_ok').onclick=()=>{const tz=zoneById(sel.value),rs=zoneRooms(sel.value),st=$('#zc_start').value,withMs=$('#zc_ms')&&$('#zc_ms').checked;if(!tz||!rs.length)return;
+    const done=rs.filter(x=>Object.values(x.st||{}).some(o=>o&&o.s));
+    if(!confirm(`Replace the sequence of the ${rs.length} room(s) of “${tz.name}” with the one of “${z.name}”?${done.length?`\n\n${done.length} of them already have statuses entered: they are kept.`:''}`))return;
+    const off=st&&s0!=null?dn(st)-s0:0,sh=o=>{const x={};Object.entries(o||{}).forEach(([k,v])=>{x[k]=okDate(v)&&off?dstr(dn(v)+off):v;});return x;};
+    const cp=k=>src[k]==null?null:JSON.parse(JSON.stringify(src[k])),p={};
+    ZKEYS.filter(k=>k!=='pstart').forEach(k=>p[k]=cp(k));p.nb=sh(src.nb);p.fs=sh(src.fs);if(st)p.pstart=st;
+    store.patchRooms(rs.map(x=>[x.id,p]));
+    if(withMs)saveS(s=>{(s.milestones||[]).forEach(m=>{const ks=(m.only||[]).filter(k=>k.startsWith(src.id+'|')).map(k=>k.slice(src.id.length+1));if(ks.length)m.only=[...new Set([...m.only,...rs.flatMap(x=>ks.map(id=>x.id+'|'+id))])];});});
+    closeModal();if(confirm(`Planning copied to “${tz.name}”. Open that zone?`))openZone(tz.id);};
+}
 function zoneAlign(zid){const rs=zoneRooms(zid),lead=S.rooms[drawerRoom];if(!lead||lead.zone!==zid||roBlock())return;const o=rs.filter(x=>x.id!==lead.id);
   if(!confirm(`Give the ${o.length} other room(s) of the zone the sequence of ${lead.code}?\n\nTheir activities, order, parallel steps, links, durations, “not before”, forced starts and companies are replaced by those of ${lead.code}. Statuses and comments already entered are kept.`))return;
   const cp=k=>lead[k]==null?null:JSON.parse(JSON.stringify(lead[k]));store.patchRooms(o.map(x=>[x.id,Object.fromEntries(ZKEYS.filter(k=>k!=='pstart').map(k=>[k,cp(k)]))]));}
@@ -1509,6 +1540,15 @@ const dstr=n=>new Date(n*864e5).toISOString().slice(0,10);
 const dowN=n=>(n+4)%7;   // 1970-01-01 was a Thursday
 const fmtN=n=>fmtD(dstr(n));
 const pcfg=()=>{const c=(S.settings&&S.settings.planCfg)||{};return {start:c.start||'',wd:Array.isArray(c.wd)&&c.wd.length?c.wd:[1,2,3,4,5],hol:c.hol||[],hp:c.hp===undefined||c.hp===''?1:+c.hp};};
+/* Greek national public holidays of year y: fixed dates + the movable feasts of the Orthodox Easter (Julian computus,
+   +13 days to the Gregorian calendar, valid 1900–2099) */
+function grHolidays(y){
+  const a=y%4,b=y%7,c=y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7,m=Math.floor((d+e+114)/31),day=((d+e+114)%31)+1;
+  const E=Date.UTC(y,m-1,day)/864e5+13,f=(mo,dd)=>dstr(Date.UTC(y,mo-1,dd)/864e5);
+  return [{d:f(1,1),n:'New Year'},{d:f(1,6),n:'Epiphany'},{d:dstr(E-48),n:'Clean Monday'},{d:f(3,25),n:'Independence Day'},
+    {d:dstr(E-2),n:'Good Friday'},{d:dstr(E+1),n:'Easter Monday'},{d:f(5,1),n:'Labour Day'},{d:dstr(E+50),n:'Whit Monday (Agiou Pnevmatos)'},
+    {d:f(8,15),n:'Assumption'},{d:f(10,28),n:'Ochi Day'},{d:f(12,25),n:'Christmas'},{d:f(12,26),n:'Synaxis of the Theotokos'}].sort((p,q)=>p.d<q.d?-1:1);
+}
 function calendar(){
   const c=pcfg(),wd=new Set(c.wd.map(Number)),hol=new Set(c.hol.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)).map(dn));
   const isW=n=>wd.has(dowN(n))&&!hol.has(n);
@@ -1884,7 +1924,7 @@ function plParams(){
     <label class="form" style="display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600">Start of works<input type="date" data-hold data-pc="start" value="${esc(c.start)}" ${dis}></label>
     <label class="form" style="display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600">Hold point inspection (days)<input type="number" min="0" step="0.5" style="width:90px" data-pc="hp" value="${c.hp}" ${dis}></label>
     <div style="font-size:12px;color:var(--mute);font-weight:600">Working days<div class="row" style="gap:4px;margin-top:4px">${[1,2,3,4,5,6,0].map(d=>`<label class="chk" style="padding:0 4px"><input type="checkbox" data-pcwd="${d}" ${c.wd.map(Number).includes(d)?'checked':''} ${dis}>${wdn[d]}</label>`).join('')}</div></div></div>
-  <label style="display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600">Holidays / site closed (dates, one per line or separated by commas)<textarea data-pc="hol" rows="2" style="width:100%" placeholder="2026-12-25, 2027-01-01" ${dis}>${esc(c.hol.join(', '))}</textarea></label>
+  <label style="display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600">Holidays / site closed (dates, one per line or separated by commas)<textarea data-pc="hol" rows="2" style="width:100%" placeholder="2026-12-25, 2027-01-01" ${dis}>${esc(c.hol.join(', '))}</textarea></label>${dis?'':`<button class="btn sm" data-pg="grhol|1" style="justify-self:start" title="Adds the Greek national public holidays of ${new Date().getFullYear()}–${new Date().getFullYear()+2} (fixed dates + Orthodox Easter based). Dates already in the list are kept.">＋ Greek public holidays</button>`}
   <h3>Durations per room and crews</h3><p style="margin:0 0 8px;color:var(--mute);font-size:12px">Days per room = working days one crew needs for one room (0.5 = half a day). If m²/day is set, rooms with an area (${nA}/${Object.keys(S.rooms).length} rooms have one, read from the plans) use area ÷ m²/day instead.</p>
   <div class="tbwrap"><table class="tb"><thead><tr><th>Activity</th><th>Days per room</th><th>or m² / day</th><th>Crews max</th><th>Subcontractor</th></tr></thead><tbody>
   ${[...s.acts].sort(byNm).map(a=>`<tr><td><span class="dot" style="background:${a.color};margin-right:6px"></span>${esc(a.name)}</td><td><input type="number" min="0" step="0.25" style="width:80px" data-pact="dur|${a.id}" value="${+a.dur>0?+a.dur:''}" placeholder="1" ${dis}></td><td><input type="number" min="0" step="1" style="width:80px" data-pact="rate|${a.id}" value="${+a.rate>0?+a.rate:''}" placeholder="—" ${dis}></td><td><input type="number" min="0" step="1" style="width:70px" data-pact="crews|${a.id}" value="${+a.crews>0?+a.crews:''}" placeholder="∞" ${dis}></td><td>${esc(subName(a.sub)||'—')}</td></tr>`).join('')}</tbody></table></div>
@@ -1911,6 +1951,10 @@ document.addEventListener('click',e=>{
   if(b.dataset.pgcap){const [id,v]=b.dataset.pgcap.split('|');planSetActs(a=>{if(a.id===id)a.crews=+v;});return;}
   const [k,v]=b.dataset.pg.split('|');
   if(k==='xls')return planXls();
+  if(k==='grhol'){const y0=new Date().getFullYear(),add=[];for(let y=y0;y<=y0+2;y++)add.push(...grHolidays(y));const cur=pcfg().hol,nw=add.filter(x=>!cur.includes(x.d));
+    if(!nw.length)return alert('The Greek public holidays of '+y0+'–'+(y0+2)+' are already in the list.');
+    if(!confirm(`Add ${nw.length} Greek public holiday(s) to the non-working days?\n\n${nw.map(x=>fmtD(x.d)+' '+x.d.slice(0,4)+' — '+x.n).join('\n')}\n\nLocal holidays (patron saint of the town…) are not included: add them by hand. If May 1st is moved by the State (Easter week), correct it by hand.`))return;
+    saveS(s=>{const c=s.planCfg||{};s.planCfg={...c,hol:[...new Set([...(c.hol||[]),...nw.map(x=>x.d)])].sort()};});return;}
   if(k==='msadd'){saveS(s=>{(s.milestones=s.milestones||[]).push({id:uid('ms'),name:'',date:'',acts:[],floors:[],types:[]});});OPEN.add('pldates');return;}
   if(k==='capall'){const st=planStats();if(!confirm(`Set “Crews max” of ${st.length} activities to the suggested value (average crews needed)?`))return;const m={};st.forEach(x=>m[x.a.id]=x.sug);planSetActs(a=>{if(m[a.id])a.crews=m[a.id];});return;}
   if(k==='capnone'){if(!confirm('Remove the crew limit of all activities?'))return;planSetActs(a=>{delete a.crews;});return;}
@@ -2737,7 +2781,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='modal'&&!$('#modal').dataset.lock){closeModal();return;}
   const inPop=!!e.target.closest('#pop');if(!inPop)closePop();
   if(planClick(e))return;
-  const t=e.target.closest('[data-docopen],[data-docdel],[data-docadd],[data-roomfix],[data-zopen],[data-zrooms],[data-zroomsok],[data-zdel],[data-zren],[data-zalign],[data-lcal],[data-pred],[data-leanadd],[data-leanafter],[data-fsclr],[data-leanaddx],[data-lkadd],[data-lkdel],[data-msun],[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
+  const t=e.target.closest('[data-docopen],[data-docdel],[data-docadd],[data-roomfix],[data-zopen],[data-zrooms],[data-zroomsok],[data-zdel],[data-zren],[data-zalign],[data-zcopy],[data-lcal],[data-pred],[data-leanadd],[data-leanafter],[data-fsclr],[data-leanaddx],[data-lkadd],[data-lkdel],[data-msun],[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
   if(!t)return;const d=t.dataset;if(inPop&&d.keep===undefined)setTimeout(closePop,0);
   if(d.preset){if(confirm(`Reset the PIN of ${d.preset}?\n\nThey will choose a new PIN at their next login.`))store.resetPin(d.preset);return;}
   if(d.pdel){if(!confirm(`Remove ${d.pdel} from the team?\n\nThey will no longer be able to log in. Their past updates stay in the history.`))return;const n=d.pdel;editPeople(l=>{const i=l.findIndex(p=>p.name===n);if(i>=0)l.splice(i,1);});if(hasPin(n))store.resetPin(n);return;}
@@ -2794,6 +2838,7 @@ document.addEventListener('click',e=>{
   if(d.zrooms){zoneRoomsModal(d.zrooms);return;}
   if(d.zroomsok){if(roBlock())return;zoneRoomsSave(d.zroomsok);return;}
   if(d.zalign){zoneAlign(d.zalign);return;}
+  if(d.zcopy){zoneCopyModal(d.zcopy);return;}
   if(d.zren){const z=zoneById(d.zren);if(!z||roBlock())return;const n=prompt('Zone name:',z.name);if(!n||!n.trim())return;saveS(s=>{const x=(s.zones||[]).find(y=>y.id===z.id);if(x)x.name=n.trim();});return;}
   if(d.zdel){const z=zoneById(d.zdel);if(!z||roBlock())return;const rs=zoneRooms(z.id);if(!confirm(`Delete the zone “${z.name}”?\n\nIts ${rs.length} room(s) are kept, they just leave the zone.`))return;
     saveS(s=>{s.zones=(s.zones||[]).filter(y=>y.id!==z.id);});if(rs.length)store.patchRooms(rs.map(r=>[r.id,{zone:null}]));if(F.zone===z.id)F.zone='all';return;}
