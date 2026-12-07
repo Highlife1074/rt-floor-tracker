@@ -140,6 +140,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .lcw{grid-row:2;font-weight:800;font-size:12px;color:var(--ink);padding:2px 8px 6px;border-left:1px solid #ddd6c3;border-bottom:1px solid #ddd6c3;white-space:nowrap}.lcw span{color:var(--mute);font-weight:700;margin-left:4px}.lcw.now{background:#ffe9a3}
 .lcw i{display:flex;font-style:normal;margin:3px -8px 0;padding:0}.lcw i b{flex:1;text-align:center;font-size:10px;font-weight:700;color:#8a826b}.lcw i b.tday{color:#fff;background:#c2410c;border-radius:3px}
 .lci{padding:8px 3px 6px 2px;min-width:0}.lcdur{display:block;height:6px;margin:3px 0 0;border-radius:3px;opacity:.75}.lci .pi{min-height:96px}.lci{position:relative}
+.pdlist{max-height:55vh;overflow:auto;display:grid;gap:0;margin-top:4px}.pdrow{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line)}.pdrow label.chk{flex:1;margin:0}.pdrow.on{background:#f0f7ff}.pddl{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute);opacity:.45}.pdrow.on .pddl{opacity:1}.pd_d{width:56px}.pd_w{font-size:12px}.pdseq{font-size:10px;background:#eef2f7;color:var(--mute);border-radius:3px;padding:0 4px;margin-left:4px}
 .pims{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.pims>small{font-weight:700;color:var(--mute)}.pims select{font-size:12px;padding:3px 4px;background:#fff;max-width:100%}.mschip{display:inline-flex;align-items:center;gap:4px;font-size:11px;background:#f3e8ff;color:#6b21a8;border-radius:4px;padding:2px 5px}.mschip i{font-style:normal;opacity:.75}.mschip button{border:0;background:none;color:inherit;cursor:pointer;padding:0 2px;font-size:11px}
 .cfcard{border-left:4px solid #dc2626;background:#fff7f7}
 .gbar.gcf{outline:2px solid #dc2626;outline-offset:1px}.pdates+.cftag,.pdates~.cftag{display:inline-block;margin-left:4px}
@@ -2161,7 +2162,7 @@ function renderDrawer0(){
     const edL=ED&&!hp?`<span class="sqn">${par?'||':gn}</span><span class="grip" draggable="true" title="Drag to re-order">⋮⋮</span>`:'';
     const edR=!ED?'':hp?`<div class="sqctl"><button class="btn sm red" data-rhpoff="${r.id}|${mainOf(id)}" title="Remove this hold point from this room">✕</button></div>`
       :`<div class="sqctl">${a.hp&&(r.hpOff||[]).includes(id)?`<button class="btn sm" data-rhpon="${r.id}|${id}" title="Put the hold point back after this activity">+ ◆ HP</button>`:''}${qi>0?`<button class="btn sm sqpar ${par?'on':''}" data-sqpar="room|${r.id}|${id}" title="${par?'Runs in parallel with the step above (temps masqué) — click to put it after':'Run it in parallel with the step above (temps masqué)'}">||</button>`:''}<button class="btn sm" data-sqmv="room|${r.id}|${qi}|-1" ${qi>0?'':'disabled'} title="Move up">↑</button><button class="btn sm" data-sqmv="room|${r.id}|${qi}|1" ${qi<SQ.length-1?'':'disabled'} title="Move down">↓</button><button class="btn sm red" data-sqrm="room|${r.id}|${qi}" title="Remove from this room's sequence">✕</button></div>`;
-    h+=`<div data-step="${id}" class="arow ${hp?'hp':''} ${b.length?'blk':''} ${ED?'ed':''} ${ED&&par?'par':''}" ${ED&&!hp?`data-sqdrag="room|${r.id}|${qi}"`:''}>${edL}${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(stepName(r,id))}${ownName(r,id)?`<span class="owntag" title="Name for this room only — library name: ${esc(a.name)}">✎ this room</span>`:''}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${r.id}|${id}">✏</button>`}`}<small>${meta}${ptxt}${pdIn}${nbIn}${fsIn}${!hp?brTag(r,id):''}${ED&&!hp?` <button class="btn sm lkadd" data-pred="${r.id}|${id}" title="Choose the activities it starts after (parallel branch)">⛓ starts after…</button>`:''}${ED&&!hp?` <button class="btn sm lkadd" data-lkadd="${r.id}|${id}" title="Add a link with a delay: this activity waits n days after the end of another one (e.g. screed drying)">🔗 + link</button>`:''}${lkTags(r,id,ED)}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
+    h+=`<div data-step="${id}" class="arow ${hp?'hp':''} ${b.length?'blk':''} ${ED?'ed':''} ${ED&&par?'par':''}" ${ED&&!hp?`data-sqdrag="room|${r.id}|${qi}"`:''}>${edL}${hp?'':`<span class="dot" style="background:${a.color}"></span>`}<div class="an">${hp?`<b><span class="hptag">◆ HP</span>Hold point – inspection</b>`:`<b>${isParStep(r,id)?'<span class="partag" title="In parallel with the step above (temps masqué)">|| parallel</span>':''}${esc(stepName(r,id))}${ownName(r,id)?`<span class="owntag" title="Name for this room only — library name: ${esc(a.name)}">✎ this room</span>`:''}</b>${isRO()?'':`<button class="actren" title="Rename this activity" data-actren="${r.id}|${id}">✏</button>`}`}<small>${meta}${ptxt}${pdIn}${nbIn}${fsIn}${!hp?predTag(r,id,ED):''}${ED&&!hp?` <button class="btn sm lkadd" data-pred="${r.id}|${id}" title="The tasks it waits for, with a delay if needed (e.g. screed drying)">⛓ predecessors…</button>`:''}${lkTags(r,id,ED)}${BX.has(id)?' <span class="hpxtag">⚠ before HP release</span>':''}${b.length?` <span style="color:var(--blk)">⚠ ${esc(b[0].title)}</span>`:''}</small>${tl&&!TCOPEN.has(r.id+'|'+id)?`<small class="tclast" title="${esc(tl.txt)}">💬 ${esc(tl.by||'')}: ${esc(tl.txt)}</small>`:''}${(()=>{const g=asg(r,id);return hp?`<small>👷 Inspection by ${esc(g.resp||'—')}</small>`:`<small class="asgl" data-asg="${r.id}|${id}" title="Click to change for this room" style="cursor:pointer">🏗 ${esc(subName(g.sub)||'—')} · 👷 ${esc(g.resp||'—')}${g.ov?' <b style="color:var(--acc)">✎ room-specific</b>':''}</small>`;})()}</div>
       ${zoneStTxt(r,id)}<div class="seg">${[0,1,2].map(k=>`<button class="${sv===k?'on'+k:''} ${hp?'hpb':''}" data-set="${r.id}|${id}|${k}">${words[k]}</button>`).join('')}</div>
       <button class="btn sm tcbtn ${tcs.length?'has':''}" title="Comments on this activity in this room" data-tcopen="${r.id}|${id}">💬${tcs.length?' '+tcs.length:''}</button>
       <button class="btn sm blkbtn" title="Raise a blocking point on this activity" data-newblk="${r.id}|${id}">⚠ Block</button>${edR}</div>`;
@@ -2187,18 +2188,7 @@ function renderDrawer0(){
    "t" starts at the earliest d days after the end of "f" — e.g. screed drying before the floor finish. */
 const lkOf=r=>(Array.isArray(r&&r.lk)?r.lk:[]).filter(l=>l&&l.f&&l.t&&l.f!==l.t&&actById(l.f)&&actById(l.t));
 const lkTxt=l=>`${+l.d||0} ${l.w?'working ':''}day${+l.d===1?'':'s'}`;
-function lkTags(r,id,ed){const ro=isRO()||!ed;return lkOf(r).map((l,i)=>l.t===id||l.f===id?`<span class="lktag" title="${l.t===id?`Starts at the earliest ${lkTxt(l)} after the end of ${esc(actName(l.f))}`:`${esc(actName(l.t))} starts at the earliest ${lkTxt(l)} after the end of this one`}">🔗 ${l.t===id?`${lkTxt(l)} after ${esc(actName(l.f))}`:`then ${lkTxt(l)} → ${esc(actName(l.t))}`}${ro?'':` <button data-lkdel="${r.id}|${i}" title="Remove this link">✕</button>`}</span>`:'').join('');}
-function lkModal(rid,id){
-  const r=S.rooms[rid];if(!r)return;const l=roomActs(r).filter(x=>x!==id),me=actById(id);
-  modal(`<h2>🔗 Link · ${esc(r.code)}</h2><p style="margin-top:0;color:var(--mute);font-size:12px">For this room only. Example: the floor finish waits for the screed to dry.</p><div class="form">
-    <label><b>${esc(me.name)}</b> starts at the earliest</label>
-    <div class="row"><input type="number" id="lk_d" min="0" step="1" value="7" style="width:80px"><select id="lk_w"><option value="0">calendar days</option><option value="1">working days</option></select></div>
-    <label>after the end of<select id="lk_f">${l.map(x=>`<option value="${x}" ${roomActs(r).indexOf(x)===roomActs(r).indexOf(id)-1?'selected':''}>${esc(actName(x))}</option>`).join('')}</select></label>
-    <div class="row"><button class="btn pri" id="lk_ok">Add link</button><button class="btn" id="lk_x">Cancel</button></div></div>`);
-  $('#lk_x').onclick=closeModal;
-  $('#lk_ok').onclick=()=>{if(roBlock())return;const f=$('#lk_f').value,d=Math.max(0,Math.round(+$('#lk_d').value||0)),w=+$('#lk_w').value;if(!f)return;
-    const cur=lkOf(S.rooms[rid]).filter(x=>!(x.f===f&&x.t===id));cur.push({f,t:id,d,...(w?{w:1}:{})});store.patchRoom(rid,{lk:cur});closeModal();};
-}
+function lkTags(r,id,ed){const ro=isRO()||!ed;return lkOf(r).map((l,i)=>l.f===id?`<span class="lktag" title="${l.t===id?`Starts at the earliest ${lkTxt(l)} after the end of ${esc(actName(l.f))}`:`${esc(actName(l.t))} starts at the earliest ${lkTxt(l)} after the end of this one`}">🔗 ${l.t===id?`${lkTxt(l)} after ${esc(actName(l.f))}`:`then ${lkTxt(l)} → ${esc(actName(l.t))}`}${ro?'':` <button data-lkdel="${r.id}|${i}" title="Remove this link">✕</button>`}</span>`:'').join('');}
 
 /* Room sequence as LEAN post-its: one column per step of the sequence (parallel steps stacked in the same column,
    a hold point under its activity), coloured by activity. Editors drag a post-it onto another one to re-order;
@@ -2226,10 +2216,10 @@ function leanEdit(r,id,o,sv,hp,a,b){
     ${!hp&&sv!==2?`<label>Duration <input type="number" class="dt pdur" data-hold min="0" step="0.25" data-pdur="${r.id}|${id}" value="${+(r.pdur||{})[id]>0?+(r.pdur||{})[id]:''}" placeholder="${stepDur(r,id,true)} d" ${ro?'disabled':''}> d</label>`:''}
     ${!hp&&sv===0?`<label title="${lnb?'Date constraint of the activity: '+fmtD(lnb):'Procurement, delivery…'}">⏳ Not before <input type="date" class="dt" data-hold data-rnb="${r.id}|${id}" value="${esc((r.nb||{})[id]||'')}" ${ro?'disabled':''}></label>
       <label title="Force the start on this date (hypothesis, e.g. blocking point lifted): whatever the steps before, the not-before dates and crew limits">⚑ Start on <input type="date" class="dt" data-hold data-rfs="${r.id}|${id}" value="${esc((r.fs||{})[id]||'')}" ${ro?'disabled':''}></label>`:''}
-    ${hp?'':msBox(r,id,ro)}${hp?'':`<div class="pilk">${lkTags(r,id,!ro)}${ro?'':`<button class="btn sm lkadd" data-lkadd="${r.id}|${id}" title="This activity waits n days after the end of another one (e.g. screed drying)">🔗 + link</button>`}</div>`}
+    ${hp?'':msBox(r,id,ro)}${hp?'':`<div class="pilk">${lkTags(r,id,!ro)}${predTag(r,id,1)}${ro?'':`<button class="btn sm lkadd" data-pred="${r.id}|${id}" title="The tasks it waits for, with a delay if needed (e.g. screed drying)">⛓ Predecessors…</button>`}</div>`}
     ${piAsg(r,id,hp,ro)}
     ${b.map(x=>`<div class="pibk">⚠ <b>${esc(x.no)}</b> ${esc(x.title)} <a href="#" class="lnk" data-editblk="${x.id}">edit</a></div>`).join('')}
-    <div class="row" style="gap:4px">${ro?'':`<button class="btn sm blkbtn" data-newblk="${r.id}|${id}">⚠ Block</button>${hp?'':`<button class="btn sm" data-actren="${r.id}|${id}" title="Rename this activity (everywhere)">✏ Rename</button>`}${piPar(r,id,hp,1)}${hp?'':`<button class="btn sm ${isBranch(r,id)?'on brbtn':''}" data-pred="${r.id}|${id}" title="Choose the activities it starts after (parallel branch)">⛓ Starts after…</button>`}${piDel(r,id,hp,1)}`}</div>
+    <div class="row" style="gap:4px">${ro?'':`<button class="btn sm blkbtn" data-newblk="${r.id}|${id}">⚠ Block</button>${hp?'':`<button class="btn sm" data-actren="${r.id}|${id}" title="Rename this activity (everywhere)">✏ Rename</button>`}${piPar(r,id,hp,1)}${piDel(r,id,hp,1)}`}</div>
     <div class="picm">${ro?'':`<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:flex-start"><textarea data-hold data-tctxt="${r.id}|${id}" rows="2" placeholder="Comment… (Ctrl+Enter)"></textarea><button class="btn sm pri" data-tcadd="${r.id}|${id}">Add</button></div>`}
       ${[...tcs].sort((x,y)=>y.ts-x.ts).map(c=>`<div class="cmt"><small>${new Date(c.ts).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})} · ${esc(c.by||'')}</small><div>${esc(c.txt)}</div>${!ro&&(isAdmin()||c.by===user())?`<button class="tcx" title="Delete this comment" data-tcdel="${r.id}|${id}|${c.ts}">✕</button>`:''}</div>`).join('')}</div>
   </div>`;
@@ -2245,7 +2235,7 @@ function leanBoard(r,PLR,bl){
       ${sel&&!hp&&!ro?`<input class="pinm" data-hold data-pname="${r.id}|${id}" value="${esc(stepName(r,id))}" title="Name of this activity in this room — Enter to save (✏ Rename to change it everywhere)">`:`<b>${hp?'◆ Hold point':esc(stepName(r,id))}</b>`}${hp?`<small>${esc(stepName(r,mainOf(id)))}</small>`:ownName(r,id)?`<small class="owntag" title="Library name: ${esc(a.name)}">✎ this room · ${esc(a.name)}</small>`:''}
       <small>${hp?'👷 '+esc(g.resp||'—'):`🏗 ${esc(subName(g.sub)||'—')}${g.resp?' · 👷 '+esc(g.resp):''}`}</small>
       ${n&&!sel?(()=>{const c=tcOf(r,id).slice(-1)[0];return `<div class="picmt" title="${esc(c.txt)}"><b>${esc(String(c.by||'').split(',')[0])}:</b> ${esc(c.txt)}${n>1?` <i>(+${n-1})</i>`:''}</div>`;})():''}
-      <div class="pift"><span>${dates}</span><span>${hp?'':stepDur(r,id)+' d'}${n?` · 💬${n}`:''}${(()=>{const k=roomDocs(r).filter(d=>d.act===id).length;return k?` · 📎${k}`:'';})()}</span></div>${!hp?brTag(r,id):''}${lkOf(r).some(l=>l.t===id||l.f===id)&&!sel?`<div class="pilk">${lkTags(r,id,false)}</div>`:''}${cfTag(r,pt)}${pt&&pt.fs!=null&&!sv?'<small class="fstag">⚑ forced start</small>':pt&&pt.ms&&!sv?`<small class="mstag">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</small>`:''}${sel?leanEdit(r,id,o,sv,hp,a,b)+(hp?'':`<div class="pidocs">${roomDocs(r).filter(d=>d.act===id).map(d=>docRow(r,d,1)).join('')}${!isRO()?`<button class="btn sm" data-docadd="${r.id}|file|${id}">📎 Attach</button> <button class="btn sm" data-docadd="${r.id}|ref|${id}">＋ Plan ref.</button>`:''}</div>`):''}</div>`;};
+      <div class="pift"><span>${dates}</span><span>${hp?'':stepDur(r,id)+' d'}${n?` · 💬${n}`:''}${(()=>{const k=roomDocs(r).filter(d=>d.act===id).length;return k?` · 📎${k}`:'';})()}</span></div>${!hp&&!sel?brTag(r,id):''}${lkOf(r).some(l=>l.f===id)&&!sel?`<div class="pilk">${lkTags(r,id,false)}</div>`:''}${cfTag(r,pt)}${pt&&pt.fs!=null&&!sv?'<small class="fstag">⚑ forced start</small>':pt&&pt.ms&&!sv?`<small class="mstag">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</small>`:''}${sel?leanEdit(r,id,o,sv,hp,a,b)+(hp?'':`<div class="pidocs">${roomDocs(r).filter(d=>d.act===id).map(d=>docRow(r,d,1)).join('')}${!isRO()?`<button class="btn sm" data-docadd="${r.id}|file|${id}">📎 Attach</button> <button class="btn sm" data-docadd="${r.id}|ref|${id}">＋ Plan ref.</button>`:''}</div>`):''}</div>`;};
   // adding post-its (editors): ＋ on an arrow = new step there, "＋ parallel" under a column, "＋ Add" column at the end
   const endPos=k=>k<0?0:Math.max(...cols[k].filter(x=>!isHP(x)).map(x=>SQ.indexOf(x)))+1;
   const LA=LEANADD&&LEANADD.rid===r.id?LEANADD:null,addNote=`<div class="pi piadd" style="--c:#c9a84c"><b>New post-it</b>${seqAdderBox('lean',r.id,SQ)}<small>Pick an activity, or type a new name + Enter to create it${LA&&LA.par?' — runs in parallel with this step':''}.</small><button class="pix" data-leanaddx="1" title="Cancel">✕</button></div>`;
@@ -2428,16 +2418,45 @@ function leanInsert(rid,aid){
 
 /* Choose the steps an activity starts after (parallel branch). None ticked = back in the sequence. */
 function predModal(rid,sid){
-  const r=S.rooms[rid];if(!r)return;const cur=predOf(r)[sid]||[],l=roomActs(r).filter(x=>!isHP(x)&&x!==sid);
-  modal(`<h2>⛓ ${esc(stepName(r,sid))} starts after…</h2><p style="margin-top:0;color:var(--mute);font-size:12px">Tick the activities it must wait for. It then runs as a <b>parallel branch</b>: it is no longer chained to the step before it, and the next steps of the sequence do not wait for it (add a 🔗 link if one must). Use a 🔗 link for a delay (drying…). For ${esc(r.code)} only.</p>
-    <div class="qrlist" style="max-height:50vh;overflow:auto;display:grid;gap:2px">${l.map(x=>`<label class="chk"><input type="checkbox" class="pd_c" value="${x}" ${cur.includes(x)?'checked':''}><span class="dot" style="background:${(actById(x)||{}).color}"></span>${esc(stepName(r,x))}</label>`).join('')}</div>
-    <div class="row" style="margin-top:10px"><button class="btn pri" id="pd_ok">Save</button><button class="btn" id="pd_x">Cancel</button>${cur.length?'<span class="sp"></span><button class="btn" id="pd_clr">↺ Back in the sequence</button>':''}</div>`);
-  const save=list=>{if(roBlock())return;const p={['pred.'+sid]:list};
-    // keep the sequence order coherent: the branch is placed right after its last predecessor
-    if(list.length){const q=cleanSeq(r.acts).filter(x=>x!==sid),k=Math.max(...list.map(x=>q.indexOf(x)));q.splice(k+1,0,sid);p.acts=q;}
+  /* ⛓ Predecessors of a step (one editor for "starts after" and the links with a delay): tick the tasks it waits for,
+     each with an optional delay (calendar or working days, e.g. screed drying).
+     - all the steps of the group before it in the sequence ticked ("in sequence") → it stays in the chain (the next
+       tasks wait for it); the other ticked tasks are 🔗 links (r.lk, delay 0 allowed);
+     - one of them unticked → a ⛓ parallel branch (r.pred[sid] = ticked tasks), placed after the last of them: the next
+       tasks of the sequence do not wait for it;
+     - a delay on a task → a 🔗 link {f, t: sid, d, w}. */
+  const r=S.rooms[rid];if(!r)return;const L=roomActs(r),l=L.filter(x=>!isHP(x)&&x!==sid),BR=predOf(r),LK=lkOf(r);
+  const r0={...r,pred:{...(r.pred||{}),[sid]:[]}},G0=stepGroups(r0),B0=predOf(r0);
+  const N=L.filter(x=>!isHP(x)&&!B0[x]&&G0[x]===G0[sid]-1);   // its predecessors in the sequence
+  const cur=new Set(BR[sid]||N),lkIn={};LK.forEach(l=>{if(l.t===sid){const f=mainOf(l.f);cur.add(f);lkIn[f]=l;}});
+  modal(`<h2>⛓ Predecessors of ${esc(stepName(r,sid))} <small style="color:var(--mute);font-weight:400">${esc(r.code)}</small></h2>
+    <p style="margin-top:0;color:var(--mute);font-size:12px">Tick the tasks it waits for; give a delay when it must wait after their end (e.g. 21 days of screed drying).</p>
+    <div class="qrlist pdlist">${l.map(x=>{const k=lkIn[x];return `<div class="pdrow"><label class="chk"><input type="checkbox" class="pd_c" value="${x}" ${cur.has(x)?'checked':''}><span class="dot" style="background:${(actById(x)||{}).color}"></span>${esc(stepName(r,x))}${N.includes(x)?' <small class="pdseq" title="The task before it in the sequence">sequence</small>':''}</label>
+      <span class="pddl">+ <input type="number" class="pd_d" data-f="${x}" min="0" step="1" value="${k?+k.d||0:''}" placeholder="0"> <select class="pd_w" data-f="${x}"><option value="0">cal. days</option><option value="1" ${k&&k.w?'selected':''}>working days</option></select></span></div>`;}).join('')||'<div class="empty">No other task in this room.</div>'}</div>
+    <small id="pd_info" style="display:block;margin-top:8px;color:var(--mute)"></small>
+    <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn" id="pd_x">Cancel</button><button class="btn pri" id="pd_ok">Save</button></div>`);
+  const ticked=()=>[...document.querySelectorAll('.pd_c:checked')].map(x=>x.value);
+  const info=()=>{const T=ticked(),inSeq=N.every(x=>T.includes(x));
+    document.querySelectorAll('.pdrow').forEach(row=>row.classList.toggle('on',row.querySelector('.pd_c').checked));
+    $('#pd_info').innerHTML=!T.length&&N.length?'⚠ Tick at least one task (or move it to the start of the sequence).':inSeq?'✓ It stays in the sequence: the next tasks wait for it.':'⛓ Not after the task before it in the sequence: it runs as a <b>parallel branch</b> — the next tasks of the sequence do not wait for it.';};
+  $('#modal').addEventListener('change',info);$('#modal').addEventListener('input',e=>{if(e.target.classList.contains('pd_d')&&+e.target.value>0){const c=e.target.closest('.pdrow').querySelector('.pd_c');if(!c.checked){c.checked=true;info();}}});info();
+  $('#pd_x').onclick=closeModal;
+  $('#pd_ok').onclick=()=>{if(roBlock())return;const T=ticked();if(!T.length&&N.length)return alert('Tick at least one task it waits for.');
+    const inSeq=N.every(x=>T.includes(x)),dl=x=>{const i=document.querySelector(`.pd_d[data-f="${x}"]`),w=document.querySelector(`.pd_w[data-f="${x}"]`);return {d:Math.max(0,Math.round(+(i&&i.value)||0)),w:+(w&&w.value)||0};};
+    const lk=lkOf(S.rooms[rid]).filter(x=>x.t!==sid),p={};
+    T.forEach(x=>{const {d,w}=dl(x);if(d>0||(inSeq&&!N.includes(x)))lk.push({f:x,t:sid,d,...(w?{w:1}:{})});});
+    p.lk=lk;p['pred.'+sid]=inSeq?[]:T;
+    // a branch is placed right after its last predecessor in the sequence (coherent order)
+    if(!inSeq){const q=cleanSeq(r.acts).filter(x=>x!==sid),k=Math.max(...T.map(x=>q.indexOf(x)));q.splice(k+1,0,sid);p.acts=q;}
     store.patchRoom(rid,p);closeModal();};
-  $('#pd_x').onclick=closeModal;if($('#pd_clr'))$('#pd_clr').onclick=()=>save([]);
-  $('#pd_ok').onclick=()=>save([...document.querySelectorAll('.pd_c:checked')].map(x=>x.value));
+}
+/* what a step waits for, when it is not simply the task before it in the sequence: ⛓ branch predecessors and 🔗 links
+   (with their delay) — one tag; click = edit */
+function predTag(r,id,ed){
+  const BR=predOf(r)[id],lk=lkOf(r).filter(l=>l.t===id);if(!BR&&!lk.length)return '';
+  const it=[...new Set([...(BR||[]),...lk.map(l=>mainOf(l.f))])].map(x=>{const l=lk.find(y=>mainOf(y.f)===x);return esc(stepName(r,x))+(l&&+l.d?` +${lkTxt(l)}`:'');});
+  const tt=BR?'Parallel branch: starts after '+it.join(', ')+' — the next tasks of the sequence do not wait for it':'Also waits for '+it.join(', ');
+  return `<span class="${BR?'brtag':'lktag'}" ${ed&&!isRO()?`data-pred="${r.id}|${id}" style="cursor:pointer"`:''} title="${tt}${ed&&!isRO()?' — click to edit':''}">⛓ after ${it.join(' + ')}</span>`;
 }
 /* ◆ Milestones of a step, in the open post-it: the milestones it waits for (chips, ✕ unlinks) and a list to link it to
    one (or a new one). Linking asks: only this room (m.only = ["roomId|stepId"], the rooms of the zone in zone mode) or
@@ -2485,7 +2504,7 @@ function msUnlink(rid,id,mid){
 const cfTag=(r,t)=>{if(!t||!t.cf)return '';const n=[...new Set(t.cf.map(c=>stepName(r,mainOf(c.id))))].join(', '),f=t.cf[0];
   const why=f.fs?'its start is forced (⚑ Start on) — remove it to follow the planning again':f.real?'its real dates (done / in progress) are before the end of '+n+' — check the dates or the status of '+n:'loop of predecessors / links — check “⛓ Starts after” and the 🔗 links';
   return `<small class="cftag" title="Starts before the end of ${esc(n)}: ${esc(why)}">⚠ before end of ${esc(n)}${f.fs?' · ⚑':''}</small>`;};
-const brTag=(r,id)=>{const p=predOf(r)[id];return p?`<span class="brtag" title="Parallel branch: starts after ${esc(p.map(x=>stepName(r,x)).join(', '))} — the next steps do not wait for it">⛓ after ${esc(p.map(x=>stepName(r,x)).join(' + '))}</span>`:'';};
+const brTag=(r,id)=>predTag(r,id,0);
 
 /* Rename an activity from a room: for this room only (r.an[stepId], default) or everywhere (library name) */
 function renameModal(rid,sid){
@@ -2739,7 +2758,7 @@ document.addEventListener('click',e=>{
   if(d.leanafter){const [rid,id]=d.leanafter.split('|');newTaskModal(rid,NaN,false,0,id);return;}
   if(d.leanadd){if(roBlock())return;const [pos,par,k]=d.leanadd.split('|');{newTaskModal(drawerRoom,+pos,par==='1',+k);return;}LEANADD={rid:drawerRoom,pos:+pos,par:par==='1',k:+k};LEANSEL=null;SQF={key:'lean|'+drawerRoom,q:''};
     renderDrawer();const inp=$('#drawer .piadd [data-sqq]');if(inp){inp.focus({preventScroll:true});inp.closest('.pi').scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});}return;}
-  if(d.lkadd){if(roBlock())return;const [rid,id]=d.lkadd.split('|');lkModal(rid,id);return;}
+  if(d.lkadd){if(roBlock())return;const [rid,id]=d.lkadd.split('|');predModal(rid,id);return;}
   if(d.msun){const [rid,id,mid]=d.msun.split('|');msUnlink(rid,id,mid);return;}
   if(d.lkdel){if(roBlock())return;const [rid,i]=d.lkdel.split('|'),r=S.rooms[rid];if(!r||!confirm('Remove this link?'))return;const l=lkOf(r);l.splice(+i,1);store.patchRoom(rid,{lk:l});return;}
   if(d.leanx){LEANSEL=null;renderDrawer();return;}
