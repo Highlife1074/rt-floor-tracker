@@ -140,6 +140,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .lcw{grid-row:2;font-weight:800;font-size:12px;color:var(--ink);padding:2px 8px 6px;border-left:1px solid #ddd6c3;border-bottom:1px solid #ddd6c3;white-space:nowrap}.lcw span{color:var(--mute);font-weight:700;margin-left:4px}.lcw.now{background:#ffe9a3}
 .lcw i{display:flex;font-style:normal;margin:3px -8px 0;padding:0}.lcw i b{flex:1;text-align:center;font-size:10px;font-weight:700;color:#8a826b}.lcw i b.tday{color:#fff;background:#c2410c;border-radius:3px}
 .lci{padding:8px 3px 6px 2px;min-width:0}.lcdur{display:block;height:6px;margin:3px 0 0;border-radius:3px;opacity:.75}.lci .pi{min-height:96px}.lci{position:relative}
+.pims{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.pims>small{font-weight:700;color:var(--mute)}.pims select{font-size:12px;padding:3px 4px;background:#fff;max-width:100%}.mschip{display:inline-flex;align-items:center;gap:4px;font-size:11px;background:#f3e8ff;color:#6b21a8;border-radius:4px;padding:2px 5px}.mschip i{font-style:normal;opacity:.75}.mschip button{border:0;background:none;color:inherit;cursor:pointer;padding:0 2px;font-size:11px}
 .cfcard{border-left:4px solid #dc2626;background:#fff7f7}
 .gbar.gcf{outline:2px solid #dc2626;outline-offset:1px}.pdates+.cftag,.pdates~.cftag{display:inline-block;margin-left:4px}
 .cftag{display:block;margin-top:3px;font-size:10.5px;font-weight:700;color:#b91c1c;background:#fee2e2;border-radius:4px;padding:1px 4px;line-height:1.3}.lci.mini .pi:not(.sel):has(.cftag){outline:2px solid #dc2626}.lci.cmp .cftag{font-size:9.5px}
@@ -1528,7 +1529,7 @@ function stepDur(r,id,noOv){
    reason a.nbw) is moved into this list automatically (migrateActNb). */
 const okDate=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')&&+v.slice(0,4)>=1900;
 const msList=()=>(S.settings.milestones||[]).filter(m=>m&&okDate(m.date));
-const msOfRoom=(r,id)=>{const b=baseOf(id);return msList().filter(m=>(m.acts||[]).includes(b)&&(!(m.floors||[]).length||m.floors.includes(r.floor))&&(!(m.types||[]).length||m.types.includes(r.type)));};
+const msOfRoom=(r,id)=>{const b=baseOf(id),k=r.id+'|'+id;return msList().filter(m=>!(m.excl||[]).includes(k)&&((m.only||[]).includes(k)||(m.acts||[]).includes(b)&&(!(m.floors||[]).length||m.floors.includes(r.floor))&&(!(m.types||[]).length||m.types.includes(r.type))));};
 function migrateActNb(){if(MIGNB||!isAdmin()||roBlock()||!S.settings.acts.some(a=>a.nb||a.nbw))return;MIGNB=true;
   saveS(s=>{s.milestones=s.milestones||[];s.acts.forEach(a=>{if(okDate(a.nb))s.milestones.push({id:uid('ms'),name:a.nbw||('Not before: '+a.name),date:a.nb,acts:[a.id],floors:[],types:[]});delete a.nb;delete a.nbw;});});}
 let MIGNB=false;
@@ -1849,7 +1850,7 @@ function plDates(P){
   const msRows=ms.map(m=>{const nA=(m.acts||[]).length,nF=(m.floors||[]).length,nT=(m.types||[]).length,late=m.date&&!m.done&&dn(m.date)<P.T;
     return `<tr><td>${adm?`<input data-hold data-ms="name|${m.id}" value="${esc(m.name||'')}" placeholder="e.g. Tiles delivery" style="width:100%;min-width:160px">`:esc(m.name||'')}</td>
       <td>${adm?`<input type="date" data-hold data-ms="date|${m.id}" value="${esc(m.date||'')}">`:fmtD(m.date)}${late?'<br><small class="overdue">date passed</small>':''}</td>
-      <td><details data-dk="msa_${m.id}"><summary>${nA?acts.filter(a=>(m.acts||[]).includes(a.id)).map(a=>`<span class="dot" style="background:${a.color}"></span>${esc(a.name)}`).join(', '):'<span style="color:var(--blk)">choose…</span>'}</summary><div style="display:grid;gap:1px;margin-top:4px">${acts.map(a=>chk((m.acts||[]).includes(a.id),`data-msact="${m.id}|${a.id}"`,a.name,a.color)).join('')}</div></details></td>
+      <td><details data-dk="msa_${m.id}"><summary>${nA?acts.filter(a=>(m.acts||[]).includes(a.id)).map(a=>`<span class="dot" style="background:${a.color}"></span>${esc(a.name)}`).join(', '):(m.only||[]).length?'':'<span style="color:var(--blk)">choose…</span>'}${(m.only||[]).length?` <small style="color:var(--mute)">${nA?'+ ':''}${m.only.length} task(s) linked from post-its</small>`:''}${(m.excl||[]).length?` <small style="color:var(--mute)">· ${m.excl.length} room(s) left out</small>`:''}</summary><div style="display:grid;gap:1px;margin-top:4px">${acts.map(a=>chk((m.acts||[]).includes(a.id),`data-msact="${m.id}|${a.id}"`,a.name,a.color)).join('')}</div></details></td>
       <td><details data-dk="msf_${m.id}"><summary>${nF?s.floors.filter(f=>m.floors.includes(f.id)).map(f=>esc(f.name)).join(', '):'All levels'}${nT?' · '+s.types.filter(t=>m.types.includes(t.id)).map(t=>esc(t.name)).join(', '):''}</summary><div style="margin-top:4px"><small style="color:var(--mute)">Levels (none = all)</small><div class="row" style="gap:2px">${s.floors.map(f=>chk((m.floors||[]).includes(f.id),`data-msfl="${m.id}|${f.id}"`,f.name)).join('')}</div><small style="color:var(--mute)">Room types (none = all)</small><div class="row" style="gap:2px">${s.types.map(t=>chk((m.types||[]).includes(t.id),`data-msty="${m.id}|${t.id}"`,t.name)).join('')}</div></div></details></td>
       <td>${cnt(m)}</td><td>${adm?`<label class="chk"><input type="checkbox" data-msdone="${m.id}" ${m.done?'checked':''}>Received</label>`:(m.done?'✓ Received':'')}</td><td>${adm?`<button class="btn sm red" data-msdel="${m.id}" title="Delete this milestone">✕</button>`:''}</td></tr>`;}).join('');
   return `<details class="card" data-dk="pldates"><summary><b style="font-size:16px">📅 Start dates & date constraints</b> <small style="color:var(--mute)">${ms.length} date constraint(s) · ${nSet} room(s) with a start date</small></summary>
@@ -1923,6 +1924,7 @@ document.addEventListener('change',e=>{
     if(v==='__new'){const n=(prompt('Name of the new subcontractor / company:','')||'').trim();if(!n){renderDrawer();return;}
       const ex=(S.settings.subs||[]).find(x=>x.name.toLowerCase()===n.toLowerCase());v=ex?ex.id:uid('s');if(!ex)saveS(s=>{(s.subs=s.subs||[]).push({id:v,name:n});});}
     const cur=(r.asg&&r.asg[id])||{};store.patchRoom(rid,{['asg.'+id]:{sub:cur.sub||'',resp:cur.resp||'',[k]:v}});return;}
+  if(d.mslink){const [rid,id]=d.mslink.split('|'),v=t.value;t.value='';if(v)msLinkModal(rid,id,v==='__new'?null:v);return;}
   if(d.rfs){const [rid,id]=d.rfs.split('|');store.patchRoom(rid,{['fs.'+id]:okDate(t.value)?t.value:''});return;}
   if(d.rnb){const [rid,id]=d.rnb.split('|');store.patchRoom(rid,{['nb.'+id]:okDate(t.value)?t.value:''});return;}
   const msUp=(id,fn)=>saveS(s=>{const m=(s.milestones||[]).find(x=>x.id===id);if(m)fn(m);});
@@ -2224,7 +2226,7 @@ function leanEdit(r,id,o,sv,hp,a,b){
     ${!hp&&sv!==2?`<label>Duration <input type="number" class="dt pdur" data-hold min="0" step="0.25" data-pdur="${r.id}|${id}" value="${+(r.pdur||{})[id]>0?+(r.pdur||{})[id]:''}" placeholder="${stepDur(r,id,true)} d" ${ro?'disabled':''}> d</label>`:''}
     ${!hp&&sv===0?`<label title="${lnb?'Date constraint of the activity: '+fmtD(lnb):'Procurement, delivery…'}">⏳ Not before <input type="date" class="dt" data-hold data-rnb="${r.id}|${id}" value="${esc((r.nb||{})[id]||'')}" ${ro?'disabled':''}></label>
       <label title="Force the start on this date (hypothesis, e.g. blocking point lifted): whatever the steps before, the not-before dates and crew limits">⚑ Start on <input type="date" class="dt" data-hold data-rfs="${r.id}|${id}" value="${esc((r.fs||{})[id]||'')}" ${ro?'disabled':''}></label>`:''}
-    ${hp?'':`<div class="pilk">${lkTags(r,id,!ro)}${ro?'':`<button class="btn sm lkadd" data-lkadd="${r.id}|${id}" title="This activity waits n days after the end of another one (e.g. screed drying)">🔗 + link</button>`}</div>`}
+    ${hp?'':msBox(r,id,ro)}${hp?'':`<div class="pilk">${lkTags(r,id,!ro)}${ro?'':`<button class="btn sm lkadd" data-lkadd="${r.id}|${id}" title="This activity waits n days after the end of another one (e.g. screed drying)">🔗 + link</button>`}</div>`}
     ${piAsg(r,id,hp,ro)}
     ${b.map(x=>`<div class="pibk">⚠ <b>${esc(x.no)}</b> ${esc(x.title)} <a href="#" class="lnk" data-editblk="${x.id}">edit</a></div>`).join('')}
     <div class="row" style="gap:4px">${ro?'':`<button class="btn sm blkbtn" data-newblk="${r.id}|${id}">⚠ Block</button>${hp?'':`<button class="btn sm" data-actren="${r.id}|${id}" title="Rename this activity (everywhere)">✏ Rename</button>`}${piPar(r,id,hp,1)}${hp?'':`<button class="btn sm ${isBranch(r,id)?'on brbtn':''}" data-pred="${r.id}|${id}" title="Choose the activities it starts after (parallel branch)">⛓ Starts after…</button>`}${piDel(r,id,hp,1)}`}</div>
@@ -2436,6 +2438,48 @@ function predModal(rid,sid){
     store.patchRoom(rid,p);closeModal();};
   $('#pd_x').onclick=closeModal;if($('#pd_clr'))$('#pd_clr').onclick=()=>save([]);
   $('#pd_ok').onclick=()=>save([...document.querySelectorAll('.pd_c:checked')].map(x=>x.value));
+}
+/* ◆ Milestones of a step, in the open post-it: the milestones it waits for (chips, ✕ unlinks) and a list to link it to
+   one (or a new one). Linking asks: only this room (m.only = ["roomId|stepId"], the rooms of the zone in zone mode) or
+   all the rooms with the activity (m.acts, within the milestone's levels / room types). m.excl = ["roomId|stepId"]:
+   rooms taken out of an activity-wide milestone. */
+function msBox(r,id,ro){
+  const b=baseOf(id),k=r.id+'|'+id,cur=msOfRoom(r,id),all=(S.settings.milestones||[]).filter(m=>m&&m.id);
+  const chip=m=>{const one=(m.only||[]).includes(k)&&!(m.acts||[]).includes(b);
+    return `<span class="mschip" title="${one?'Linked to this task in '+esc(r.code)+' only':'Linked to '+esc(actName(b))+' in all the rooms'}">◆ <b>${esc(m.name||'Milestone')}</b> ${fmtD(m.date)} <i>${one?'this room':'all '+esc(actName(b))}</i>${ro?'':`<button type="button" data-msun="${r.id}|${id}|${m.id}" title="Unlink">✕</button>`}</span>`;};
+  return `<div class="pims"><small>◆ Milestones</small>${cur.map(chip).join('')}${ro?'':`<select data-mslink="${r.id}|${id}"><option value="">＋ Link to a milestone…</option>${all.filter(m=>!cur.includes(m)).map(m=>`<option value="${m.id}">${esc(m.name||'(no name)')}${okDate(m.date)?' — '+fmtD(m.date):''}</option>`).join('')}<option value="__new">＋ New milestone…</option></select>`}</div>`;
+}
+const msKeys=(rid,id)=>{const zm=zoneMirror(rid);return (zm.length>1?zm:[rid]).map(x=>x+'|'+id);};
+function msLinkModal(rid,id,mid){
+  const r=S.rooms[rid];if(!r||roBlock())return;const b=baseOf(id),m=mid&&(S.settings.milestones||[]).find(x=>x.id===mid),zm=zoneMirror(rid);
+  const fit=x=>!m||(!(m.floors||[]).length||m.floors.includes(x.floor))&&(!(m.types||[]).length||m.types.includes(x.type));
+  const rs=Object.values(S.rooms).filter(x=>roomActs(x).some(y=>baseOf(y)===b)&&fit(x));
+  modal(`<h2>◆ ${m?'Link to “'+esc(m.name||'milestone')+'”':'New milestone'}</h2><div class="form">
+    <div class="row" style="flex-wrap:nowrap"><label>Milestone<input id="ml_name" value="${esc(m?m.name||'':'')}" placeholder="e.g. Tiles delivery"></label><label style="flex:none">Date<input id="ml_date" type="date" value="${esc(m?m.date||'':'')}"></label></div>
+    ${m?'<small style="color:var(--mute);margin-top:-6px">Name and date belong to the milestone: a change applies everywhere it is used.</small>':''}
+    <div><b>${esc(stepName(r,id))}</b> cannot start before this date in:</div>
+    <label class="chk"><input type="radio" name="ml_w" value="one" checked><span>Only <b>${esc(r.code)}</b>${zm.length>1?` and the ${zm.length-1} other room(s) of the zone`:''}</span></label>
+    <label class="chk"><input type="radio" name="ml_w" value="all"><span>All the rooms with <b>${esc(actName(b))}</b> — ${rs.length} room(s)${m&&((m.floors||[]).length||(m.types||[]).length)?' (within the levels / room types of the milestone)':''}</span></label>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" id="ml_ok">Link</button></div></div>`);
+  setTimeout(()=>$(m?'#ml_ok':'#ml_name').focus(),50);
+  $('#ml_ok').onclick=()=>{const name=$('#ml_name').value.trim(),date=$('#ml_date').value,w=(document.querySelector('[name=ml_w]:checked')||{}).value,keys=msKeys(rid,id);
+    if(!name)return alert('Give the milestone a name.');if(!okDate(date))return alert('Give the milestone a date.');
+    saveS(s=>{s.milestones=s.milestones||[];let x=m&&s.milestones.find(y=>y.id===m.id);
+      if(!x){x={id:uid('ms'),name,date,acts:[],floors:[],types:[]};s.milestones.push(x);}x.name=name;x.date=date;
+      const ofB=k=>baseOf(k.split('|')[1])===b;
+      if(w==='all'){x.acts=[...new Set([...(x.acts||[]),b])];x.only=(x.only||[]).filter(k=>!ofB(k));x.excl=(x.excl||[]).filter(k=>!ofB(k));}
+      else{x.only=[...new Set([...(x.only||[]),...keys])];x.excl=(x.excl||[]).filter(k=>!keys.includes(k));}});
+    closeModal();};
+  $('#modal').querySelectorAll('input:not([type=radio])').forEach(i=>i.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();$('#ml_ok').click();}});
+}
+function msUnlink(rid,id,mid){
+  const r=S.rooms[rid],m=(S.settings.milestones||[]).find(x=>x.id===mid);if(!r||!m||roBlock())return;const b=baseOf(id),keys=msKeys(rid,id),ofB=k=>baseOf(k.split('|')[1])===b;
+  const up=fn=>saveS(s=>{const x=(s.milestones||[]).find(y=>y.id===mid);if(x)fn(x);});
+  if(!(m.acts||[]).includes(b)){up(x=>{x.only=(x.only||[]).filter(k=>!keys.includes(k));});return;}
+  modal(`<h2>◆ Unlink “${esc(m.name||'milestone')}”</h2><p style="margin-top:0">This milestone holds <b>${esc(actName(b))}</b> in all the rooms. Remove it:</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="mclose">Cancel</button><button class="btn" id="mu_one">Only for ${esc(r.code)}${keys.length>1?' (zone)':''}</button><button class="btn pri" id="mu_all">For all the rooms</button></div>`);
+  $('#mu_one').onclick=()=>{up(x=>{x.excl=[...new Set([...(x.excl||[]),...keys])];x.only=(x.only||[]).filter(k=>!keys.includes(k));});closeModal();};
+  $('#mu_all').onclick=()=>{up(x=>{x.acts=(x.acts||[]).filter(a=>a!==b);x.only=(x.only||[]).filter(k=>!ofB(k));x.excl=(x.excl||[]).filter(k=>!ofB(k));});closeModal();};
 }
 /* ⚠ tag of a step that starts before the end of a step it follows (planning t.cf) */
 const cfTag=(r,t)=>{if(!t||!t.cf)return '';const n=[...new Set(t.cf.map(c=>stepName(r,mainOf(c.id))))].join(', '),f=t.cf[0];
@@ -2663,7 +2707,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='modal'&&!$('#modal').dataset.lock){closeModal();return;}
   const inPop=!!e.target.closest('#pop');if(!inPop)closePop();
   if(planClick(e))return;
-  const t=e.target.closest('[data-docopen],[data-docdel],[data-docadd],[data-roomfix],[data-zopen],[data-zrooms],[data-zroomsok],[data-zdel],[data-zren],[data-zalign],[data-lcal],[data-pred],[data-leanadd],[data-leanafter],[data-fsclr],[data-leanaddx],[data-lkadd],[data-lkdel],[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
+  const t=e.target.closest('[data-docopen],[data-docdel],[data-docadd],[data-roomfix],[data-zopen],[data-zrooms],[data-zroomsok],[data-zdel],[data-zren],[data-zalign],[data-lcal],[data-pred],[data-leanadd],[data-leanafter],[data-fsclr],[data-leanaddx],[data-lkadd],[data-lkdel],[data-msun],[data-leanx],[data-rlv],[data-leango],[data-rhpoff],[data-rhpon],[data-actren],[data-sqpar],[data-sqparreset],[data-tcopen],[data-tcadd],[data-tcdel],[data-view],[data-f],[data-closeblk],[data-editblk],[data-newblk],[data-set],[data-cell],[data-room],[data-act],[data-gofloor],[data-actup],[data-actdown],[data-actdel],[data-typedel],[data-delfloor],[data-gonext],[data-preset],[data-pdel],[data-sqmv],[data-sqrm],[data-sqnew],[data-sqsort],[data-typecopy],[data-typeren],[data-typesync],[data-asg],[data-subdel]');
   if(!t)return;const d=t.dataset;if(inPop&&d.keep===undefined)setTimeout(closePop,0);
   if(d.preset){if(confirm(`Reset the PIN of ${d.preset}?\n\nThey will choose a new PIN at their next login.`))store.resetPin(d.preset);return;}
   if(d.pdel){if(!confirm(`Remove ${d.pdel} from the team?\n\nThey will no longer be able to log in. Their past updates stay in the history.`))return;const n=d.pdel;editPeople(l=>{const i=l.findIndex(p=>p.name===n);if(i>=0)l.splice(i,1);});if(hasPin(n))store.resetPin(n);return;}
@@ -2696,6 +2740,7 @@ document.addEventListener('click',e=>{
   if(d.leanadd){if(roBlock())return;const [pos,par,k]=d.leanadd.split('|');{newTaskModal(drawerRoom,+pos,par==='1',+k);return;}LEANADD={rid:drawerRoom,pos:+pos,par:par==='1',k:+k};LEANSEL=null;SQF={key:'lean|'+drawerRoom,q:''};
     renderDrawer();const inp=$('#drawer .piadd [data-sqq]');if(inp){inp.focus({preventScroll:true});inp.closest('.pi').scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});}return;}
   if(d.lkadd){if(roBlock())return;const [rid,id]=d.lkadd.split('|');lkModal(rid,id);return;}
+  if(d.msun){const [rid,id,mid]=d.msun.split('|');msUnlink(rid,id,mid);return;}
   if(d.lkdel){if(roBlock())return;const [rid,i]=d.lkdel.split('|'),r=S.rooms[rid];if(!r||!confirm('Remove this link?'))return;const l=lkOf(r);l.splice(+i,1);store.patchRoom(rid,{lk:l});return;}
   if(d.leanx){LEANSEL=null;renderDrawer();return;}
   if(d.leango){LEANSEL=drawerRoom+'|'+d.leango;renderDrawer();const p=$('#drawer .pi.sel');if(p)p.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});return;}

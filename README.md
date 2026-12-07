@@ -92,7 +92,13 @@ was done), planned dates, duration (editors), comments (💬), blocking points, 
 **Date constraints (procurement, delivery, handover…):** one list in ⚙ Planning → "📅 Start dates & date constraints"
 (`settings.milestones`, filtered by activity, level, room type): the step is planned at the earliest on the latest
 matching date and shows a ◆ tag with the reason. The old per-activity "Not before" / "Why" columns are gone: an admin's
-first load converts any `a.nb` / `a.nbw` into a date constraint. A one-room date stays possible in the open post-it
+first load converts any `a.nb` / `a.nbw` into a date constraint.
+**Link a task to a milestone from its post-it:** the open post-it has a **◆ Milestones** line — the milestones it waits
+for (chip: name, date, "this room" or "all <activity>", ✕ unlinks) and "＋ Link to a milestone…" (an existing one, or
+"＋ New milestone…" with name + date). The pop-up asks **Only <room>** (`m.only = ["roomId|stepId"]`; in zone mode the
+rooms of the zone) or **All the rooms with <activity>** (adds the activity to `m.acts`, within the milestone's levels /
+room types). ✕ on an activity-wide link asks "Only for <room>" (`m.excl`) or "For all the rooms". The ▸ Planning table
+shows "+ n task(s) linked from post-its" and "n room(s) left out". A one-room date stays possible in the open post-it
 ("⏳ not before", `r.nb[stepId]`).
 **Post-its layout 📅 Calendar / ▥ Steps** (remembered): Calendar = months, ISO weeks and days (M T W T F S — **Sundays are not shown**: a step starting on a Sunday is drawn from the Monday) as columns: each post-it starts on its exact day
 and covers exactly its days up to its end (post-its of 3–4 days are compact, those of 1–2 days are vertical labels; hover or click for the details), a coloured bar under it shows its real duration, today highlighted, "＋ Add a post-it" in
