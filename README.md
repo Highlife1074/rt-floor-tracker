@@ -122,7 +122,7 @@ same pop-up with **⏳ Not before** = that day (`r.nb`) and the predecessor = th
 "**The next tasks wait for it**" (shown when it can be put in the chain; unticked by default for a day click, ticked
 for a ＋ on a post-it): ticked = inserted in the chain, the following steps move later; unticked = a ⛓ parallel branch
 after its predecessor, nothing else moves.
-**Add post-its** (editors): ＋ on an arrow between two columns inserts a new step there,
+**Add post-its** (editors): ＋ on the right of a post-it = new task right after it (▥ Steps and 📅 Calendar); "＋ Add a post-it" is in the toolbar in both layouts; the round ＋ between two columns (always shown) inserts a new step there,
 "＋ parallel" under a column adds an activity in parallel with that step, "＋ Add a post-it" adds one at the end. The new
 post-it lists the library activities (search; an activity already in the room is added as a new phase) — or type a new
 name + Enter to create the activity in the library. Escape / ✕ cancels. The latest comment is written on the post-it (author + text, "+n" if more).
