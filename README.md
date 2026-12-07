@@ -87,12 +87,18 @@ right (one column on narrow screens). Close with ✕, Escape, a click outside or
 **Two views, two jobs:** **☰ List** is the site checklist — for each step: status To do / WIP / Done (and the dates it
 was done), planned dates, duration (editors), comments (💬), blocking points, company / responsible. **✎ Edit sequence**
 (editors, List view) edits the sequence in the list itself: drag ⋮⋮ or ↑ ↓ to re-order, ✕ remove, || parallel, + ◆ HP,
-"⏳ not before", "⚑ start on", "⛓ starts after…", "🔗 + link", and the "Add an activity" picker under the list.
+"⏳ not before", "⚑ start on", "⛓ predecessors…", and the "Add an activity" picker under the list.
 **▦ Post-its** offers the same planning on the board. "Reset sequence from template" is in Room details.
 **Date constraints (procurement, delivery, handover…):** one list in ⚙ Planning → "📅 Start dates & date constraints"
 (`settings.milestones`, filtered by activity, level, room type): the step is planned at the earliest on the latest
 matching date and shows a ◆ tag with the reason. The old per-activity "Not before" / "Why" columns are gone: an admin's
-first load converts any `a.nb` / `a.nbw` into a date constraint. A one-room date stays possible in the open post-it
+first load converts any `a.nb` / `a.nbw` into a date constraint.
+**Link a task to a milestone from its post-it:** the open post-it has a **◆ Milestones** line — the milestones it waits
+for (chip: name, date, "this room" or "all <activity>", ✕ unlinks) and "＋ Link to a milestone…" (an existing one, or
+"＋ New milestone…" with name + date). The pop-up asks **Only <room>** (`m.only = ["roomId|stepId"]`; in zone mode the
+rooms of the zone) or **All the rooms with <activity>** (adds the activity to `m.acts`, within the milestone's levels /
+room types). ✕ on an activity-wide link asks "Only for <room>" (`m.excl`) or "For all the rooms". The ▸ Planning table
+shows "+ n task(s) linked from post-its" and "n room(s) left out". A one-room date stays possible in the open post-it
 ("⏳ not before", `r.nb[stepId]`).
 **Post-its layout 📅 Calendar / ▥ Steps** (remembered): Calendar = months, ISO weeks and days (M T W T F S — **Sundays are not shown**: a step starting on a Sunday is drawn from the Monday) as columns: each post-it starts on its exact day
 and covers exactly its days up to its end (post-its of 3–4 days are compact, those of 1–2 days are vertical labels; hover or click for the details), a coloured bar under it shows its real duration, today highlighted, "＋ Add a post-it" in
@@ -122,7 +128,7 @@ same pop-up with **⏳ Not before** = that day (`r.nb`) and the predecessor = th
 "**The next tasks wait for it**" (shown when it can be put in the chain; unticked by default for a day click, ticked
 for a ＋ on a post-it): ticked = inserted in the chain, the following steps move later; unticked = a ⛓ parallel branch
 after its predecessor, nothing else moves.
-**Add post-its** (editors): ＋ on an arrow between two columns inserts a new step there,
+**Add post-its** (editors): ＋ on the right of a post-it = new task right after it (▥ Steps and 📅 Calendar); "＋ Add a post-it" is in the toolbar in both layouts; the round ＋ between two columns (always shown) inserts a new step there,
 "＋ parallel" under a column adds an activity in parallel with that step, "＋ Add a post-it" adds one at the end. The new
 post-it lists the library activities (search; an activity already in the room is added as a new phase) — or type a new
 name + Enter to create the activity in the library. Escape / ✕ cancels. The latest comment is written on the post-it (author + text, "+n" if more).
@@ -142,14 +148,14 @@ decision); shown "⚑ forced". The post-its toolbar shows **⚑ n forced ✕** w
 click lists them and removes them all after a confirmation. **Blocking point → planning:** "📅 Planning: the activity waits for the target date" in the
 blocking point form (`b.pw`, ticked by default for new points): while open, its activity starts at the earliest the day
 after the target date (◆ "B-012 lifted …" tag); untick it to plan as if there was no blocking point.
-**Parallel branch (one room):** "⛓ Starts after…" (open post-it) — tick the activities
-it waits for (`r.pred[stepId]`). It is then no longer chained to the step before it: it starts after the ticked ones
-(and their hold points), is shown in the column after the last of them (dashed blue outline, "⛓ after …" tag), and the
-following steps of the sequence do not wait for it — add a 🔗 link where one must (e.g. tiling 21 days after the
-screed). "↺ Back in the sequence" removes it. Useful for a second critical path in the same room.
-**Links with a delay (one room):** "🔗 + link" on an activity (open post-it): it starts
-at the earliest n calendar or working days after the end of another activity of the room (e.g. screed drying).
-`r.lk = [{f, t, d, w}]`. Shown as 🔗 tags (✕ removes), as a hatched band in the Gantt; a forced start overrides it.
+**⛓ Predecessors (one room):** one editor, "⛓ Predecessors…" (open post-it, or the List in ✎ Edit sequence; a click on
+the "⛓ after …" tag opens it too): tick the tasks it waits for — one or several — each with an optional delay in
+calendar or working days (e.g. tiling 21 days after the screed). The task before it in the sequence is pre-ticked
+("sequence"). Kept ticked → it stays in the chain (the next tasks wait for it) and the other ticked tasks become
+links; unticked → it runs as a **parallel branch** after the ticked tasks (`r.pred[stepId]`, dashed blue outline, shown
+in the column after the last of them) and the next tasks of the sequence do not wait for it. A delay, or an extra
+task while in the chain, is stored as a link `r.lk = [{f, t, d, w}]` (Gantt: hatched band; a forced start overrides it).
+The post-it shows one "⛓ after Screed +21 days + …" tag. (Replaces the former "⛓ Starts after…" and "🔗 + link".)
 The planning takes the steps of a room in the order of their dependencies: a ⛓ branch put before its predecessor in
 the sequence, or a 🔗 link from a step further down, waits for them (only a loop falls back on the sequence order).
 **⚠ Starts before the end of a step it follows:** a step whose dates come before the end of a step it follows (its
