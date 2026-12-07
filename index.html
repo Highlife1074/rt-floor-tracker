@@ -130,7 +130,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .lpchk{font-size:12px;padding:0 4px}.lcalw{display:block}.lcal{display:grid;grid-auto-flow:row dense;align-items:start;width:max-content}
 .lcm{grid-row:1;font-weight:800;font-size:13px;padding:2px 0 4px;border-left:2px solid #bdb396;color:var(--ink);text-transform:capitalize;white-space:nowrap;overflow:hidden}.lcm span{position:sticky;left:0;padding:0 8px}
 .lci .pi{transform:none}.lci .pi:hover{transform:none}
-.lci.cmp .pi{padding:7px 6px 6px;font-size:11px}.lci.cmp .pi>small:not(.fstag):not(.mstag),.lci.cmp .picmt,.lci.cmp .pilk{display:none}.lci.cmp .pift{flex-wrap:wrap;gap:0 4px}
+.lci.cmp .pi{padding:7px 6px 6px;font-size:11px}.lci.cmp .pi>small:not(.fstag):not(.mstag):not(.cftag),.lci.cmp .picmt,.lci.cmp .pilk{display:none}.lci.cmp .pift{flex-wrap:wrap;gap:0 4px}
 .lci .pi.pihp{margin:0}
 .lbands .lcal+.lcal{margin-top:22px}.lci.cutr .pi{border-right:3px dashed #8a826b}.lci.cutl .pi{border-left:3px dashed #8a826b}
 .lci.mini .pi:not(.sel){writing-mode:vertical-rl;transform:rotate(180deg);padding:6px 3px;font-size:11px;min-height:96px;white-space:nowrap;border-top-width:0;border-bottom:6px solid color-mix(in srgb,var(--c) 70%,#fff);align-items:center;gap:6px}
@@ -140,6 +140,9 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:12px}
 .lcw{grid-row:2;font-weight:800;font-size:12px;color:var(--ink);padding:2px 8px 6px;border-left:1px solid #ddd6c3;border-bottom:1px solid #ddd6c3;white-space:nowrap}.lcw span{color:var(--mute);font-weight:700;margin-left:4px}.lcw.now{background:#ffe9a3}
 .lcw i{display:flex;font-style:normal;margin:3px -8px 0;padding:0}.lcw i b{flex:1;text-align:center;font-size:10px;font-weight:700;color:#8a826b}.lcw i b.tday{color:#fff;background:#c2410c;border-radius:3px}
 .lci{padding:8px 3px 6px 2px;min-width:0}.lcdur{display:block;height:6px;margin:3px 0 0;border-radius:3px;opacity:.75}.lci .pi{min-height:96px}.lci{position:relative}
+.cfcard{border-left:4px solid #dc2626;background:#fff7f7}
+.gbar.gcf{outline:2px solid #dc2626;outline-offset:1px}.pdates+.cftag,.pdates~.cftag{display:inline-block;margin-left:4px}
+.cftag{display:block;margin-top:3px;font-size:10.5px;font-weight:700;color:#b91c1c;background:#fee2e2;border-radius:4px;padding:1px 4px;line-height:1.3}.lci.mini .pi:not(.sel):has(.cftag){outline:2px solid #dc2626}.lci.cmp .cftag{font-size:9.5px}
 .zban .zback{margin-right:4px}
 .btn.fsclr{color:#9a3412;border-color:#fdba74;background:#fff7ed}
 #pdtoast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);max-width:min(560px,92vw);background:#1f2937;color:#fff;font-size:13px;padding:10px 14px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:10000;opacity:0;pointer-events:none;transition:.2s}#pdtoast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
@@ -1592,7 +1595,12 @@ function planCompute(level){
     p.real.forEach(x=>{if(x.g!==t.g&&!x.br&&!t.br)m=Math.max(m,x.e);});
     t.lkb=null;(p.r.lk||[]).forEach(l=>{if(l.t!==t.id||!B[l.f])return;const e=B[l.f].e,d=Math.max(0,+l.d||0),st=l.w?C.add(e+1,d):C.next(e+1+d);
       if(st-1>m){m=st-1;t.lkb={f:l.f,d,w:!!l.w,n:st};}});return m;};
-  const esOf=p=>{p.prev=depEnd(p);if(p.q[0].fs!=null)return C.next(p.q[0].fs);return Math.max(p.base,C.next(p.prev+1),p.q.length&&p.q[0].ms?C.next(p.q[0].ms):0);};
+  // the next step of a room = the first one, in the sequence order, whose predecessors and 🔗 link sources are all
+  // planned already (a branch put before its predecessor, or a link from a step further down, waits for them);
+  // a loop of predecessors falls back on the sequence order
+  const ready=p=>{const pq=new Set(p.q.map(x=>x.id)),lk=p.r.lk||[];if(p.q.length<2)return;
+    const k=p.q.findIndex(t=>!t.dep.some(d=>pq.has(d))&&!lk.some(l=>l.t===t.id&&pq.has(l.f)));if(k>0)p.q.unshift(...p.q.splice(k,1));};
+  const esOf=p=>{ready(p);p.prev=depEnd(p);if(p.q[0].fs!=null)return C.next(p.q[0].fs);return Math.max(p.base,C.next(p.prev+1),p.q.length&&p.q[0].ms?C.next(p.q[0].ms):0);};
   pend.forEach(p=>p.es=esOf(p));
   // priority queue on (earliest start, level/code rank): the room that can start first is scheduled first
   const H=[],lt=(a,b)=>a.es<b.es||(a.es===b.es&&a.ri<b.ri);
@@ -1609,6 +1617,13 @@ function planCompute(level){
     else{tasks.push(t);byRoom[p.r.id][t.id]=t;}
     if(p.q.length){p.es=esOf(p);push(p);}
   }
+  // ⚠ a step that starts before the end of a step it follows: forced start (⚑), or real dates (done / in progress)
+  // entered before its predecessor ended — t.cf = [{id, fs, real}] shown on the post-its, the list and the Gantt
+  roomsList().forEach(r=>{const B=byRoom[r.id],G=stepGroups(r),BR=predOf(r),L=roomActs(r);
+    L.forEach(id=>{const t=B[id];if(!t)return;const deps=isHP(id)?[mainOf(id)]:BR[id]?BR[id].flatMap(x=>L.includes(x+HP)?[x,x+HP]:[x]):L.filter(x=>G[x]===G[id]-1&&!BR[mainOf(x)]);
+      const cf=[];deps.forEach(d=>{const u=B[d];if(u&&(t.D?u.e>=t.s:u.e>t.s))cf.push(d);});
+      (r.lk||[]).forEach(l=>{const u=B[l.f];if(l.t!==id||!u)return;const st=l.w?C.add(u.e+1,Math.max(0,+l.d||0)):C.next(u.e+1+Math.max(0,+l.d||0));if(t.s<st&&!cf.includes(l.f))cf.push(l.f);});
+      if(cf.length)t.cf=cf.map(d=>({id:d,fs:t.fs!=null,real:t.sv>0}));});});
   let end=-1e9,start=1e9;const fEnd={},rEnd={};
   tasks.forEach(t=>{end=Math.max(end,t.e);start=Math.min(start,t.s);const r=S.rooms[t.rid];rEnd[t.rid]=Math.max(rEnd[t.rid]||-1e9,t.e);fEnd[r.floor]=Math.max(fEnd[r.floor]||-1e9,t.e);});
   return {tasks,byRoom,use,useS,end:tasks.length?end:null,start:tasks.length?start:null,fEnd,rEnd,T,C,level};
@@ -1664,6 +1679,10 @@ function vPlanning(){
     ${B?`<div class="kpi"><b style="color:${P.end>B.end?'var(--blk)':'var(--done)'}">${P.end>B.end?'+':P.end<B.end?'−':''}${slip} d</b><span>vs baseline (${fmtN(B.end)})</span><small style="color:${late?'var(--blk)':'var(--mute)'}">${late} step(s) should have started</small></div>`
       :`<div class="kpi"><b style="color:var(--mute)">—</b><span>No baseline yet</span><small style="color:var(--mute)">${isAdmin()?'save one below to follow the drift':'an admin can save one'}</small></div>`}
   </div>`;
+  // ⚠ steps that start before the end of a step they follow (forced start, or real dates entered out of order)
+  {const cf=P.tasks.filter(t=>t.cf&&!isHP(t.id)&&S.rooms[t.rid]),byR={};cf.forEach(t=>(byR[t.rid]=byR[t.rid]||[]).push(t));
+    if(cf.length)h+=`<div class="card cfcard"><b>⚠ ${cf.length} step(s) start before the end of a step they follow</b> <small style="color:var(--mute)">— ⚑ forced start (remove it to follow the planning) or real dates entered before the step before was finished. Red outline in the Gantt, ⚠ on the post-its. Click a room to open it.</small>${(()=>{const n=cf.filter(t=>t.fs!=null&&!t.sv).length;return n&&!isRO()?` <button class="btn sm fsclr" data-act="cffsclr" title="Remove the forced start (⚑) of these ${n} step(s): they follow the planning again">⚑ Remove these ${n} forced start(s)</button>`:'';})()}
+      <div class="row" style="gap:4px;margin-top:6px">${Object.entries(byR).map(([rid,ts])=>{const r=S.rooms[rid];return `<button class="chip" data-room="${rid}" title="${esc(ts.map(t=>stepName(r,t.id)+(t.fs!=null?' (⚑ forced)':t.sv?' (real dates)':'')).join('\n'))}"><b>${esc(r.code)}</b> ${ts.map(t=>esc(stepName(r,t.id))+(t.fs!=null?' ⚑':'')).join(', ')}</button>`;}).join('')}</div></div>`;}
   h+=F.plv==='gantt'?plGantt(P,B):F.plv==='map'?plMap(P):plLoadView(A,L,P);
   h+=plDates(P);
   h+=plParams();
@@ -1735,8 +1754,8 @@ function plGantt(P,B){
   // steps in parallel (temps masqué) overlap: they share the row height, one lane each
   const lanesOf=rt=>{const end=[],ln=new Map();[...rt].sort((a,b)=>a.s-b.s||a.e-b.e).forEach(t=>{let k=end.findIndex(e=>e<t.s);if(k<0){k=end.length;end.push(0);}end[k]=t.e;ln.set(t,k);});return {ln,n:end.length};};
   const bar=(t,r,L)=>{const a=actById(t.id)||{},hp=isHP(t.id),cl=t.sv===2?'g2':t.sv===1?'g1':'g0',k=L&&L.n>1?L.ln.get(t):0,bh=L&&L.n>1?Math.max(3,Math.floor(17/L.n)-1):0,lst=bh?`;top:${3+k*(bh+1)}px;height:${bh}px;line-height:${bh}px`:'';
-    const tip=`${r.code} · ${stepName(r,t.id)}\n${fmtN(t.s)}${t.e!==t.s?' → '+fmtN(t.e):''} · ${t.d} d${t.ld&&t.ld<1?' (part of a day)':''}\n${lbl(t.id,t.sv)}${t.fs!=null&&!t.sv?'\n⚑ start forced':''}${t.lkb&&!t.sv&&t.s===t.lkb.n?`\n🔗 waits ${lkTxt(t.lkb)} after ${(actById(t.lkb.f)||{}).name||''}`:''}${t.ms&&!t.sv&&t.fs==null?`\n◆ not before ${fmtN(t.ms)} (${t.msn})${t.s===P.C.next(t.ms)?' ← waiting for it':''}`:''}`;
-    return `<b class="gbar ${cl} ${hp?'ghp':''}" style="left:${X(t.s)}px;width:${Math.max(hp?6:3,(t.e-t.s+1)*px-1)}px;--c:${hp?'var(--hp)':a.color||'#999'}${lst}" title="${esc(tip)}" data-room="${r.id}">${z==='d'&&(t.e-t.s+1)*px>34&&(!bh||bh>=8)?esc(a.short||''):''}</b>`;};
+    const tip=`${r.code} · ${stepName(r,t.id)}\n${fmtN(t.s)}${t.e!==t.s?' → '+fmtN(t.e):''} · ${t.d} d${t.ld&&t.ld<1?' (part of a day)':''}\n${lbl(t.id,t.sv)}${t.fs!=null&&!t.sv?'\n⚑ start forced':''}${t.lkb&&!t.sv&&t.s===t.lkb.n?`\n🔗 waits ${lkTxt(t.lkb)} after ${(actById(t.lkb.f)||{}).name||''}`:''}${t.ms&&!t.sv&&t.fs==null?`\n◆ not before ${fmtN(t.ms)} (${t.msn})${t.s===P.C.next(t.ms)?' ← waiting for it':''}`:''}${t.cf?`\n⚠ starts before the end of ${[...new Set(t.cf.map(c=>stepName(r,mainOf(c.id))))].join(', ')}${t.cf[0].fs?' (forced start)':t.cf[0].real?' (real dates)':''}`:''}`;
+    return `<b class="gbar ${cl} ${hp?'ghp':''} ${t.cf?'gcf':''}" style="left:${X(t.s)}px;width:${Math.max(hp?6:3,(t.e-t.s+1)*px-1)}px;--c:${hp?'var(--hp)':a.color||'#999'}${lst}" title="${esc(tip)}" data-room="${r.id}">${z==='d'&&(t.e-t.s+1)*px>34&&(!bh||bh>=8)?esc(a.short||''):''}</b>`;};
   let body='';
   const why=r=>{const ra=roomActs(r);if(!ra.length)return 'no activity in its sequence';if(ra.every(id=>(((r.st||{})[id]||{}).s||0)===2))return 'all steps done';return 'nothing to plan';};
   const g=['type','floortype',...(zonesL().length?['zone','floorzone']:[])].includes(F.plGroup)?F.plGroup:'floor';
@@ -2133,7 +2152,7 @@ function renderDrawer0(){
     const lnb=(S.settings.acts.find(x=>x.id===baseOf(id))||{}).nb,rnb=(r.nb||{})[id]||'';
     const rfs=(r.fs||{})[id]||'',fsIn=!hp&&sv===0&&(rfs||SEQED)&&!isRO()?` <span class="nbin" title="Force the start of this activity on this date in this room (e.g. hypothesis that a blocking point is lifted): the planning starts it that day, whatever the steps before, the not-before dates and crew limits">⚑ start on <input type="date" class="dt" data-hold data-rfs="${r.id}|${id}" value="${esc(rfs)}"></span>`:'';
     const nbIn=!hp&&sv===0&&(rnb||SEQED)&&!isRO()?` <span class="nbin" title="This activity cannot start before this date in this room (procurement, delivery…)${lnb?' — activity date for all rooms: '+fmtD(lnb):''}">⏳ not before <input type="date" class="dt" data-hold data-rnb="${r.id}|${id}" value="${esc(rnb)}"></span>`:'';
-    const ptxt=pt&&sv!==2?` <span class="pdates" title="Planned (${plMode()==='lev'?'leveled':'as soon as possible'})${bt?' — baseline '+fmtN(bt[0])+' → '+fmtN(bt[1]):''}">📅 ${fmtN(pt.s)}${pt.e!==pt.s?'–'+fmtN(pt.e):''}${bt&&pt.e>bt[1]?` <b class="overdue">+${pt.e-bt[1]}d</b>`:''}</span>${pt.fs!=null&&!pt.sv?' <span class="fstag" title="Start forced on this date">⚑ forced</span>':pt.ms&&!pt.sv?` <span class="mstag" title="Cannot start before ${fmtN(pt.ms)}">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</span>`:''}`:'';
+    const ptxt=pt&&sv!==2?` <span class="pdates" title="Planned (${plMode()==='lev'?'leveled':'as soon as possible'})${bt?' — baseline '+fmtN(bt[0])+' → '+fmtN(bt[1]):''}">📅 ${fmtN(pt.s)}${pt.e!==pt.s?'–'+fmtN(pt.e):''}${bt&&pt.e>bt[1]?` <b class="overdue">+${pt.e-bt[1]}d</b>`:''}</span>${pt.fs!=null&&!pt.sv?' <span class="fstag" title="Start forced on this date">⚑ forced</span>':pt.ms&&!pt.sv?` <span class="mstag" title="Cannot start before ${fmtN(pt.ms)}">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</span>`:''}${cfTag(r,pt)}`:'';
     // sequence editing, in the same row: drag / number, then || ↑ ↓ ✕ (and the HP switch) at the end of the row
     const qi=hp?-1:SQ.indexOf(id),par=!hp&&isParStep(r,id);if(!hp&&!par)gn++;
     const edL=ED&&!hp?`<span class="sqn">${par?'||':gn}</span><span class="grip" draggable="true" title="Drag to re-order">⋮⋮</span>`:'';
@@ -2223,7 +2242,7 @@ function leanBoard(r,PLR,bl){
       ${sel&&!hp&&!ro?`<input class="pinm" data-hold data-pname="${r.id}|${id}" value="${esc(stepName(r,id))}" title="Name of this activity in this room — Enter to save (✏ Rename to change it everywhere)">`:`<b>${hp?'◆ Hold point':esc(stepName(r,id))}</b>`}${hp?`<small>${esc(stepName(r,mainOf(id)))}</small>`:ownName(r,id)?`<small class="owntag" title="Library name: ${esc(a.name)}">✎ this room · ${esc(a.name)}</small>`:''}
       <small>${hp?'👷 '+esc(g.resp||'—'):`🏗 ${esc(subName(g.sub)||'—')}${g.resp?' · 👷 '+esc(g.resp):''}`}</small>
       ${n&&!sel?(()=>{const c=tcOf(r,id).slice(-1)[0];return `<div class="picmt" title="${esc(c.txt)}"><b>${esc(String(c.by||'').split(',')[0])}:</b> ${esc(c.txt)}${n>1?` <i>(+${n-1})</i>`:''}</div>`;})():''}
-      <div class="pift"><span>${dates}</span><span>${hp?'':stepDur(r,id)+' d'}${n?` · 💬${n}`:''}${(()=>{const k=roomDocs(r).filter(d=>d.act===id).length;return k?` · 📎${k}`:'';})()}</span></div>${!hp?brTag(r,id):''}${lkOf(r).some(l=>l.t===id||l.f===id)&&!sel?`<div class="pilk">${lkTags(r,id,false)}</div>`:''}${pt&&pt.fs!=null&&!sv?'<small class="fstag">⚑ forced start</small>':pt&&pt.ms&&!sv?`<small class="mstag">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</small>`:''}${sel?leanEdit(r,id,o,sv,hp,a,b)+(hp?'':`<div class="pidocs">${roomDocs(r).filter(d=>d.act===id).map(d=>docRow(r,d,1)).join('')}${!isRO()?`<button class="btn sm" data-docadd="${r.id}|file|${id}">📎 Attach</button> <button class="btn sm" data-docadd="${r.id}|ref|${id}">＋ Plan ref.</button>`:''}</div>`):''}</div>`;};
+      <div class="pift"><span>${dates}</span><span>${hp?'':stepDur(r,id)+' d'}${n?` · 💬${n}`:''}${(()=>{const k=roomDocs(r).filter(d=>d.act===id).length;return k?` · 📎${k}`:'';})()}</span></div>${!hp?brTag(r,id):''}${lkOf(r).some(l=>l.t===id||l.f===id)&&!sel?`<div class="pilk">${lkTags(r,id,false)}</div>`:''}${cfTag(r,pt)}${pt&&pt.fs!=null&&!sv?'<small class="fstag">⚑ forced start</small>':pt&&pt.ms&&!sv?`<small class="mstag">◆ ${esc(pt.msn)} ${fmtN(pt.ms)}</small>`:''}${sel?leanEdit(r,id,o,sv,hp,a,b)+(hp?'':`<div class="pidocs">${roomDocs(r).filter(d=>d.act===id).map(d=>docRow(r,d,1)).join('')}${!isRO()?`<button class="btn sm" data-docadd="${r.id}|file|${id}">📎 Attach</button> <button class="btn sm" data-docadd="${r.id}|ref|${id}">＋ Plan ref.</button>`:''}</div>`):''}</div>`;};
   // adding post-its (editors): ＋ on an arrow = new step there, "＋ parallel" under a column, "＋ Add" column at the end
   const endPos=k=>k<0?0:Math.max(...cols[k].filter(x=>!isHP(x)).map(x=>SQ.indexOf(x)))+1;
   const LA=LEANADD&&LEANADD.rid===r.id?LEANADD:null,addNote=`<div class="pi piadd" style="--c:#c9a84c"><b>New post-it</b>${seqAdderBox('lean',r.id,SQ)}<small>Pick an activity, or type a new name + Enter to create it${LA&&LA.par?' — runs in parallel with this step':''}.</small><button class="pix" data-leanaddx="1" title="Cancel">✕</button></div>`;
@@ -2417,6 +2436,10 @@ function predModal(rid,sid){
   $('#pd_x').onclick=closeModal;if($('#pd_clr'))$('#pd_clr').onclick=()=>save([]);
   $('#pd_ok').onclick=()=>save([...document.querySelectorAll('.pd_c:checked')].map(x=>x.value));
 }
+/* ⚠ tag of a step that starts before the end of a step it follows (planning t.cf) */
+const cfTag=(r,t)=>{if(!t||!t.cf)return '';const n=[...new Set(t.cf.map(c=>stepName(r,mainOf(c.id))))].join(', '),f=t.cf[0];
+  const why=f.fs?'its start is forced (⚑ Start on) — remove it to follow the planning again':f.real?'its real dates (done / in progress) are before the end of '+n+' — check the dates or the status of '+n:'loop of predecessors / links — check “⛓ Starts after” and the 🔗 links';
+  return `<small class="cftag" title="Starts before the end of ${esc(n)}: ${esc(why)}">⚠ before end of ${esc(n)}${f.fs?' · ⚑':''}</small>`;};
 const brTag=(r,id)=>{const p=predOf(r)[id];return p?`<span class="brtag" title="Parallel branch: starts after ${esc(p.map(x=>stepName(r,x)).join(', '))} — the next steps do not wait for it">⛓ after ${esc(p.map(x=>stepName(r,x)).join(' + '))}</span>`:'';};
 
 /* Rename an activity from a room: for this room only (r.an[stepId], default) or everywhere (library name) */
@@ -2584,6 +2607,9 @@ function exportAll(){
 const ACT={
   print:()=>window.print(),
   navback:()=>history.back(),
+  cffsclr:()=>{if(roBlock())return;const P=planOf(plMode()),ts=P.tasks.filter(t=>t.cf&&t.fs!=null&&!t.sv&&!isHP(t.id)&&S.rooms[t.rid]);if(!ts.length)return;
+    if(!confirm(`Remove the forced start of ${ts.length} step(s) that start before the end of the step they follow?\n\n${ts.slice(0,25).map(t=>S.rooms[t.rid].code+' · '+stepName(S.rooms[t.rid],t.id)).join('\n')}${ts.length>25?'\n…':''}\n\nThey will follow the planning again (tasks before them, date constraints, crews).`))return;
+    const by={};ts.forEach(t=>{(by[t.rid]=by[t.rid]||{})['fs.'+t.id]='';});store.patchRooms(Object.entries(by));},
   drawback:()=>{if(NAV.i>0)history.back();else closeDrawer();},
   morefilters:()=>{F.more=!F.more;render();},
   psall:()=>{const v=($('#ps_all')||{}).value;if(!v)return alert('Choose a date first.');const fid=floorById(F.psfloor)?F.psfloor:(F.floor!=='all'&&floorById(F.floor)?F.floor:(S.settings.floors[0]||{}).id);
