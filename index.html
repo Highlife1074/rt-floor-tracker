@@ -1509,6 +1509,15 @@ const dstr=n=>new Date(n*864e5).toISOString().slice(0,10);
 const dowN=n=>(n+4)%7;   // 1970-01-01 was a Thursday
 const fmtN=n=>fmtD(dstr(n));
 const pcfg=()=>{const c=(S.settings&&S.settings.planCfg)||{};return {start:c.start||'',wd:Array.isArray(c.wd)&&c.wd.length?c.wd:[1,2,3,4,5],hol:c.hol||[],hp:c.hp===undefined||c.hp===''?1:+c.hp};};
+/* Greek national public holidays of year y: fixed dates + the movable feasts of the Orthodox Easter (Julian computus,
+   +13 days to the Gregorian calendar, valid 1900–2099) */
+function grHolidays(y){
+  const a=y%4,b=y%7,c=y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7,m=Math.floor((d+e+114)/31),day=((d+e+114)%31)+1;
+  const E=Date.UTC(y,m-1,day)/864e5+13,f=(mo,dd)=>dstr(Date.UTC(y,mo-1,dd)/864e5);
+  return [{d:f(1,1),n:'New Year'},{d:f(1,6),n:'Epiphany'},{d:dstr(E-48),n:'Clean Monday'},{d:f(3,25),n:'Independence Day'},
+    {d:dstr(E-2),n:'Good Friday'},{d:dstr(E+1),n:'Easter Monday'},{d:f(5,1),n:'Labour Day'},{d:dstr(E+50),n:'Whit Monday (Agiou Pnevmatos)'},
+    {d:f(8,15),n:'Assumption'},{d:f(10,28),n:'Ochi Day'},{d:f(12,25),n:'Christmas'},{d:f(12,26),n:'Synaxis of the Theotokos'}].sort((p,q)=>p.d<q.d?-1:1);
+}
 function calendar(){
   const c=pcfg(),wd=new Set(c.wd.map(Number)),hol=new Set(c.hol.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)).map(dn));
   const isW=n=>wd.has(dowN(n))&&!hol.has(n);
@@ -1884,7 +1893,7 @@ function plParams(){
     <label class="form" style="display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600">Start of works<input type="date" data-hold data-pc="start" value="${esc(c.start)}" ${dis}></label>
     <label class="form" style="display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600">Hold point inspection (days)<input type="number" min="0" step="0.5" style="width:90px" data-pc="hp" value="${c.hp}" ${dis}></label>
     <div style="font-size:12px;color:var(--mute);font-weight:600">Working days<div class="row" style="gap:4px;margin-top:4px">${[1,2,3,4,5,6,0].map(d=>`<label class="chk" style="padding:0 4px"><input type="checkbox" data-pcwd="${d}" ${c.wd.map(Number).includes(d)?'checked':''} ${dis}>${wdn[d]}</label>`).join('')}</div></div></div>
-  <label style="display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600">Holidays / site closed (dates, one per line or separated by commas)<textarea data-pc="hol" rows="2" style="width:100%" placeholder="2026-12-25, 2027-01-01" ${dis}>${esc(c.hol.join(', '))}</textarea></label>
+  <label style="display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600">Holidays / site closed (dates, one per line or separated by commas)<textarea data-pc="hol" rows="2" style="width:100%" placeholder="2026-12-25, 2027-01-01" ${dis}>${esc(c.hol.join(', '))}</textarea></label>${dis?'':`<button class="btn sm" data-pg="grhol|1" style="justify-self:start" title="Adds the Greek national public holidays of ${new Date().getFullYear()}–${new Date().getFullYear()+2} (fixed dates + Orthodox Easter based). Dates already in the list are kept.">＋ Greek public holidays</button>`}
   <h3>Durations per room and crews</h3><p style="margin:0 0 8px;color:var(--mute);font-size:12px">Days per room = working days one crew needs for one room (0.5 = half a day). If m²/day is set, rooms with an area (${nA}/${Object.keys(S.rooms).length} rooms have one, read from the plans) use area ÷ m²/day instead.</p>
   <div class="tbwrap"><table class="tb"><thead><tr><th>Activity</th><th>Days per room</th><th>or m² / day</th><th>Crews max</th><th>Subcontractor</th></tr></thead><tbody>
   ${[...s.acts].sort(byNm).map(a=>`<tr><td><span class="dot" style="background:${a.color};margin-right:6px"></span>${esc(a.name)}</td><td><input type="number" min="0" step="0.25" style="width:80px" data-pact="dur|${a.id}" value="${+a.dur>0?+a.dur:''}" placeholder="1" ${dis}></td><td><input type="number" min="0" step="1" style="width:80px" data-pact="rate|${a.id}" value="${+a.rate>0?+a.rate:''}" placeholder="—" ${dis}></td><td><input type="number" min="0" step="1" style="width:70px" data-pact="crews|${a.id}" value="${+a.crews>0?+a.crews:''}" placeholder="∞" ${dis}></td><td>${esc(subName(a.sub)||'—')}</td></tr>`).join('')}</tbody></table></div>
@@ -1911,6 +1920,10 @@ document.addEventListener('click',e=>{
   if(b.dataset.pgcap){const [id,v]=b.dataset.pgcap.split('|');planSetActs(a=>{if(a.id===id)a.crews=+v;});return;}
   const [k,v]=b.dataset.pg.split('|');
   if(k==='xls')return planXls();
+  if(k==='grhol'){const y0=new Date().getFullYear(),add=[];for(let y=y0;y<=y0+2;y++)add.push(...grHolidays(y));const cur=pcfg().hol,nw=add.filter(x=>!cur.includes(x.d));
+    if(!nw.length)return alert('The Greek public holidays of '+y0+'–'+(y0+2)+' are already in the list.');
+    if(!confirm(`Add ${nw.length} Greek public holiday(s) to the non-working days?\n\n${nw.map(x=>fmtD(x.d)+' '+x.d.slice(0,4)+' — '+x.n).join('\n')}\n\nLocal holidays (patron saint of the town…) are not included: add them by hand. If May 1st is moved by the State (Easter week), correct it by hand.`))return;
+    saveS(s=>{const c=s.planCfg||{};s.planCfg={...c,hol:[...new Set([...(c.hol||[]),...nw.map(x=>x.d)])].sort()};});return;}
   if(k==='msadd'){saveS(s=>{(s.milestones=s.milestones||[]).push({id:uid('ms'),name:'',date:'',acts:[],floors:[],types:[]});});OPEN.add('pldates');return;}
   if(k==='capall'){const st=planStats();if(!confirm(`Set “Crews max” of ${st.length} activities to the suggested value (average crews needed)?`))return;const m={};st.forEach(x=>m[x.a.id]=x.sug);planSetActs(a=>{if(m[a.id])a.crews=m[a.id];});return;}
   if(k==='capnone'){if(!confirm('Remove the crew limit of all activities?'))return;planSetActs(a=>{delete a.crews;});return;}
