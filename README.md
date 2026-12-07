@@ -158,11 +158,15 @@ task while in the chain, is stored as a link `r.lk = [{f, t, d, w}]` (Gantt: hat
 The post-it shows one "⛓ after Screed +21 days + …" tag. (Replaces the former "⛓ Starts after…" and "🔗 + link".)
 The planning takes the steps of a room in the order of their dependencies: a ⛓ branch put before its predecessor in
 the sequence, or a 🔗 link from a step further down, waits for them (only a loop falls back on the sequence order).
-**⚠ Starts before the end of a step it follows:** a step whose dates come before the end of a step it follows (its
-predecessors, hold point or 🔗 link) is flagged — ⚑ forced start, real dates (done / in progress) entered before the
-step before was finished, or a loop of predecessors / links: ⚠ tag on the post-it and in the List (hover for the reason),
-red outline on the Gantt bar, and a card at the top of ▸ Planning listing the rooms (click to open), with
-"⚑ Remove these n forced start(s)".
+**⚠ Steps not coherent with the step they follow** (card at the top of ▸ Planning, by cause, each line opens the
+list of rooms; ⚠ tag on the post-it / List with the reason on hover; red outline on the Gantt bar):
+- **Done / in progress while the step before is still to do** (or its hold point not released): update the status of
+  the step before;
+- **⚑ Forced start before the end of the step before**: "⚑ Remove these n forced start(s)" removes them;
+- **Real dates in the wrong order**: the step started before the step before started (or before the end of its delay);
+- **Loop of predecessors**.
+Real work that overlaps the step before (started the day it ended, or while it was in progress) is normal and not
+counted.
 **Rename an activity from a room:** the ✏ next to an activity name (room list or open post-it, editors and admins)
 asks: **only in this room** (default, `r.an[stepId]`, shown "✎ this room" with the library name; "↺ Use the library name
 here" removes it) or **everywhere** (library name: room types, all rooms, all phases; names must stay unique). The room
