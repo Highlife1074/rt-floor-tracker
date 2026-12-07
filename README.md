@@ -150,7 +150,13 @@ screed). "↺ Back in the sequence" removes it. Useful for a second critical pat
 **Links with a delay (one room):** "🔗 + link" on an activity (open post-it): it starts
 at the earliest n calendar or working days after the end of another activity of the room (e.g. screed drying).
 `r.lk = [{f, t, d, w}]`. Shown as 🔗 tags (✕ removes), as a hatched band in the Gantt; a forced start overrides it.
-Only links to an activity planned earlier in the sequence are taken into account.
+The planning takes the steps of a room in the order of their dependencies: a ⛓ branch put before its predecessor in
+the sequence, or a 🔗 link from a step further down, waits for them (only a loop falls back on the sequence order).
+**⚠ Starts before the end of a step it follows:** a step whose dates come before the end of a step it follows (its
+predecessors, hold point or 🔗 link) is flagged — ⚑ forced start, real dates (done / in progress) entered before the
+step before was finished, or a loop of predecessors / links: ⚠ tag on the post-it and in the List (hover for the reason),
+red outline on the Gantt bar, and a card at the top of ▸ Planning listing the rooms (click to open), with
+"⚑ Remove these n forced start(s)".
 **Rename an activity from a room:** the ✏ next to an activity name (room list or open post-it, editors and admins)
 asks: **only in this room** (default, `r.an[stepId]`, shown "✎ this room" with the library name; "↺ Use the library name
 here" removes it) or **everywhere** (library name: room types, all rooms, all phases; names must stay unique). The room
