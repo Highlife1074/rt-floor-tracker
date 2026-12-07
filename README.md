@@ -41,6 +41,12 @@ another sequence, "⇄ Give all rooms the sequence of …" copies it (statuses a
 the banner opens that room alone.
 **Zone window title:** in zone mode the window (and its 🖨 print) is titled **🧩 Zone <name>** with its rooms; the room
 whose sequence is shown is named under it ("Sequence shown (applied to all the rooms): A101 …").
+**⧉ Copy the planning of a zone to another zone** (zone banner, editors): pick the target zone and the start of its works;
+the sequence shown (activities and order, parallel steps, predecessors and delays, durations, companies / responsibles,
+names, hold points on / off) is given to every room of the target zone, its earliest start (`pstart`) is set, and the
+"⏳ not before" / "⚑ start on" dates move by the same number of days. Statuses, comments, blocking points, documents and
+notes of the target rooms are kept. Optional: also link the milestones linked to the source zone's tasks from the
+post-its. "📅 Move together" is a setting of each zone (not copied).
 **Back from a zone:** the zone banner has **← Back** (previous screen); a room opened alone from the zone chips shows
 **🧩 Back to zone …** (zone mode again) and **← Back** next to ✕ Close. Any room window has ← Back when there is a
 previous screen.
