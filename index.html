@@ -1104,20 +1104,20 @@ function filterBar(mode){
   allSteps().forEach(a=>{if(!cnt[a.id]&&F.next!==a.id)return;chips+=`<button class="chip ${F.next===a.id?'on':''}" data-f="next" data-v="${a.id}"><span class="dot" style="background:${a.isHp?'var(--hp)':a.color}"></span>${a.isHp?'◆ Awaiting HP: '+esc(a.name.slice(5)):'Pending: '+esc(a.name)} <span class="n">${cnt[a.id]||0}</span></button>`;});
   if(done||F.next==='__done')chips+=`<button class="chip ${F.next==='__done'?'on':''}" data-f="next" data-v="__done">✓ Complete <span class="n">${done}</span></button>`;
   const opt=(v,l,cur)=>`<option value="${v}" ${cur===v?'selected':''}>${esc(l)}</option>`;
-  const nf=['type','sub','resp','blk','zone'].filter(k=>F[k]&&F[k]!=='all').length;
+  const nf=['type','sub','resp','blk'].filter(k=>F[k]&&F[k]!=='all').length;
   const vs=[['overview','▦ Tiles'],['matrix','▤ Matrix'],['plans','📐 Plans'],['docs','📎 Docs']];
   return `<div class="filters noprint">
     <div class="vswitch" title="How to show the rooms">${vs.map(([v,l])=>`<button class="${F.view===v?'on':''}" data-view="${v}">${l}</button>`).join('')}</div>
     <input id="q" data-fs="q" placeholder="🔍 Search room…" value="${esc(F.q)}" style="width:170px">
     ${mode==='plan'?'':`<select data-fs="floor">${opt('all','All floors',F.floor)}${s.floors.map(f=>opt(f.id,f.name,F.floor)).join('')}</select>`}
+    ${zonesL().length?`<select data-fs="zone" title="Show only the rooms of a zone">${opt('all','All zones',F.zone)}${zonesL().map(z=>opt(z.id,'🧩 '+z.name,F.zone)).join('')}${opt('__none','Rooms in no zone',F.zone)}</select>`:''}
     <button class="btn ${F.more||nf?'on':''}" data-act="morefilters">⚙ Filters${nf?` (${nf})`:''} ${F.more?'▴':'▾'}</button>
-    ${nf||F.q||(mode!=='plan'&&F.floor!=='all')||F.next!=='all'?`<button class="clr" data-act="clearfilters">Clear filters</button>`:''}
+    ${nf||F.q||(mode!=='plan'&&F.floor!=='all')||(F.zone&&F.zone!=='all')||F.next!=='all'?`<button class="clr" data-act="clearfilters">Clear filters</button>`:''}
     ${mode==='matrix'?`<div class="seg" title="Matrix layout"><button class="${F.mx!=='seq'?'on0':''}" data-f="mx" data-v="act">▦ By activity</button><button class="${F.mx==='seq'?'on0':''}" data-f="mx" data-v="seq">➜ By sequence</button></div>`:''}
     ${(mode==='matrix'||mode==='tiles')&&zonesL().length?`<div class="seg" title="Group the rooms of each floor by"><button class="${!byZone()?'on0':''}" data-f="grp" data-v="type">🏷 By type</button><button class="${byZone()?'on0':''}" data-f="grp" data-v="zone">🧩 By zone</button></div>`:''}
     <span class="sp"></span><button class="btn sm" data-act="print">🖨 Print</button>
   </div>${F.more?`<div class="morefilters noprint filters">
     <select data-fs="type">${opt('all','All room types',F.type)}${s.types.map(t=>opt(t.id,t.name,F.type)).join('')}</select>
-    ${zonesL().length?`<select data-fs="zone">${opt('all','All zones',F.zone)}${zonesL().map(z=>opt(z.id,'🧩 '+z.name,F.zone)).join('')}${opt('__none','Rooms in no zone',F.zone)}</select>`:''}
     <select data-fs="sub" title="Subcontractor of the next step">${opt('all','All subcontractors',F.sub)}${(s.subs||[]).map(x=>opt(x.id,'🏗 '+x.name,F.sub)).join('')}</select>
     <select data-fs="resp" title="Responsible of the next step">${opt('all','All responsibles',F.resp)}${people().map(p=>opt(p.name,'👷 '+p.name,F.resp)).join('')}</select>
     <select data-fs="blk">${opt('all','Blocked + not blocked',F.blk)}${opt('yes','⚠ Blocked rooms only',F.blk)}${opt('no','Not blocked only',F.blk)}</select>
